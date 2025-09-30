@@ -1,0 +1,328 @@
+% !TEX encoding = UTF-8 Unicode
+\documentclass[11pt, a4paper, twoside, openright]{article}
+
+% Setup of packages used
+\usepackage[onehalfspacing]{setspace}
+% \newlength{\stockheight}					% To prevent hyperref warning
+\setlength{\stockheight}{\paperheight}		% define \stockheigh
+\usepackage{hyperref}
+\usepackage[a4paper, twoside, includehead,
+            footskip=7mm, headsep=6mm, headheight=4.8mm,
+            marginparsep=2mm, marginparwidth=22mm,
+            top=25mm, bottom=25mm, inner=30mm, outer=25mm]{geometry}
+\usepackage{sansmathfonts}
+\usepackage[T1]{fontenc}
+\usepackage[table]{xcolor}
+\usepackage[utf8]{inputenc}
+%\renewcommand*\familydefault{\sfdefault} 	% Sans Serif as default font
+
+
+\usepackage{fancyhdr}
+\fancyhf{}
+% \fancyhead[LE,RO]{\thepage}				% Left even and right odd Page Number
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead[R]{\nouppercase{\leftmark}}
+\fancyhead[LO]{\nouppercase{\rightmark}}
+\fancyfoot[R]{\thepage}
+\fancyfoot[L]{\materia}
+\pagestyle{fancy}
+
+\RequirePackage{caption}
+\captionsetup{justification=centerlast,font=small,labelfont=sc,margin=1cm}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=blue,
+    citecolor=blue,    
+}
+
+\usepackage[spanish, es-tabla, es-nodecimaldot]{babel}
+\addto\captionsspanish{\renewcommand{\contentsname}{Contenido}}
+
+\usepackage{amssymb,amsmath}
+\usepackage[square, numbers]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{babel}
+\usepackage[section]{placeins}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+
+% Macros provided
+\def\fecha{\ifcase\month\or
+  Enero\or Febrero\or Marzo\or Abril\or Mayo\or Junio\or
+  Julio\or Agosto\or Septiembre\or Octubre\or Noviembre\or Diciembre\fi \space\number\year
+}
+
+\makeatletter
+\newcommand*{\authorB}[1]{\gdef\@authorB{#1}}
+\newcommand*{\authorC}[1]{\gdef\@authorC{#1}}
+\newcommand*{\authorD}[1]{\gdef\@authorD{#1}}
+\newcommand*{\degree}[1]{\gdef\@degree{#1}}
+\newcommand*{\degreeEN}[1]{\gdef\@degreeEN{#1}}
+\newcommand*{\subtitle}[1]{\gdef\@subtitle{#1}}
+\newcommand*{\director}[1]{\gdef\@director{#1}}
+\newcommand*{\codirector}[1]{\gdef\@codirector{#1}}
+\newcommand*{\firstEvaluator}[1]{\gdef\@firstEvaluator{#1}}
+\newcommand*{\secondEvaluator}[1]{\gdef\@secondEvaluator{#1}}
+\newcommand*{\thirdEvaluator}[1]{\gdef\@thirdEvaluator{#1}}
+\newcommand*{\copyrightYear}[1]{\gdef\@copyrightYear{#1}}
+\newcommand*{\titleEN}[1]{\gdef\@titleEN{#1}}
+\newcommand*{\subtitleEN}[1]{\gdef\@subtitleEN{#1}}
+\newcommand*{\dateEN}[1]{\gdef\@dateEN{#1}}
+\newcommand{\materia}{72.45 - Proyecto Final de Ing. Informática}
+\makeatother
+
+\input{preamble/user_packages.tex}
+\input{preamble/title_data.tex}
+
+\begin{document}
+
+\input{preamble/cover.tex}
+
+% Preámbulo
+% \include{preamble/dedicatory}
+% \include{preamble/thanks}
+\include{preamble/resumen}
+
+\tableofcontents
+\newpage
+% \include{preamble/symbols}
+
+\pagenumbering{arabic}
+
+\section{Explicación del Proyecto} \label{intro}
+
+\subsection{Contexto}
+Hatzalah es una organización de voluntarios dedicada a la prestación de primeros auxilios y atención de emergencias médicas. Actualmente, el registro de la información se realiza de forma manual: los voluntarios completan reportes en papel que luego son transcritos, lo que genera redundancias y pérdida de eficiencia. Estos reportes incluyen una gran cantidad de campos, de los cuales solo una fracción suele ser completada en la mayoría de los casos. 
+\medskip
+
+A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los reportes de emergencia, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios.
+
+\subsection{Justificación}
+La fragmentación de los procesos y la falta de integración tecnológica repercuten en la eficiencia operativa de la organización. Los reportes en papel ralentizan la disponibilidad de la información y aumentan la probabilidad de errores. La ausencia de un sistema de inventario vinculado a las emergencias reduce la trazabilidad de los insumos médicos, un factor crítico en la gestión de recursos. Asimismo, el uso de canales informales para la coordinación de eventos dificulta la organización de actividades, capacitaciones y la asignación rápida de voluntarios a emergencias.  
+\medskip
+
+Frente a estas limitaciones, se justifica el desarrollo de una solución integral que digitalice el flujo de trabajo, reduzca la carga administrativa, aumente la usabilidad del sistema y promueva la adopción por parte de los voluntarios. El proyecto busca crear una herramienta práctica que acompañe a los usuarios en su labor, optimice la gestión central y fortalezca la capacidad de respuesta ante emergencias.
+
+\subsection{Estado del arte}
+Existen en el mercado diversas soluciones de software orientadas a la gestión de emergencias médicas y al control de inventario hospitalario. No obstante, muchas de estas herramientas están diseñadas para instituciones de gran escala y presentan una complejidad excesiva para una organización voluntaria.  
+\medskip
+
+En el caso de Hatzalah, el sistema actualmente en uso permite registrar emergencias y manejar inventario, pero su diseño no está adaptado a las necesidades reales de los voluntarios, lo que deriva en un bajo nivel de utilización. En particular, la falta de integración entre reportes médicos e inventario genera un desincentivo al registro, mientras que la excesiva cantidad de campos en los formularios dificulta el proceso de carga.  
+\medskip
+
+En comparación, las tendencias actuales en sistemas de gestión para voluntariado médico priorizan la simplicidad de uso, la automatización de tareas rutinarias (como la generación de reportes y alertas) y la integración entre módulos. Asimismo, se observa una creciente incorporación de aplicaciones móviles que permiten notificaciones en tiempo real, inscripción automática a eventos y registro inmediato de insumos, características que este proyecto busca implementar y adaptar a las particularidades de Hatzalah.
+\clearpage
+
+\section{Fases y Cronograma del proyecto}
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{5cm}|*{10}{c|}}
+\hline
+\textbf{Fases / Meses} & \textbf{Sep} & \textbf{Oct} & \textbf{Nov} & \textbf{Dic} & \textbf{Ene} & \textbf{Feb} & \textbf{Mar} & \textbf{Abr} & \textbf{May} & \textbf{Jun} \\ \hline
+
+Definición del proyecto y requerimientos & \cellcolor{blue!20} & \cellcolor{blue!20} &  &  &  &  &  &  &  &  \\ \hline
+
+Diseño de arquitectura y prototipado (móvil + web) &  & \cellcolor{blue!20} & \cellcolor{blue!20} &  &  &  &  &  &  &  \\ \hline
+
+\textbf{Desarrollo App móvil – MVP} (reportes básicos + inventario personal simple) &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  &  \\ \hline
+
+\textbf{Desarrollo App web – MVP} (gestión mínima de insumos + registro voluntarios) &  &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  \\ \hline
+
+Pruebas internas y validación del MVP (móvil + web) &  &  &  &  & \cellcolor{green!20} &  &  &  &  &  \\ \hline
+
+\textbf{Desarrollo App móvil – Producto Final} (agendas, alertas, procedimientos, sincronización) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
+
+\textbf{Desarrollo App web – Producto Final} (inventario completo, equipos médicos, trazabilidad, estadísticas) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
+
+Integración y pruebas de sistema (performance, seguridad, usabilidad) &  &  &  &  &  &  & \cellcolor{red!20} & \cellcolor{red!20} &  &  \\ \hline
+
+Despliegue y ajustes finales (móvil + web) &  &  &  &  &  &  &  & \cellcolor{purple!20} & \cellcolor{purple!20} &  \\ \hline
+
+Mantenimiento y mejoras continuas &  &  &  &  &  &  &  &  & \cellcolor{gray!20} & \cellcolor{gray!20} \\ \hline
+
+\end{tabular}
+\caption{Cronograma del proyecto por fases y meses}
+\end{table}
+\clearpage
+
+\section{Metodología a utilizar}
+
+El equipo ha decidido adoptar una metodología ágil basada en Scrum, aunque aplicada de manera flexible e informal, con el objetivo de facilitar la adaptación a las necesidades reales del proyecto y a la disponibilidad de los integrantes. 
+\medskip
+
+Si bien no se realizarán reuniones diarias de seguimiento (daily scrums), se establecerán encuentros semanales o quincenales (“weeklies”) para revisar avances, discutir bloqueos y coordinar tareas. Esta dinámica busca mantener una comunicación fluida sin sobrecargar al equipo con reuniones innecesarias.  
+\medskip
+
+En cuanto a la planificación, los sprints tendrán una duración inicial de dos semanas (aproximadamente 15 días), lo que permitirá realizar entregas frecuentes y evaluar los progresos de forma iterativa. De ser necesario, una vez iniciada la fase de desarrollo, la duración de los sprints podrá ajustarse a una semana para responder más rápidamente a los cambios o a la aparición de nuevos requerimientos.  
+\medskip
+
+Para la gestión de tareas y el seguimiento de las User Stories se utilizará una herramienta de tableros colaborativos, como Trello, que permitirá visualizar el estado de cada actividad, asignar responsables y detectar posibles desvíos respecto de los objetivos establecidos.  
+\medskip
+
+Dado que el equipo aún no cuenta con una estimación precisa de su capacidad de trabajo (capacity) en términos de velocidad de desarrollo, y considerando la posibilidad de imprevistos, se reconoce que podrían ser necesarios ajustes en la planificación. En ese sentido, el compromiso del equipo es mantener una comunicación transparente y registrar oportunamente cualquier modificación en los plazos o entregables, asegurando así la continuidad y la calidad del proyecto.  
+\clearpage
+
+\section{Requerimientos del Proyecto}
+
+\subsection{Requerimientos funcionales}
+
+\subsubsection{MVP}
+El Producto Mínimo Viable debe ser lo suficientemente simple para garantizar un primer funcionamiento, permitiendo validar la solución en la organización y promover su adopción inicial. Incluye:
+
+\textbf{Aplicación móvil (voluntarios):}
+\begin{itemize}
+    \item Registro básico de reportes médicos: datos esenciales del paciente (edad, sexo, condición), insumos utilizados y derivación.
+    \item Gestión mínima de insumos personales: consulta de stock y registro de consumo.
+    \item Recepción de notificaciones simples de eventos o capacitaciones.
+\end{itemize}
+
+\textbf{Aplicación web (sede central):}
+\begin{itemize}
+    \item Registro de lotes de insumos y control básico de stock.
+    \item Asignación de insumos a voluntarios.
+    \item Recepción de los reportes médicos cargados desde la aplicación móvil.
+\end{itemize}
+
+\subsubsection{Producto Final}
+El producto completo ampliará las funcionalidades, integrando todas las áreas de gestión que la organización requiere. Incluye:
+
+\textbf{Aplicación móvil (voluntarios):}
+\begin{itemize}
+    \item Registro detallado de reportes médicos con posibilidad de adjuntar fotos.
+    \item Alertas de vencimientos de medicamentos e insumos.
+    \item Pedidos de reposición de insumos a la sede central.
+    \item Gestión de agendas personales y grupales con inscripción a eventos.
+    \item Guías paso a paso para procedimientos médicos.
+    \item Canal de contacto con especialistas para casos puntuales.
+\end{itemize}
+
+\textbf{Aplicación web (sede central):}
+\begin{itemize}
+    \item Gestión integral de voluntarios: registro, validación, capacitación y alta.
+    \item Trazabilidad completa de insumos y equipos médicos.
+    \item Alertas de vencimientos y mantenimientos preventivos.
+    \item Agenda institucional con cupos de inscripción y sincronización con agendas personales.
+    \item Consolidación y análisis estadístico de reportes médicos e insumos.
+    \item Integración con sistemas externos (hospitales o servicios de emergencias).
+\end{itemize}
+
+\subsection{Requerimientos no funcionales}
+Los requerimientos no funcionales se presentan en orden de prioridad, dado que cada uno impacta directamente en la criticidad del sistema:
+
+\begin{itemize}
+    \item \textbf{Seguridad:} fundamental por el manejo de datos médicos y personales. Incluye autenticación segura y cifrado en tránsito y reposo.
+    \item \textbf{Disponibilidad:} el sistema debe garantizar un 99\% de tiempo en línea, ya que está destinado a emergencias.
+    \item \textbf{Fiabilidad:} los reportes médicos e inventarios deben mantenerse íntegros; una pérdida de información puede comprometer la atención.
+    \item \textbf{Usabilidad:} las interfaces deben ser intuitivas, ya que los voluntarios las utilizarán en situaciones de alta presión.
+    \item \textbf{Tolerancia a fallos:} se requiere almacenamiento offline en la app móvil con sincronización posterior para escenarios sin conectividad.
+    \item \textbf{Auditabilidad:} registro de acciones para garantizar trazabilidad de insumos y responsabilidad en la gestión.
+    \item \textbf{Mantenibilidad:} el sistema debe poder actualizarse sin interrumpir la operación crítica.
+    \item \textbf{Escalabilidad:} la organización puede crecer en número de voluntarios y administradores, por lo que el sistema debe acompañar ese crecimiento.
+    \item \textbf{Interoperabilidad:} se prevé la necesidad futura de conectarse con sistemas hospitalarios o de emergencias externas.
+    \item \textbf{Performance:} tiempos de respuesta menores a 2 segundos en operaciones críticas, para no ralentizar a los voluntarios.
+    \item \textbf{Soportabilidad:} mensajes de error claros para diagnóstico rápido por parte del soporte técnico.
+    \item \textbf{Portabilidad:} compatibilidad móvil con Android e iOS, y compatibilidad web con navegadores modernos.
+\end{itemize}
+\clearpage
+
+\section{Documentación de Interfaces}
+
+En esta sección se presentan los diagramas que describen la interacción entre los diferentes actores y sistemas involucrados, así como el flujo de información a través de las interfaces definidas.
+
+\subsection{Flujo principal de la información}
+La Figura~\ref{fig:flujo-principal} muestra el recorrido de la información desde que una persona realiza una llamada a la ONG. El proceso comienza en la estación de \textit{triage}, donde se gestiona la emergencia en el sistema previamente existente de la organización. Posteriormente:
+\begin{itemize}
+    \item Los usuarios administrativos de la ONG acceden al sistema a través de la aplicación web.
+    \item Los voluntarios acceden a través de la aplicación móvil, conectada directamente al backend propuesto.
+    \item El backend ejecuta un proceso \texttt{cron} de forma periódica, el cual consulta y sincroniza las emergencias generadas en el sistema ya existente con la nueva infraestructura.
+\end{itemize}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/flujo_principal.png}
+    \caption{Flujo principal de la información entre los sistemas}
+    \label{fig:flujo-principal}
+\end{figure}
+
+\subsection{Diagrama de interfaces del voluntario}
+La Figura~\ref{fig:interfaces-voluntario} representa el flujo específico que sigue un voluntario al interactuar con la aplicación móvil. Una vez autenticado, el voluntario puede acceder a los formularios asociados a las emergencias asignadas. A través de la app, se registran los datos relevantes de la atención, los cuales son enviados al backend y almacenados en la base de datos para su posterior gestión y análisis.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/interfaces_voluntario.png}
+    \caption{Interacción de un voluntario con la aplicación móvil y el backend}
+    \label{fig:interfaces-voluntario}
+\end{figure}
+\clearpage
+
+\section{Arquitectura del Sistema}
+\label{arquitectura}
+
+En base a los requisitos funcionales y no funcionales definidos en la sección anterior, se plantea la siguiente arquitectura inicial para el proyecto. Esta se diseñó con el objetivo de garantizar seguridad, disponibilidad y usabilidad en contextos críticos como emergencias médicas.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/arquitectura.png}
+    \caption{Arquitectura propuesta del sistema}
+    \label{fig:arquitectura}
+\end{figure}
+
+\subsection{Descripción general}
+La arquitectura propuesta se compone de dos frontends, un backend desacoplado y servicios de almacenamiento y cache, desplegados en infraestructura en la nube (AWS):
+
+\begin{itemize}
+    \item \textbf{Aplicación móvil (Flutter):} desarrollada en Flutter, soporta funcionamiento offline mediante una base local SQLite. Sincroniza con el backend cuando hay conectividad disponible, lo que garantiza la continuidad de la operación en escenarios de emergencia.
+    \item \textbf{Aplicación web (Next.js):} permite a los administradores gestionar insumos, equipos médicos, voluntarios y reportes de manera centralizada, accesible desde navegadores modernos.
+    \item \textbf{Backend (Go + Gin):} expone una API REST a través de un API Gateway. Implementa la lógica de negocio, maneja autenticación y autorización, y se conecta tanto con Redis como con la base de datos principal.
+    \item \textbf{Cache (Redis):} se utiliza para reducir la latencia en consultas frecuentes y optimizar la performance del sistema.
+    \item \textbf{Base de datos (AWS RDS – MySQL):} configurada en un esquema maestro–réplica, donde la base primaria gestiona las escrituras y la secundaria soporta lecturas intensivas. Incluye backups automáticos y cifrado en reposo.
+\end{itemize}
+
+\subsection{Stack tecnológico}
+\begin{itemize}
+    \item \textbf{Backend:} Go + Gin.
+    \item \textbf{Frontend móvil:} Flutter (Android e iOS).
+    \item \textbf{Frontend web:} Next.js.
+    \item \textbf{Base de datos:} MySQL en AWS RDS (primaria + réplica).
+    \item \textbf{Cache:} Redis.
+\end{itemize}
+
+\subsection{Justificación de la arquitectura y relación con requisitos no funcionales}
+La arquitectura seleccionada responde directamente a los requisitos críticos definidos:
+
+\begin{itemize}
+    \item \textbf{Seguridad:} autenticación con JWT/OAuth2 en el backend; todo el tráfico viaja encriptado con HTTPS (TLS); cifrado en reposo mediante KMS en RDS, Redis y backups.
+    \item \textbf{Disponibilidad:} infraestructura en AWS con SLA > 99.9\%, réplicas de base de datos y backups automáticos aseguran continuidad del servicio.
+    \item \textbf{Fiabilidad:} uso de MySQL con réplica y backups diarios; diseño sin “single points of failure”.
+    \item \textbf{Usabilidad:} Flutter provee interfaces intuitivas con soporte offline; la aplicación web ofrece gestión centralizada para la sede.
+    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión; Redis Cluster y RDS con replicación permiten continuidad en caso de caídas.
+    \item \textbf{Auditabilidad:} el backend mantiene registros detallados de usuarios y operaciones.
+    \item \textbf{Mantenibilidad:} arquitectura modular y desacoplada, lo que permite actualizar componentes de manera independiente.
+    \item \textbf{Escalabilidad:} backend en múltiples instancias detrás de un load balancer; Redis reduce carga en la base de datos.
+    \item \textbf{Interoperabilidad:} API REST estándar permite integrar fácilmente con sistemas hospitalarios futuros.
+    \item \textbf{Performance:} Redis optimiza la latencia de consultas; Go + Gin garantiza tiempos de respuesta menores a 2 segundos.
+    \item \textbf{Soportabilidad:} monitoreo centralizado en Grafana y logs permiten identificar y resolver fallos rápidamente.
+    \item \textbf{Portabilidad:} la app móvil es multiplataforma (Android/iOS) y la web es compatible con navegadores modernos.
+\end{itemize}
+
+En resumen, la arquitectura combina simplicidad y robustez, priorizando la continuidad de operación en situaciones críticas, mientras asegura que el sistema pueda crecer y adaptarse a las necesidades futuras de Hatzalah.
+
+%Secciones Fin
+
+\clearpage
+\bibliographystyle{ieeetr} % for IEEE
+%\bibliographystyle{apalike} % for APA
+\bibliography{bibliography}
+% \addcontentsline{toc}{section}{\bibname}
+
+% \appendix
+% \input{appendices/appendices_list.tex}
+
+\end{document}  

@@ -48,3 +48,25 @@ Thumbs.db
 *.mov
 *.wmv
 
+# LaTeX auxiliary files
+*.aux
+*.bbl
+*.blg
+*.brf
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+# PDF output (optional, if you don't want to commit PDFs)
+*.pdf
