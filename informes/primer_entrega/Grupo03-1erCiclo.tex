@@ -122,7 +122,28 @@ En comparación, las tendencias actuales en sistemas de gestión para voluntaria
 
 \subsection{Solución propuesta}
 
-% TODO: explicar detalladamente la solución propuesta y desarrollar bien la parte de como vamos a solucionar los flujos de ciertas áreas (POST por que si / por que no, insumos)
+La solución planteada consiste en el desarrollo de dos aplicaciones complementarias, una móvil para los voluntarios y una web para la sede central (administradores), ambas integradas mediante un backend propio y sincronizadas con el sistema ya existente de la organización.
+
+\paragraph{Aplicación web (administradores).}
+La aplicación web será utilizada por los distintos responsables de la organización en función de sus roles: gestión de inventarios, administración de eventos y capacitaciones, y administración de voluntarios (registro, validación, altas). A través de esta plataforma se podrán realizar tareas como el registro de lotes de insumos, asignación de insumos a voluntarios, control de stock y mochilas distribuidas (en colegios, templos, etc.), creación y gestión de eventos y capacitaciones con cupos de inscripción, y la validación del personal voluntario. El diseño considera distintos perfiles de usuario, de modo que cada administrador acceda únicamente a las funcionalidades que correspondan a sus tareas.
+
+\paragraph{Aplicación móvil (voluntarios).}
+La aplicación móvil será la principal herramienta para los voluntarios en el terreno. Desde allí podrán:
+\begin{itemize}
+    \item Acceder a las emergencias registradas en el sistema actual de la organización, sincronizadas mediante un proceso automático (\textit{cron job}) que consulta el sistema externo cada cierto intervalo de tiempo.
+    \item Registrar manualmente una emergencia en caso de ser necesario.
+    \item Completar reportes médicos simplificados, con un conjunto reducido de campos seleccionados en base a la práctica real de los voluntarios. Actualmente, aunque la planilla oficial de la organización posee decenas de campos, los voluntarios suelen completar solo algunos. Por ello, la aplicación exigirá la obligatoriedad de dichos campos, priorizando rapidez y facilidad de uso en contextos de emergencia, pero posibilitando el ingreso del resto de los datos no prioritarios.
+    \item Al finalizar el reporte, tendrán la opción (no obligatoria) de registrar los insumos utilizados durante la atención. Esta funcionalidad busca mejorar la trazabilidad de los elementos de cada mochila de voluntario, aunque se reconoce que en la práctica muchos voluntarios no suelen informar este aspecto por resultarles engorroso.
+\end{itemize}
+
+\paragraph{Integración con el sistema existente.}
+El sistema actual de la organización seguirá siendo el repositorio oficial de emergencias. No obstante, se detectaron dificultades para la carga de reportes debido a la gran cantidad de campos requeridos. Por ello, nuestra solución permitirá que los reportes generados desde la aplicación móvil puedan exportarse automáticamente como un archivo PDF en el formato de la planilla actualmente utilizada por la organización. De esta manera, la información se podrá ingresar en su sistema sin necesidad de duplicar esfuerzos.
+
+\paragraph{Gestión de inventario.}
+Aunque la organización ya cuenta con un módulo de inventario en su sistema actual, se constató que este no se utiliza en la práctica. Por lo tanto, se realizará una investigación para comprender las causas de esta falta de adopción. A partir de los problemas identificados, se desarrollará un módulo de inventario propio, que inicialmente cubrirá las necesidades más urgentes: pedidos de insumos por parte de los voluntarios (actualmente realizados de forma informal por correo electrónico o mensajería instantánea) y el control de mochilas distribuidas en instituciones externas. A futuro, este módulo podrá extenderse para resolver las demás dificultades que se detecten.
+\medskip
+
+En conjunto, esta solución busca optimizar los procesos internos de la ONG, reducir la fricción en la carga de información y mejorar la trazabilidad de insumos y emergencias, garantizando al mismo tiempo la integración con los sistemas ya existentes.
 
 \clearpage
 
