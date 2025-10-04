@@ -103,7 +103,7 @@
 Hatzalah es una organización de voluntarios dedicada a la prestación de primeros auxilios y atención de emergencias médicas. Actualmente, el registro de la información se realiza de forma manual: los voluntarios completan reportes en papel que luego son transcritos, lo que genera redundancias y pérdida de eficiencia. Estos reportes incluyen una gran cantidad de campos, de los cuales solo una fracción suele ser completada en la mayoría de los casos.
 \medskip
 
-A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los reportes de emergencia, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios.
+A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los reportes de emergencia, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios \cite{emergency_management_systems}. 
 
 \subsection{Justificación}
 La fragmentación de los procesos y la falta de integración tecnológica repercuten en la eficiencia operativa de la organización. Los reportes en papel ralentizan la disponibilidad de la información y aumentan la probabilidad de errores. La ausencia de un sistema de inventario vinculado a las emergencias reduce la trazabilidad de los insumos médicos, un factor crítico en la gestión de recursos. Asimismo, el uso de canales informales para la coordinación de eventos dificulta la organización de actividades, capacitaciones y la asignación rápida de voluntarios a emergencias.
@@ -406,11 +406,57 @@ En resumen, la arquitectura combina simplicidad y robustez, priorizando la conti
 \bibliographystyle{ieeetr} % for IEEE
 %\bibliographystyle{apalike} % for APA
 \bibliography{bibliography}
-% \addcontentsline{toc}{section}{\bibname}
+\addcontentsline{toc}{section}{\bibname}
 
-% \appendix
-% \input{appendices/appendices_list.tex}
+\clearpage
+\markboth{Glosario}{}
+\section*{Glosario}
+\addcontentsline{toc}{section}{Glosario}
 
-% TODO: glosario
+\begin{description}
+    \item[API (Application Programming Interface)] Conjunto de definiciones y protocolos que permite que diferentes aplicaciones de software se comuniquen entre sí.
+    
+    \item[Backend] Parte del sistema que se ejecuta en el servidor y maneja la lógica de negocio, bases de datos y autenticación, invisible para el usuario final.
+    
+    \item[Cron job] Tarea programada que se ejecuta automáticamente en intervalos regulares definidos en un sistema operativo o servidor.
+    
+    \item[Fiabilidad] Capacidad de un sistema para mantener su funcionamiento correcto durante un período de tiempo determinado.
+    
+    \item[Flutter] Framework de Google para desarrollar aplicaciones móviles nativas para iOS y Android desde una única base de código.
+    
+    \item[Frontend] Parte de una aplicación con la que los usuarios interactúan directamente, incluyendo interfaces web y móviles.
+    
+    \item[Grafana] Plataforma de código abierto para monitoreo y visualización de métricas de sistemas.
+    
+    \item[JWT (JSON Web Token)] Estándar abierto para crear tokens de acceso que permiten transmitir información de forma segura entre aplicaciones.
+    
+    \item[KMS (Key Management Service)] Servicio de gestión de claves de cifrado que permite crear y controlar las claves criptográficas utilizadas para proteger los datos.
+    
+    \item[Load balancer] Dispositivo o software que distribuye el tráfico de red entre múltiples servidores para optimizar el uso de recursos y garantizar alta disponibilidad.
+    
+    \item[MVP (Minimum Viable Product)] Producto Mínimo Viable que incluye sólo las funcionalidades esenciales para validar una solución con usuarios reales.
+    
+    \item[Next.js] Framework de React para desarrollar aplicaciones web con renderizado del lado del servidor.
+    
+    \item[OAuth2] Protocolo estándar de autorización que permite a las aplicaciones obtener acceso limitado a cuentas de usuario.
+    
+    \item[Performance] Medida del rendimiento de un sistema, especialmente en términos de tiempo de respuesta y eficiencia.
+    
+    \item[Redis] Base de datos en memoria utilizada como caché y broker de mensajes para mejorar el rendimiento de aplicaciones.
+    
+    \item[REST (Representational State Transfer)] Estilo arquitectónico para diseñar servicios web que facilita la comunicación entre sistemas.
+    
+    \item[SLA (Service Level Agreement)] Acuerdo de nivel de servicio que define los estándares de calidad y disponibilidad que un proveedor debe cumplir.
+    
+    \item[SQLite] Motor de base de datos relacional embebido que no requiere un servidor separado, ideal para aplicaciones móviles.
+    
+    \item[Stack tecnológico] Conjunto de tecnologías, lenguajes de programación, frameworks y herramientas utilizados para desarrollar una aplicación.
+    
+    \item[Tolerancia a fallos] Capacidad de un sistema para continuar funcionando correctamente incluso cuando algunos de sus componentes fallen.
+    
+    \item[Triage] Proceso de clasificación y priorización de pacientes en emergencias médicas según la urgencia de su condición.
+    
+    \item[User Stories] Descripciones simples y concretas de funcionalidades desde la perspectiva del usuario final.
+\end{description}
 
 \end{document}

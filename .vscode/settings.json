@@ -19,8 +19,7 @@
   "latex-workshop.latex.recipes": [
     {
       "name": "Clean Build",
-      // "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex", "remove-bbl"]
-      "tools": ["pdflatex", "pdflatex", "pdflatex", "remove-bbl"]
+      "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex", "remove-bbl"]
     }
   ],
   "latex-workshop.latex.tools": [
