@@ -103,7 +103,7 @@
 Hatzalah es una organización de voluntarios dedicada a la prestación de primeros auxilios y atención de emergencias médicas. Actualmente, el registro de la información se realiza de forma manual: los voluntarios completan reportes en papel que luego son transcritos, lo que genera redundancias y pérdida de eficiencia. Estos reportes incluyen una gran cantidad de campos, de los cuales solo una fracción suele ser completada en la mayoría de los casos.
 \medskip
 
-A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los reportes de emergencia, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios \cite{emergency_management_systems}. 
+A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los reportes de emergencia, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios \cite{emergency_management_systems}.
 
 \subsection{Justificación}
 La fragmentación de los procesos y la falta de integración tecnológica repercuten en la eficiencia operativa de la organización. Los reportes en papel ralentizan la disponibilidad de la información y aumentan la probabilidad de errores. La ausencia de un sistema de inventario vinculado a las emergencias reduce la trazabilidad de los insumos médicos, un factor crítico en la gestión de recursos. Asimismo, el uso de canales informales para la coordinación de eventos dificulta la organización de actividades, capacitaciones y la asignación rápida de voluntarios a emergencias.
@@ -353,7 +353,7 @@ En base a los requisitos funcionales y no funcionales definidos en la sección a
 
 \begin{figure}[h!]
     \centering
-    \includegraphics[width=0.9\textwidth]{figs/arquitectura.png}
+    \includegraphics[width=0.9\textwidth]{figs/arquitectura.jpg}
     \caption{Arquitectura propuesta del sistema}
     \label{fig:arquitectura}
 \end{figure}
@@ -382,18 +382,18 @@ La arquitectura propuesta se compone de dos frontends, un backend desacoplado y 
 La arquitectura seleccionada responde directamente a los requisitos críticos definidos:
 
 \begin{itemize}
-    \item \textbf{Seguridad:} autenticación con JWT/OAuth2 en el backend\\ \hspace*{2mm}(\cite{rfc7519_jwt,oauth2_rfc6749}); todo el tráfico viaja encriptado con HTTPS (TLS 1.3)\\ \hspace*{2mm}(\cite{tls13_rfc8446}); cifrado en reposo mediante KMS en RDS y backups, y cifrado en tránsito/en reposo en Redis\\ \hspace*{2mm}(\cite{aws_rds_encryption,aws_kms_overview,aws_rds_backups,elasticache_redis_encryption}).
-    \item \textbf{Disponibilidad:} infraestructura en AWS con alta disponibilidad; Multi-AZ para RDS MySQL y backups automáticos aseguran continuidad del servicio (\cite{mysql_high_availability_rds,aws_rds_backups}); balanceo de carga para redundancia (\cite{aws_elb_alb_availability}).
-    \item \textbf{Fiabilidad:} uso de MySQL con réplica (Multi-AZ) y backups automáticos (\cite{mysql_high_availability_rds,aws_rds_backups}); diseño sin “single points of failure”.
-    \item \textbf{Usabilidad:} Flutter provee interfaces intuitivas con soporte offline mediante almacenamiento local SQLite (\cite{flutter_offline_sqlite}); la aplicación web ofrece gestión centralizada para la sede.
-    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión (\cite{flutter_offline_sqlite}); Redis administrado con cifrado en tránsito y en reposo, y RDS con replicación Multi-AZ permiten continuidad en caso de caídas (\cite{elasticache_redis_encryption,mysql_high_availability_rds}).
-    \item \textbf{Auditabilidad:} el backend mantiene registros detallados de usuarios y operaciones; observabilidad y tableros con Grafana (\cite{grafana_docs}).
-    \item \textbf{Mantenibilidad:} arquitectura modular y desacoplada; backend en Go con framework Gin y documentación asociada (\cite{gin_gonic_docs}).
-    \item \textbf{Escalabilidad:} backend en múltiples instancias detrás de un balanceador de carga (\cite{aws_elb_alb_availability}); Redis como caché reduce carga en la base de datos (\cite{redis_docs_security}).
+    \item \textbf{Seguridad:} Autenticación con JWT/OAuth2 en el backend (\cite{rfc7519_jwt,oauth2_rfc6749}). Todo el tráfico viaja encriptado con HTTPS (TLS 1.3) (\cite{tls13_rfc8446}). Cifrado en reposo en RDS y backups, y cifrado en tránsito/en reposo en Redis (\cite{aws_rds_encryption,aws_kms_overview,aws_rds_backups,elasticache_redis_encryption}).
+    \item \textbf{Disponibilidad:} Infraestructura en AWS con alta disponibilidad. Multi-AZ para RDS MySQL y backups automáticos aseguran continuidad del servicio (\cite{mysql_high_availability_rds,aws_rds_backups}). Balanceo de carga para redundancia (\cite{aws_elb_alb_availability}).
+    \item \textbf{Fiabilidad:} Uso de MySQL con réplica (Multi-AZ) y backups automáticos (\cite{mysql_high_availability_rds,aws_rds_backups}). Diseño sin “single points of failure”.
+    \item \textbf{Usabilidad:} Flutter provee interfaces intuitivas con soporte offline mediante almacenamiento local SQLite (\cite{flutter_offline_sqlite}). La aplicación web ofrece gestión centralizada para la sede.
+    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión (\cite{flutter_offline_sqlite}). Redis con replicación automática, Multi-AZ y Sentinel para detección de fallos y failover automático (\cite{elasticache_redis_multi_az,redis_replication,redis_sentinel}). RDS con replicación Multi-AZ permite continuidad en caso de caídas (\cite{mysql_high_availability_rds}).
+    \item \textbf{Auditabilidad:} Implementación de backend que va a mantener registros detallados de usuarios y operaciones.
+    \item \textbf{Mantenibilidad:} Arquitectura modular y desacoplada. Backend en Go con framework Gin y documentación asociada (\cite{gin_gonic_docs}).
+    \item \textbf{Escalabilidad:} Backend en múltiples instancias detrás de un balanceador de carga (\cite{aws_elb_alb_availability}). Redis con clustering y escalabilidad horizontal reduce carga en la base de datos (\cite{redis_performance_scalability}).
     \item \textbf{Interoperabilidad:} API REST estándar (\cite{api_design}) permite integrar fácilmente con sistemas hospitalarios futuros.
-    \item \textbf{Performance:} Redis como caché optimiza la latencia de consultas (\cite{redis_docs_security}); Go + Gin de alto rendimiento en desarrollo web (\cite{gin_gonic_docs}).
-    \item \textbf{Soportabilidad:} monitoreo centralizado con Grafana y logs permiten identificar y resolver fallos rápidamente (\cite{grafana_docs}).
-    \item \textbf{Portabilidad:} la app móvil es multiplataforma (Android/iOS) con Flutter (\cite{flutter_offline_sqlite}) y la web es compatible con navegadores modernos.
+    \item \textbf{Performance:} Redis como caché optimiza la latencia de consultas con alto rendimiento en memoria (\cite{redis_performance_scalability}). Go + Gin de alto rendimiento en desarrollo web (\cite{gin_gonic_docs}).
+    \item \textbf{Soportabilidad:} Los logs permiten identificar y resolver fallos rápidamente.
+    \item \textbf{Portabilidad:} La app móvil es multiplataforma (Android/iOS) con Flutter (\cite{flutter_cross_platform}) y la web es compatible con navegadores modernos.
 \end{itemize}
 
 En resumen, la arquitectura combina simplicidad y robustez, priorizando la continuidad de operación en situaciones críticas, mientras asegura que el sistema pueda crecer y adaptarse a las necesidades futuras de Hatzalah.
@@ -418,7 +418,6 @@ En resumen, la arquitectura combina simplicidad y robustez, priorizando la conti
     \item[Fiabilidad] Capacidad de un sistema para mantener su funcionamiento correcto durante un período de tiempo determinado.
     \item[Flutter] Framework de Google para desarrollar aplicaciones móviles nativas para iOS y Android desde una única base de código.
     \item[Frontend] Parte de una aplicación con la que los usuarios interactúan directamente, incluyendo interfaces web y móviles.
-    \item[Grafana] Plataforma de código abierto para monitoreo y visualización de métricas de sistemas.
     \item[JWT (JSON Web Token)] Estándar abierto para crear tokens de acceso que permiten transmitir información de forma segura entre aplicaciones.
     \item[KMS (Key Management Service)] Servicio de gestión de claves de cifrado que permite crear y controlar las claves criptográficas utilizadas para proteger los datos.
     \item[Load balancer] Dispositivo o software que distribuye el tráfico de red entre múltiples servidores para optimizar el uso de recursos y garantizar alta disponibilidad.
