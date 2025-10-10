@@ -385,13 +385,12 @@ En base a los requisitos funcionales y no funcionales definidos en la sección a
 \end{figure}
 
 \subsection{Descripción general}
-La arquitectura propuesta se compone de dos frontends, un backend desacoplado y servicios de almacenamiento y cache, desplegados en infraestructura en la nube (AWS):
+La arquitectura propuesta se compone de dos frontends, un backend desacoplado y servicios de almacenamiento, desplegados en infraestructura en la nube (AWS):
 
 \begin{itemize}
     \item \textbf{Aplicación móvil (Flutter):} desarrollada en Flutter, soporta funcionamiento offline mediante una base local SQLite. Sincroniza con el backend cuando hay conectividad disponible, lo que garantiza la continuidad de la operación en escenarios de emergencia.
     \item \textbf{Aplicación web (Next.js):} permite a los administradores gestionar insumos, equipos médicos, voluntarios y \textit{reportes} de manera centralizada, accesible desde navegadores modernos.
-    \item \textbf{Backend (Go + Gin):} expone una API REST a través de un API Gateway. Implementa la lógica de negocio, maneja autenticación y autorización, y se conecta tanto con Redis como con la base de datos principal.
-    \item \textbf{Cache (Redis):} se utiliza para reducir la latencia en consultas frecuentes y optimizar la performance del sistema.
+    \item \textbf{Backend (Go + Gin):} expone una API REST a través de un API Gateway. Implementa la lógica de negocio, maneja autenticación y autorización.
     \item \textbf{Base de datos (AWS RDS – MySQL):} configurada en un esquema maestro–réplica, donde la base primaria gestiona las escrituras y la secundaria soporta lecturas intensivas. Incluye backups automáticos y cifrado en reposo.
 \end{itemize}
 
@@ -401,23 +400,22 @@ La arquitectura propuesta se compone de dos frontends, un backend desacoplado y 
     \item \textbf{Frontend móvil:} Flutter (Android e iOS).
     \item \textbf{Frontend web:} Next.js.
     \item \textbf{Base de datos:} MySQL en AWS RDS (primaria + réplica).
-    \item \textbf{Cache:} Redis.
 \end{itemize}
 
 \subsection{Justificación de la arquitectura y relación con requisitos no funcionales}
 La arquitectura seleccionada responde directamente a los requisitos críticos definidos:
 
 \begin{itemize}
-    \item \textbf{Seguridad:} Autenticación con JWT/OAuth2 en el backend (\cite{rfc7519_jwt,oauth2_rfc6749}). Todo el tráfico viaja encriptado con HTTPS (TLS 1.3) (\cite{tls13_rfc8446}). Cifrado en reposo en RDS y backups, y cifrado en tránsito/en reposo en Redis (\cite{aws_rds_encryption,aws_kms_overview,aws_rds_backups,elasticache_redis_encryption}).
+    \item \textbf{Seguridad:} Autenticación con JWT/OAuth2 en el backend (\cite{rfc7519_jwt,oauth2_rfc6749}). Todo el tráfico viaja encriptado con HTTPS (TLS 1.3) (\cite{tls13_rfc8446}). Cifrado en reposo en RDS y backups, y cifrado en tránsito (\cite{aws_rds_encryption,aws_kms_overview,aws_rds_backups}).
     \item \textbf{Disponibilidad:} Infraestructura en AWS con alta disponibilidad. Multi-AZ para RDS MySQL y backups automáticos aseguran continuidad del servicio (\cite{mysql_high_availability_rds,aws_rds_backups}). Balanceo de carga para redundancia (\cite{aws_elb_alb_availability}).
     \item \textbf{Fiabilidad:} Uso de MySQL con réplica (Multi-AZ) y backups automáticos (\cite{mysql_high_availability_rds,aws_rds_backups}). Diseño sin “single points of failure”.
     \item \textbf{Usabilidad:} Flutter provee interfaces intuitivas con soporte offline mediante almacenamiento local SQLite (\cite{flutter_offline_sqlite}). La aplicación web ofrece gestión centralizada para la sede.
-    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión (\cite{flutter_offline_sqlite}). Redis con replicación automática, Multi-AZ y Sentinel para detección de fallos y failover automático (\cite{elasticache_redis_multi_az,redis_replication,redis_sentinel}). RDS con replicación Multi-AZ permite continuidad en caso de caídas (\cite{mysql_high_availability_rds}).
+    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión (\cite{flutter_offline_sqlite}). RDS con replicación Multi-AZ permite continuidad en caso de caídas (\cite{mysql_high_availability_rds}).
     \item \textbf{Auditabilidad:} Implementación de backend que va a mantener registros detallados de usuarios y operaciones.
     \item \textbf{Mantenibilidad:} Arquitectura modular y desacoplada. Backend en Go con framework Gin y documentación asociada (\cite{gin_gonic_docs}).
-    \item \textbf{Escalabilidad:} Backend en múltiples instancias detrás de un balanceador de carga (\cite{aws_elb_alb_availability}). Redis con clustering y escalabilidad horizontal reduce carga en la base de datos (\cite{redis_performance_scalability}).
+    \item \textbf{Escalabilidad:} Backend en múltiples instancias detrás de un balanceador de carga (\cite{aws_elb_alb_availability}).
     \item \textbf{Interoperabilidad:} API REST estándar (\cite{api_design}) permite integrar fácilmente con sistemas hospitalarios futuros.
-    \item \textbf{Performance:} Redis como caché optimiza la latencia de consultas con alto rendimiento en memoria (\cite{redis_performance_scalability}). Go + Gin de alto rendimiento en desarrollo web (\cite{gin_gonic_docs}).
+    \item \textbf{Performance:} Go + Gin de alto rendimiento en desarrollo web (\cite{gin_gonic_docs}).
     \item \textbf{Soportabilidad:} Los logs permiten identificar y resolver fallos rápidamente.
     \item \textbf{Portabilidad:} La app móvil es multiplataforma (Android/iOS) con Flutter (\cite{flutter_cross_platform}) y la web es compatible con navegadores modernos.
 \end{itemize}
@@ -452,7 +450,6 @@ En resumen, la arquitectura combina simplicidad y robustez, priorizando la conti
     \item[Next.js] Framework de React para desarrollar aplicaciones web con renderizado del lado del servidor.
     \item[OAuth2] Protocolo estándar de autorización que permite a las aplicaciones obtener acceso limitado a cuentas de usuario.
     \item[Performance] Medida del rendimiento de un sistema, especialmente en términos de tiempo de respuesta y eficiencia.
-    \item[Redis] Base de datos en memoria utilizada como caché y broker de mensajes para mejorar el rendimiento de aplicaciones.
     \item[REST (Representational State Transfer)] Estilo arquitectónico para diseñar servicios web que facilita la comunicación entre sistemas.
     \item[SLA (Service Level Agreement)] Acuerdo de nivel de servicio que define los estándares de calidad y disponibilidad que un proveedor debe cumplir.
     \item[SQLite] Motor de base de datos relacional embebido que no requiere un servidor separado, ideal para aplicaciones móviles.
