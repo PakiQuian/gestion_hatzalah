@@ -70,3 +70,7 @@ Thumbs.db
 
 # PDF output (optional, if you don't want to commit PDFs)
 *.pdf
+
+
+# Misc
+*.vim
