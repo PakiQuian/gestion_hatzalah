@@ -21,3 +21,15 @@ func (s *UserService) ListUsers(ctx context.Context) ([]model.User, error) {
 func (s *UserService) CreateUser(ctx context.Context, user *model.User) error {
 	return s.repo.Create(ctx, user)
 }
+
+func (s *UserService) GetUserByID(ctx context.Context, id int64) (*model.User, error) {
+	return s.repo.GetByID(ctx, id)
+}
+
+func (s *UserService) UpdateUser(ctx context.Context, user *model.User) error {
+	return s.repo.Update(ctx, user)
+}
+
+func (s *UserService) DeleteUser(ctx context.Context, id int64) error {
+	return s.repo.Delete(ctx, id)
+}

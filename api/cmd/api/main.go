@@ -20,6 +20,9 @@ func main() {
 	r := gin.Default()
 	r.GET("/users", userHandler.List)
 	r.POST("/users", userHandler.Create)
+	r.GET("/users/:id", userHandler.GetByID)
+	r.PUT("/users/:id", userHandler.Update)
+	r.DELETE("/users/:id", userHandler.Delete)
 
 	r.Run(":" + cfg.Server.Port)
 }

@@ -74,5 +74,4 @@ Thumbs.db
 
 # Misc
 *.vim
-
-.env
+*.env
