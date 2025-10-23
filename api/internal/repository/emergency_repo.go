@@ -1,0 +1,86 @@
+package repository
+
+import (
+	"context"
+	"gestion-hatzalah/internal/model"
+
+	"github.com/uptrace/bun"
+)
+
+type EmergencyRepository struct {
+	db *bun.DB
+}
+
+func NewEmergencyRepository(db *bun.DB) *EmergencyRepository {
+	return &EmergencyRepository{db: db}
+}
+
+func (r *EmergencyRepository) GetAll(ctx context.Context) ([]model.Emergency, error) {
+	var emergencies []model.Emergency
+	err := r.db.NewSelect().
+		Model(&emergencies).
+		Relation("Report").
+		Scan(ctx)
+	return emergencies, err
+}
+
+func (r *EmergencyRepository) Create(ctx context.Context, emergency *model.Emergency) error {
+	_, err := r.db.NewInsert().Model(emergency).Exec(ctx)
+	return err
+}
+
+func (r *EmergencyRepository) GetByID(ctx context.Context, id int64) (*model.Emergency, error) {
+	var emergency model.Emergency
+	err := r.db.NewSelect().
+		Model(&emergency).
+		Relation("Report").
+		Where("e.id = ?", id).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &emergency, nil
+}
+
+func (r *EmergencyRepository) GetByReportFK(ctx context.Context, reportFK int64) (*model.Emergency, error) {
+	var emergency model.Emergency
+	err := r.db.NewSelect().
+		Model(&emergency).
+		Relation("Report").
+		Where("e.report_fk = ?", reportFK).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &emergency, nil
+}
+
+func (r *EmergencyRepository) GetByPatientDNI(ctx context.Context, patientDNI string) ([]model.Emergency, error) {
+	var emergencies []model.Emergency
+	err := r.db.NewSelect().
+		Model(&emergencies).
+		Relation("Report").
+		Where("e.patient_dni = ?", patientDNI).
+		Scan(ctx)
+	return emergencies, err
+}
+
+func (r *EmergencyRepository) GetByDateRange(ctx context.Context, startDate, endDate string) ([]model.Emergency, error) {
+	var emergencies []model.Emergency
+	err := r.db.NewSelect().
+		Model(&emergencies).
+		Relation("Report").
+		Where("e.datetime >= ? AND e.datetime <= ?", startDate, endDate).
+		Scan(ctx)
+	return emergencies, err
+}
+
+func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emergency) error {
+	_, err := r.db.NewUpdate().Model(emergency).Where("id = ?", emergency.ID).Exec(ctx)
+	return err
+}
+
+func (r *EmergencyRepository) Delete(ctx context.Context, id int64) error {
+	_, err := r.db.NewDelete().Model((*model.Emergency)(nil)).Where("id = ?", id).Exec(ctx)
+	return err
+}

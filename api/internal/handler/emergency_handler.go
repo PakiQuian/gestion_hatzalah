@@ -1,0 +1,151 @@
+package handler
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+
+	"gestion-hatzalah/internal/model"
+	"gestion-hatzalah/internal/service"
+	"github.com/gin-gonic/gin"
+)
+
+type EmergencyHandler struct {
+	service *service.EmergencyService
+}
+
+func NewEmergencyHandler(service *service.EmergencyService) *EmergencyHandler {
+	return &EmergencyHandler{service: service}
+}
+
+func (h *EmergencyHandler) List(c *gin.Context) {
+	emergencies, err := h.service.ListEmergencies(context.Background())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, emergencies)
+}
+
+func (h *EmergencyHandler) Create(c *gin.Context) {
+	var emergency model.Emergency
+	if err := c.ShouldBindJSON(&emergency); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.CreateEmergency(context.Background(), &emergency); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, emergency)
+}
+
+func (h *EmergencyHandler) GetByID(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid emergency ID"})
+		return
+	}
+
+	emergency, err := h.service.GetEmergencyByID(context.Background(), id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Emergency not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, emergency)
+}
+
+func (h *EmergencyHandler) GetByReportFK(c *gin.Context) {
+	reportFKStr := c.Param("reportFK")
+	reportFK, err := strconv.ParseInt(reportFKStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report FK"})
+		return
+	}
+
+	emergency, err := h.service.GetEmergencyByReportFK(context.Background(), reportFK)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Emergency not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, emergency)
+}
+
+func (h *EmergencyHandler) GetByPatientDNI(c *gin.Context) {
+	patientDNI := c.Param("dni")
+	if patientDNI == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Patient DNI is required"})
+		return
+	}
+
+	emergencies, err := h.service.GetEmergenciesByPatientDNI(context.Background(), patientDNI)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, emergencies)
+}
+
+func (h *EmergencyHandler) GetByDateRange(c *gin.Context) {
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+
+	if startDate == "" || endDate == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "start_date and end_date are required"})
+		return
+	}
+
+	emergencies, err := h.service.GetEmergenciesByDateRange(context.Background(), startDate, endDate)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, emergencies)
+}
+
+func (h *EmergencyHandler) Update(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid emergency ID"})
+		return
+	}
+
+	var emergency model.Emergency
+	if err := c.ShouldBindJSON(&emergency); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	emergency.ID = id
+
+	if err := h.service.UpdateEmergency(context.Background(), &emergency); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, emergency)
+}
+
+func (h *EmergencyHandler) Delete(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid emergency ID"})
+		return
+	}
+
+	if err := h.service.DeleteEmergency(context.Background(), id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+}

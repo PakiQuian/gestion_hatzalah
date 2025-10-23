@@ -1,0 +1,79 @@
+package repository
+
+import (
+	"context"
+	"gestion-hatzalah/internal/model"
+
+	"github.com/uptrace/bun"
+)
+
+type ReportRepository struct {
+	db *bun.DB
+}
+
+func NewReportRepository(db *bun.DB) *ReportRepository {
+	return &ReportRepository{db: db}
+}
+
+func (r *ReportRepository) GetAll(ctx context.Context) ([]model.Report, error) {
+	var reports []model.Report
+	err := r.db.NewSelect().
+		Model(&reports).
+		Relation("Emergency").
+		Scan(ctx)
+	return reports, err
+}
+
+func (r *ReportRepository) Create(ctx context.Context, report *model.Report) error {
+	_, err := r.db.NewInsert().Model(report).Exec(ctx)
+	return err
+}
+
+func (r *ReportRepository) GetByID(ctx context.Context, id int64) (*model.Report, error) {
+	var report model.Report
+	err := r.db.NewSelect().
+		Model(&report).
+		Relation("Emergency").
+		Where("r.id = ?", id).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &report, nil
+}
+
+func (r *ReportRepository) GetByReportNumber(ctx context.Context, reportNumber string) (*model.Report, error) {
+	var report model.Report
+	err := r.db.NewSelect().
+		Model(&report).
+		Relation("Emergency").
+		Where("r.report_number = ?", reportNumber).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &report, nil
+}
+
+func (r *ReportRepository) GetByEmergencyID(ctx context.Context, emergencyID int64) (*model.Report, error) {
+	var report model.Report
+	err := r.db.NewSelect().
+		Model(&report).
+		Relation("Emergency").
+		Where("r.id = (SELECT report_fk FROM emergencies WHERE id = ?)", emergencyID).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &report, nil
+}
+
+func (r *ReportRepository) Update(ctx context.Context, report *model.Report) error {
+	_, err := r.db.NewUpdate().Model(report).Where("id = ?", report.ID).Exec(ctx)
+	return err
+}
+
+func (r *ReportRepository) Delete(ctx context.Context, id int64) error {
+	_, err := r.db.NewDelete().Model((*model.Report)(nil)).Where("id = ?", id).Exec(ctx)
+	return err
+}

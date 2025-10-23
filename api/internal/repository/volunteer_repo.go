@@ -1,0 +1,79 @@
+package repository
+
+import (
+	"context"
+	"gestion-hatzalah/internal/model"
+
+	"github.com/uptrace/bun"
+)
+
+type VolunteerRepository struct {
+	db *bun.DB
+}
+
+func NewVolunteerRepository(db *bun.DB) *VolunteerRepository {
+	return &VolunteerRepository{db: db}
+}
+
+func (r *VolunteerRepository) GetAll(ctx context.Context) ([]model.Volunteer, error) {
+	var volunteers []model.Volunteer
+	err := r.db.NewSelect().
+		Model(&volunteers).
+		Relation("User").
+		Scan(ctx)
+	return volunteers, err
+}
+
+func (r *VolunteerRepository) Create(ctx context.Context, volunteer *model.Volunteer) error {
+	_, err := r.db.NewInsert().Model(volunteer).Exec(ctx)
+	return err
+}
+
+func (r *VolunteerRepository) GetByID(ctx context.Context, id int64) (*model.Volunteer, error) {
+	var volunteer model.Volunteer
+	err := r.db.NewSelect().
+		Model(&volunteer).
+		Relation("User").
+		Where("v.id = ?", id).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &volunteer, nil
+}
+
+func (r *VolunteerRepository) GetByVolunteerNumber(ctx context.Context, volunteerNumber string) (*model.Volunteer, error) {
+	var volunteer model.Volunteer
+	err := r.db.NewSelect().
+		Model(&volunteer).
+		Relation("User").
+		Where("v.volunteer_number = ?", volunteerNumber).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &volunteer, nil
+}
+
+func (r *VolunteerRepository) GetByUserFK(ctx context.Context, userFK int64) (*model.Volunteer, error) {
+	var volunteer model.Volunteer
+	err := r.db.NewSelect().
+		Model(&volunteer).
+		Relation("User").
+		Where("v.user_fk = ?", userFK).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &volunteer, nil
+}
+
+func (r *VolunteerRepository) Update(ctx context.Context, volunteer *model.Volunteer) error {
+	_, err := r.db.NewUpdate().Model(volunteer).Where("id = ?", volunteer.ID).Exec(ctx)
+	return err
+}
+
+func (r *VolunteerRepository) Delete(ctx context.Context, id int64) error {
+	_, err := r.db.NewDelete().Model((*model.Volunteer)(nil)).Where("id = ?", id).Exec(ctx)
+	return err
+}

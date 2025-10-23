@@ -13,16 +13,203 @@ func main() {
 	cfg := app.LoadConfig()
 	db := app.ConnectDB(cfg.DB.DSN)
 
+	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
+	apgarScoreRepo := repository.NewApgarScoreRepository(db)
+	appliedTreatmentRepo := repository.NewAppliedTreatmentRepository(db)
+	emergencyRepo := repository.NewEmergencyRepository(db)
+	eventAttenderRepo := repository.NewEventAttenderRepository(db)
+	eventTypeRepo := repository.NewEventTypeRepository(db)
+	eventsRepo := repository.NewEventsRepository(db)
+	glasgowComaScaleRepo := repository.NewGlasgowComaScaleRepository(db)
+	headquartersRepo := repository.NewHeadquartersRepository(db)
+	injuriesRepo := repository.NewInjuriesRepository(db)
+	institutionRepo := repository.NewInstitutionRepository(db)
+	itemCategoryRepo := repository.NewItemCategoryRepository(db)
+	reportRepo := repository.NewReportRepository(db)
+	vitalSignsRepo := repository.NewVitalSignsRepository(db)
+	volunteerRepo := repository.NewVolunteerRepository(db)
+	volunteersXEmergencyRepo := repository.NewVolunteersXEmergencyRepository(db)
+
+	// Initialize services
 	userService := service.NewUserService(userRepo)
+	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
+	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
+	emergencyService := service.NewEmergencyService(emergencyRepo)
+	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
+	eventTypeService := service.NewEventTypeService(eventTypeRepo)
+	eventsService := service.NewEventsService(eventsRepo)
+	glasgowComaScaleService := service.NewGlasgowComaScaleService(glasgowComaScaleRepo)
+	headquartersService := service.NewHeadquartersService(headquartersRepo)
+	injuriesService := service.NewInjuriesService(injuriesRepo)
+	institutionService := service.NewInstitutionService(institutionRepo)
+	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
+	reportService := service.NewReportService(reportRepo)
+	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
+	volunteerService := service.NewVolunteerService(volunteerRepo)
+	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
+
+	// Initialize handlers
 	userHandler := handler.NewUserHandler(userService)
+	apgarScoreHandler := handler.NewApgarScoreHandler(apgarScoreService)
+	appliedTreatmentHandler := handler.NewAppliedTreatmentHandler(appliedTreatmentService)
+	emergencyHandler := handler.NewEmergencyHandler(emergencyService)
+	eventAttenderHandler := handler.NewEventAttenderHandler(eventAttenderService)
+	eventTypeHandler := handler.NewEventTypeHandler(eventTypeService)
+	eventsHandler := handler.NewEventsHandler(eventsService)
+	glasgowComaScaleHandler := handler.NewGlasgowComaScaleHandler(glasgowComaScaleService)
+	headquartersHandler := handler.NewHeadquartersHandler(headquartersService)
+	injuriesHandler := handler.NewInjuriesHandler(injuriesService)
+	institutionHandler := handler.NewInstitutionHandler(institutionService)
+	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
+	reportHandler := handler.NewReportHandler(reportService)
+	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
+	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
+	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService)
 
 	r := gin.Default()
+
+	// User endpoints
 	r.GET("/users", userHandler.List)
 	r.POST("/users", userHandler.Create)
 	r.GET("/users/:id", userHandler.GetByID)
 	r.PUT("/users/:id", userHandler.Update)
 	r.DELETE("/users/:id", userHandler.Delete)
+
+	// Apgar Score endpoints
+	r.GET("/apgar-scores", apgarScoreHandler.List)
+	r.POST("/apgar-scores", apgarScoreHandler.Create)
+	r.GET("/apgar-scores/:id", apgarScoreHandler.GetByID)
+	r.PUT("/apgar-scores/:id", apgarScoreHandler.Update)
+	r.DELETE("/apgar-scores/:id", apgarScoreHandler.Delete)
+	r.GET("/apgar-scores/report/:reportFK", apgarScoreHandler.GetByReportFK)
+	r.GET("/apgar-scores/report/:reportFK/minute/:minute", apgarScoreHandler.GetByReportFKAndMinute)
+
+	// Applied Treatment endpoints
+	r.GET("/applied-treatments", appliedTreatmentHandler.List)
+	r.POST("/applied-treatments", appliedTreatmentHandler.Create)
+	r.GET("/applied-treatments/:id", appliedTreatmentHandler.GetByID)
+	r.PUT("/applied-treatments/:id", appliedTreatmentHandler.Update)
+	r.DELETE("/applied-treatments/:id", appliedTreatmentHandler.Delete)
+	r.GET("/applied-treatments/report/:reportFK", appliedTreatmentHandler.GetByReportFK)
+	r.GET("/applied-treatments/treatment-type/:treatmentType", appliedTreatmentHandler.GetByTreatmentType)
+
+	// Emergency endpoints
+	r.GET("/emergencies", emergencyHandler.List)
+	r.POST("/emergencies", emergencyHandler.Create)
+	r.GET("/emergencies/:id", emergencyHandler.GetByID)
+	r.PUT("/emergencies/:id", emergencyHandler.Update)
+	r.DELETE("/emergencies/:id", emergencyHandler.Delete)
+	r.GET("/emergencies/report/:reportFK", emergencyHandler.GetByReportFK)
+	r.GET("/emergencies/patient/:dni", emergencyHandler.GetByPatientDNI)
+	r.GET("/emergencies/date-range", emergencyHandler.GetByDateRange)
+
+	// Event Attender endpoints
+	r.GET("/event-attenders", eventAttenderHandler.List)
+	r.POST("/event-attenders", eventAttenderHandler.Create)
+	r.DELETE("/event-attenders/user/:userFK/event/:eventFK", eventAttenderHandler.Delete)
+	r.GET("/event-attenders/user/:userFK", eventAttenderHandler.GetByUserFK)
+	r.GET("/event-attenders/event/:eventFK", eventAttenderHandler.GetByEventFK)
+	r.GET("/event-attenders/user/:userFK/event/:eventFK", eventAttenderHandler.GetByUserAndEvent)
+
+	// Event Type endpoints
+	r.GET("/event-types", eventTypeHandler.List)
+	r.POST("/event-types", eventTypeHandler.Create)
+	r.GET("/event-types/:id", eventTypeHandler.GetByID)
+	r.PUT("/event-types/:id", eventTypeHandler.Update)
+	r.DELETE("/event-types/:id", eventTypeHandler.Delete)
+	r.GET("/event-types/name/:name", eventTypeHandler.GetByName)
+
+	// Events endpoints
+	r.GET("/events", eventsHandler.List)
+	r.POST("/events", eventsHandler.Create)
+	r.GET("/events/:id", eventsHandler.GetByID)
+	r.PUT("/events/:id", eventsHandler.Update)
+	r.DELETE("/events/:id", eventsHandler.Delete)
+	r.GET("/events/event-type/:eventTypeFK", eventsHandler.GetByEventTypeFK)
+	r.GET("/events/location/:location", eventsHandler.GetByLocation)
+	r.GET("/events/mandatory", eventsHandler.GetMandatoryEvents)
+
+	// Glasgow Coma Scale endpoints
+	r.GET("/glasgow-coma-scales", glasgowComaScaleHandler.List)
+	r.POST("/glasgow-coma-scales", glasgowComaScaleHandler.Create)
+	r.GET("/glasgow-coma-scales/:id", glasgowComaScaleHandler.GetByID)
+	r.PUT("/glasgow-coma-scales/:id", glasgowComaScaleHandler.Update)
+	r.DELETE("/glasgow-coma-scales/:id", glasgowComaScaleHandler.Delete)
+	r.GET("/glasgow-coma-scales/report/:reportFK", glasgowComaScaleHandler.GetByReportFK)
+	r.GET("/glasgow-coma-scales/report/:reportFK/time/:recordTime", glasgowComaScaleHandler.GetByReportFKAndTime)
+
+	// Headquarters endpoints
+	r.GET("/headquarters", headquartersHandler.List)
+	r.POST("/headquarters", headquartersHandler.Create)
+	r.GET("/headquarters/:id", headquartersHandler.GetByID)
+	r.PUT("/headquarters/:id", headquartersHandler.Update)
+	r.DELETE("/headquarters/:id", headquartersHandler.Delete)
+	r.GET("/headquarters/name/:name", headquartersHandler.GetByName)
+	r.GET("/headquarters/address/:address", headquartersHandler.GetByAddress)
+
+	// Injuries endpoints
+	r.GET("/injuries", injuriesHandler.List)
+	r.POST("/injuries", injuriesHandler.Create)
+	r.GET("/injuries/:id", injuriesHandler.GetByID)
+	r.PUT("/injuries/:id", injuriesHandler.Update)
+	r.DELETE("/injuries/:id", injuriesHandler.Delete)
+	r.GET("/injuries/report/:reportFK", injuriesHandler.GetByReportFK)
+	r.GET("/injuries/injury-type/:injuryType", injuriesHandler.GetByInjuryType)
+	r.GET("/injuries/location/:location", injuriesHandler.GetByLocation)
+
+	// Institution endpoints
+	r.GET("/institutions", institutionHandler.List)
+	r.POST("/institutions", institutionHandler.Create)
+	r.GET("/institutions/:id", institutionHandler.GetByID)
+	r.PUT("/institutions/:id", institutionHandler.Update)
+	r.DELETE("/institutions/:id", institutionHandler.Delete)
+	r.GET("/institutions/name/:name", institutionHandler.GetByName)
+	r.GET("/institutions/address/:address", institutionHandler.GetByAddress)
+
+	// Item Category endpoints
+	r.GET("/item-categories", itemCategoryHandler.List)
+	r.POST("/item-categories", itemCategoryHandler.Create)
+	r.GET("/item-categories/:id", itemCategoryHandler.GetByID)
+	r.PUT("/item-categories/:id", itemCategoryHandler.Update)
+	r.DELETE("/item-categories/:id", itemCategoryHandler.Delete)
+	r.GET("/item-categories/name/:name", itemCategoryHandler.GetByName)
+
+	// Report endpoints
+	r.GET("/reports", reportHandler.List)
+	r.POST("/reports", reportHandler.Create)
+	r.GET("/reports/:id", reportHandler.GetByID)
+	r.PUT("/reports/:id", reportHandler.Update)
+	r.DELETE("/reports/:id", reportHandler.Delete)
+	r.GET("/reports/report-number/:reportNumber", reportHandler.GetByReportNumber)
+	r.GET("/reports/emergency/:emergencyID", reportHandler.GetByEmergencyID)
+
+	// Vital Signs endpoints
+	r.GET("/vital-signs", vitalSignsHandler.List)
+	r.POST("/vital-signs", vitalSignsHandler.Create)
+	r.GET("/vital-signs/:id", vitalSignsHandler.GetByID)
+	r.PUT("/vital-signs/:id", vitalSignsHandler.Update)
+	r.DELETE("/vital-signs/:id", vitalSignsHandler.Delete)
+	r.GET("/vital-signs/report/:reportFK", vitalSignsHandler.GetByReportFK)
+	r.GET("/vital-signs/report/:reportFK/time/:recordTime", vitalSignsHandler.GetByReportFKAndTime)
+	r.GET("/vital-signs/avpu-scale/:avpuScale", vitalSignsHandler.GetByAVPUScale)
+
+	// Volunteer endpoints
+	r.GET("/volunteers", volunteerHandler.List)
+	r.POST("/volunteers", volunteerHandler.Create)
+	r.GET("/volunteers/:id", volunteerHandler.GetByID)
+	r.PUT("/volunteers/:id", volunteerHandler.Update)
+	r.DELETE("/volunteers/:id", volunteerHandler.Delete)
+	r.GET("/volunteers/volunteer-number/:volunteerNumber", volunteerHandler.GetByVolunteerNumber)
+	r.GET("/volunteers/user/:userFK", volunteerHandler.GetByUserFK)
+
+	// Volunteers X Emergency endpoints
+	r.GET("/volunteers-x-emergency", volunteersXEmergencyHandler.List)
+	r.POST("/volunteers-x-emergency", volunteersXEmergencyHandler.Create)
+	r.DELETE("/volunteers-x-emergency/volunteer/:volunteerFK/emergency/:emergencyFK", volunteersXEmergencyHandler.Delete)
+	r.GET("/volunteers-x-emergency/volunteer/:volunteerFK", volunteersXEmergencyHandler.GetByVolunteerFK)
+	r.GET("/volunteers-x-emergency/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByEmergencyFK)
+	r.GET("/volunteers-x-emergency/volunteer/:volunteerFK/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByVolunteerAndEmergency)
 
 	r.Run(":" + cfg.Server.Port)
 }
