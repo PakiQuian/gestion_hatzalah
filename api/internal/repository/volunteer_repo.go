@@ -8,20 +8,23 @@ import (
 )
 
 type VolunteerRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewVolunteerRepository(db *bun.DB) *VolunteerRepository {
+func NewVolunteerRepository(db bun.IDB) *VolunteerRepository {
 	return &VolunteerRepository{db: db}
 }
 
 func (r *VolunteerRepository) GetAll(ctx context.Context) ([]model.Volunteer, error) {
-	var volunteers []model.Volunteer
+	volunteers := make([]model.Volunteer, 0)
 	err := r.db.NewSelect().
 		Model(&volunteers).
 		Relation("User").
 		Scan(ctx)
-	return volunteers, err
+	if err != nil {
+		return nil, err
+	}
+	return volunteers, nil
 }
 
 func (r *VolunteerRepository) Create(ctx context.Context, volunteer *model.Volunteer) error {
@@ -69,7 +72,11 @@ func (r *VolunteerRepository) GetByUserFK(ctx context.Context, userFK int64) (*m
 }
 
 func (r *VolunteerRepository) Update(ctx context.Context, volunteer *model.Volunteer) error {
-	_, err := r.db.NewUpdate().Model(volunteer).Where("id = ?", volunteer.ID).Exec(ctx)
+	_, err := r.db.NewUpdate().
+		Model(volunteer).
+		Column("volunteer_number", "entry_date", "updated_at").
+		Where("id = ?", volunteer.ID).
+		Exec(ctx)
 	return err
 }
 

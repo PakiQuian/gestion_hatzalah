@@ -6,15 +6,13 @@ import React from "react";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemesProvider 
-      attribute="class" 
-      defaultTheme="light" 
+    <NextThemesProvider
+      attribute="class"
+      defaultTheme="light"
       enableSystem={false}
       storageKey="hatzalah-theme"
     >
-      <HeroUIProvider>
-        {children}
-      </HeroUIProvider>
+      <HeroUIProvider>{children}</HeroUIProvider>
     </NextThemesProvider>
   );
 }

@@ -8,10 +8,10 @@ import (
 )
 
 type UserRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewUserRepository(db *bun.DB) *UserRepository {
+func NewUserRepository(db bun.IDB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
@@ -36,7 +36,11 @@ func (r *UserRepository) GetByID(ctx context.Context, id int64) (*model.User, er
 }
 
 func (r *UserRepository) Update(ctx context.Context, user *model.User) error {
-	_, err := r.db.NewUpdate().Model(user).Where("id = ?", user.ID).Exec(ctx)
+	_, err := r.db.NewUpdate().
+		Model(user).
+		Column("mail", "name", "lastname", "updated_at").
+		Where("id = ?", user.ID).
+		Exec(ctx)
 	return err
 }
 

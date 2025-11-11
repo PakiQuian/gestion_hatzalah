@@ -1,0 +1,43 @@
+"use client";
+
+import React from "react";
+import { Button, Card, CardBody } from "@heroui/react";
+
+type EmptyStateProps = {
+  title: string;
+  description?: string;
+  action?: { label: string; onPress?: () => void; href?: string };
+  emoji?: string;
+};
+
+export default function EmptyState({
+  title,
+  description,
+  action,
+  emoji = "✨",
+}: EmptyStateProps) {
+  const Content = (
+    <Card className="border border-foreground/10 bg-foreground/5">
+      <CardBody className="flex flex-col items-center text-center gap-3 py-12">
+        <div className="text-4xl">{emoji}</div>
+        <h3 className="text-lg font-semibold">{title}</h3>
+        {description && (
+          <p className="text-foreground/70 max-w-md">{description}</p>
+        )}
+        {action && (
+          <Button
+            color="primary"
+            radius="lg"
+            as={action.href ? ("a" as any) : undefined}
+            href={action.href}
+            onPress={action.onPress}
+          >
+            {action.label}
+          </Button>
+        )}
+      </CardBody>
+    </Card>
+  );
+
+  return Content;
+}

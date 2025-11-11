@@ -14,6 +14,9 @@ func main() {
 	cfg := app.LoadConfig()
 	db := app.ConnectDB(cfg.DB.DSN)
 
+	// Initialize Unit of Work
+	uow := repository.NewUnitOfWork(db)
+
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
 	apgarScoreRepo := repository.NewApgarScoreRepository(db)
@@ -47,7 +50,7 @@ func main() {
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	reportService := service.NewReportService(reportRepo)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
-	volunteerService := service.NewVolunteerService(volunteerRepo)
+	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
 
 	// Initialize handlers
@@ -207,6 +210,7 @@ func main() {
 	// Volunteer endpoints
 	r.GET("/volunteers", volunteerHandler.List)
 	r.POST("/volunteers", volunteerHandler.Create)
+	r.POST("/volunteers/full", volunteerHandler.CreateFull)
 	r.GET("/volunteers/:id", volunteerHandler.GetByID)
 	r.PUT("/volunteers/:id", volunteerHandler.Update)
 	r.DELETE("/volunteers/:id", volunteerHandler.Delete)

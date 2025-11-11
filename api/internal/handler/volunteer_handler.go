@@ -131,3 +131,25 @@ func (h *VolunteerHandler) Delete(c *gin.Context) {
 
 	c.JSON(http.StatusNoContent, nil)
 }
+
+func (h *VolunteerHandler) CreateFull(c *gin.Context) {
+	var req struct {
+		User      model.User      `json:"user"`
+		Volunteer model.Volunteer `json:"volunteer"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.CreateFullVolunteer(context.Background(), &req.User, &req.Volunteer); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"user":      req.User,
+		"volunteer": req.Volunteer,
+	})
+}

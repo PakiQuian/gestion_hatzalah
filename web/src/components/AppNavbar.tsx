@@ -47,7 +47,11 @@ function SunIcon(props: React.SVGProps<SVGSVGElement>) {
 function MoonIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd" />
+      <path
+        fillRule="evenodd"
+        d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z"
+        clipRule="evenodd"
+      />
     </svg>
   );
 }
@@ -72,7 +76,7 @@ export default function AppNavbar() {
   const user = {
     name: "Juan Pérez",
     role: "Administrador",
-    status: "Activo"
+    status: "Activo",
   };
 
   const toggleTheme = () => {
@@ -85,8 +89,8 @@ export default function AppNavbar() {
   };
 
   return (
-    <Navbar 
-      isBordered 
+    <Navbar
+      isBordered
       shouldHideOnScroll={false}
       maxWidth="full"
       className="bg-background/95 backdrop-blur-md border-b border-foreground/10 shadow-sm"
@@ -97,7 +101,10 @@ export default function AppNavbar() {
       {/* Left: Brand - Ocupa más espacio */}
       <NavbarContent className="basis-1/5" justify="start">
         <NavbarBrand className="max-w-fit">
-          <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          <Link
+            href="/"
+            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+          >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-600 text-white shadow-lg">
               <DoctorIcon className="h-5 w-5" />
             </div>
@@ -105,14 +112,19 @@ export default function AppNavbar() {
               <span className="font-bold text-xl leading-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
                 Hatzalah
               </span>
-              <span className="text-xs text-foreground/60 font-medium">Gestión Integral</span>
+              <span className="text-xs text-foreground/60 font-medium">
+                Gestión Integral
+              </span>
             </div>
           </Link>
         </NavbarBrand>
       </NavbarContent>
 
       {/* Center: Navigation (Desktop) - Ocupa el espacio principal */}
-      <NavbarContent className="hidden lg:flex gap-1 flex-1 justify-center" justify="center">
+      <NavbarContent
+        className="hidden lg:flex gap-1 flex-1 justify-center"
+        justify="center"
+      >
         {menuItems.map((item) => (
           <NavbarItem key={item.href} isActive={isActive(item.href)}>
             <Button
@@ -121,9 +133,7 @@ export default function AppNavbar() {
               variant={isActive(item.href) ? "solid" : "light"}
               color={isActive(item.href) ? "primary" : "default"}
               className={`font-medium transition-all duration-200 ${
-                isActive(item.href) 
-                  ? "shadow-md" 
-                  : "hover:bg-foreground/5"
+                isActive(item.href) ? "shadow-md" : "hover:bg-foreground/5"
               }`}
               startContent={<span className="text-lg">{item.icon}</span>}
               radius="lg"
@@ -177,10 +187,12 @@ export default function AppNavbar() {
                 className="flex-shrink-0"
               />
               <div className="flex flex-col items-start max-w-32">
-                <span className="text-sm font-semibold truncate">{user.name}</span>
-                <Chip 
-                  size="sm" 
-                  color="success" 
+                <span className="text-sm font-semibold truncate">
+                  {user.name}
+                </span>
+                <Chip
+                  size="sm"
+                  color="success"
                   variant="flat"
                   className="h-4 text-xs"
                 >
@@ -193,7 +205,7 @@ export default function AppNavbar() {
 
         {/* Mobile Menu Toggle */}
         <NavbarItem className="lg:hidden">
-          <NavbarMenuToggle 
+          <NavbarMenuToggle
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             className="text-foreground"
           />
@@ -220,7 +232,7 @@ export default function AppNavbar() {
               </Button>
             </NavbarMenuItem>
           ))}
-          
+
           {/* User Info in Mobile Menu */}
           <div className="border-t border-foreground/10 mt-4 pt-4">
             <NavbarMenuItem>
@@ -235,10 +247,12 @@ export default function AppNavbar() {
                 <div className="flex flex-col items-start flex-1">
                   <span className="font-semibold">{user.name}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-foreground/60">{user.role}</span>
-                    <Chip 
-                      size="sm" 
-                      color="success" 
+                    <span className="text-sm text-foreground/60">
+                      {user.role}
+                    </span>
+                    <Chip
+                      size="sm"
+                      color="success"
                       variant="flat"
                       className="h-5 text-xs"
                     >
@@ -267,3 +281,4 @@ export default function AppNavbar() {
     </Navbar>
   );
 }
+

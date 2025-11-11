@@ -2,16 +2,22 @@ package service
 
 import (
 	"context"
+	"time"
+
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
 )
 
 type VolunteerService struct {
 	repo *repository.VolunteerRepository
+	uow  repository.UnitOfWork
 }
 
-func NewVolunteerService(repo *repository.VolunteerRepository) *VolunteerService {
-	return &VolunteerService{repo: repo}
+func NewVolunteerService(repo *repository.VolunteerRepository, uow repository.UnitOfWork) *VolunteerService {
+	return &VolunteerService{
+		repo: repo,
+		uow:  uow,
+	}
 }
 
 func (s *VolunteerService) ListVolunteers(ctx context.Context) ([]model.Volunteer, error) {
@@ -40,4 +46,35 @@ func (s *VolunteerService) UpdateVolunteer(ctx context.Context, volunteer *model
 
 func (s *VolunteerService) DeleteVolunteer(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+// CreateFullVolunteer creates a user and a volunteer in a single transaction.
+func (s *VolunteerService) CreateFullVolunteer(ctx context.Context, user *model.User, volunteer *model.Volunteer) error {
+	tx, err := s.uow.Begin()
+	if err != nil {
+		return err
+	}
+
+	// Create the user first
+	if err := tx.Users().Create(ctx, user); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	// Set the user FK on the volunteer
+	volunteer.UserFK = user.ID
+
+	// Set the entry date to current time if not provided
+	if volunteer.EntryDate.IsZero() {
+		volunteer.EntryDate = time.Now()
+	}
+
+	// Create the volunteer
+	if err := tx.Volunteers().Create(ctx, volunteer); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	// Commit the transaction
+	return tx.Commit()
 }
