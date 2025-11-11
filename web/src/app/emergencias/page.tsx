@@ -1,0 +1,585 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Button,
+  Card,
+  CardBody,
+  Chip,
+  Divider,
+  Input,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+  Tabs,
+  Tab,
+  Tooltip,
+} from "@heroui/react";
+import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/SectionCard";
+import ConfirmDialog from "@/components/ConfirmDialog";
+
+import { getEmergencies, deleteEmergency } from "@/services/emergencies";
+import { Emergency } from "@/types/emergency";
+
+export default function EmergenciasPage() {
+  const [emergencies, setEmergencies] = React.useState<Emergency[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [query, setQuery] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [activeFilter, setActiveFilter] = React.useState<
+    "all" | "active" | "finished"
+  >("all");
+  const rowsPerPage = 10;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [selectedKeys, setSelectedKeys] = React.useState<Set<string> | "all">(
+    new Set()
+  );
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
+  const [itemToDelete, setItemToDelete] = React.useState<number | null>(null);
+
+  const created = searchParams.get("created") === "1";
+  const updated = searchParams.get("updated") === "1";
+
+  React.useEffect(() => {
+    const fetchEmergencies = async () => {
+      try {
+        setIsLoading(true);
+        const data = await getEmergencies();
+        setEmergencies(data);
+        setError(null);
+      } catch (err) {
+        setError(
+          "No se pudieron cargar las emergencias. Inténtalo de nuevo más tarde."
+        );
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchEmergencies();
+  }, []);
+
+  const handleDelete = async () => {
+    const toDelete = new Set(
+      selectedKeys === "all"
+        ? emergencies.map((e) => e.id)
+        : Array.from(selectedKeys).map(Number)
+    );
+
+    if (itemToDelete !== null) {
+      toDelete.add(itemToDelete);
+    }
+
+    if (toDelete.size === 0) return;
+
+    try {
+      await Promise.all(Array.from(toDelete).map((id) => deleteEmergency(id)));
+      setEmergencies(emergencies.filter((e) => !toDelete.has(e.id)));
+      setSelectedKeys(new Set());
+      setIsDeleteOpen(false);
+      setItemToDelete(null);
+    } catch (err) {
+      setError("Error al eliminar emergencias.");
+      console.error(err);
+    }
+  };
+
+  const openDeleteModal = (id: number) => {
+    setItemToDelete(id);
+    setIsDeleteOpen(true);
+  };
+
+  const getEmergencyStatus = (emergency: Emergency) => {
+    if (emergency.endServiceDateTime) return "finished";
+    if (emergency.arrivalDateTime) return "inProgress";
+    return "pending";
+  };
+
+  const getStatusChip = (status: string) => {
+    switch (status) {
+      case "pending":
+        return (
+          <Chip color="warning" variant="flat" size="sm">
+            Pendiente
+          </Chip>
+        );
+      case "inProgress":
+        return (
+          <Chip color="primary" variant="flat" size="sm">
+            En curso
+          </Chip>
+        );
+      case "finished":
+        return (
+          <Chip color="success" variant="flat" size="sm">
+            Finalizada
+          </Chip>
+        );
+      default:
+        return (
+          <Chip variant="flat" size="sm">
+            Desconocido
+          </Chip>
+        );
+    }
+  };
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return emergencies.filter((e) => {
+      const matchesQuery =
+        !q ||
+        e.address.toLowerCase().includes(q) ||
+        e.patientName.toLowerCase().includes(q) ||
+        e.patientLastName.toLowerCase().includes(q) ||
+        e.patientDNI.includes(q) ||
+        e.callReason.toLowerCase().includes(q);
+
+      const status = getEmergencyStatus(e);
+      const matchesFilter =
+        activeFilter === "all" ||
+        (activeFilter === "active" && status !== "finished") ||
+        (activeFilter === "finished" && status === "finished");
+
+      return matchesQuery && matchesFilter;
+    });
+  }, [query, emergencies, activeFilter]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+  const pageItems = filtered.slice(
+    (page - 1) * rowsPerPage,
+    page * rowsPerPage
+  );
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [query, activeFilter]);
+
+  const activeEmergencies = emergencies.filter(
+    (e) => getEmergencyStatus(e) !== "finished"
+  );
+  const finishedEmergencies = emergencies.filter(
+    (e) => getEmergencyStatus(e) === "finished"
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Emergencias"
+        description="Gestión de emergencias activas y registro de nuevos casos."
+        actions={
+          <Button
+            as={Link}
+            href="/emergencias/crear"
+            color="primary"
+            radius="lg"
+          >
+            Nueva emergencia
+          </Button>
+        }
+      />
+
+      {error && (
+        <Card className="bg-danger-50 border border-danger-200">
+          <CardBody className="text-danger-700">{error}</CardBody>
+        </Card>
+      )}
+
+      {created && (
+        <Card className="bg-success-50 border border-success-200">
+          <CardBody className="text-success-700">
+            Emergencia creada correctamente.
+          </CardBody>
+        </Card>
+      )}
+
+      {updated && (
+        <Card className="bg-success-50 border border-success-200">
+          <CardBody className="text-success-700">
+            Emergencia actualizada correctamente.
+          </CardBody>
+        </Card>
+      )}
+
+      <SectionCard>
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+          <div className="flex flex-1 gap-3">
+            <Input
+              value={query}
+              onValueChange={setQuery}
+              startContent={<span className="text-foreground/60">🔎</span>}
+              placeholder="Buscar por dirección, paciente, DNI o motivo..."
+              aria-label="Buscar emergencias"
+              radius="lg"
+            />
+          </div>
+        </div>
+
+        <Divider className="my-4" />
+
+        <Tabs
+          aria-label="Filtros de emergencias"
+          variant="underlined"
+          color="primary"
+          className="-mx-2"
+          selectedKey={activeFilter}
+          onSelectionChange={(key) =>
+            setActiveFilter(key as typeof activeFilter)
+          }
+        >
+          <Tab key="all" title={`Todas (${emergencies.length})`}>
+            <div className="flex justify-between items-center pb-3">
+              <p className="text-sm text-foreground/60">
+                Mostrando {pageItems.length} de {filtered.length} emergencias
+              </p>
+            </div>
+
+            <Table
+              aria-label="Listado de emergencias"
+              removeWrapper
+              selectionMode="multiple"
+              selectedKeys={selectedKeys}
+              onSelectionChange={(k) =>
+                setSelectedKeys(k as Set<string> | "all")
+              }
+            >
+              <TableHeader>
+                <TableColumn>Estado</TableColumn>
+                <TableColumn>Paciente</TableColumn>
+                <TableColumn>DNI</TableColumn>
+                <TableColumn>Dirección</TableColumn>
+                <TableColumn>Motivo</TableColumn>
+                <TableColumn>Fecha/Hora</TableColumn>
+                <TableColumn className="text-right">Acciones</TableColumn>
+              </TableHeader>
+              <TableBody
+                emptyContent={
+                  isLoading ? "Cargando..." : "No se encontraron emergencias"
+                }
+                isLoading={isLoading}
+              >
+                {pageItems.map((e) => (
+                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
+                    <TableCell>
+                      {getStatusChip(getEmergencyStatus(e))}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {e.patientLastName}, {e.patientName}
+                    </TableCell>
+                    <TableCell>{e.patientDNI}</TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.address}
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.callReason}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(e.dateTime).toLocaleString("es-AR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2 justify-end">
+                        <Tooltip content="Ver detalles">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() => router.push(`/emergencias/${e.id}`)}
+                          >
+                            👁️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content="Editar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() =>
+                              router.push(`/emergencias/${e.id}/editar`)
+                            }
+                          >
+                            ✏️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip color="danger" content="Eliminar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            radius="lg"
+                            onPress={() => openDeleteModal(e.id)}
+                          >
+                            🗑️
+                          </Button>
+                        </Tooltip>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="flex justify-center pt-2">
+              <Pagination
+                total={pages}
+                page={page}
+                onChange={setPage}
+                showControls
+                className="justify-center"
+              />
+            </div>
+          </Tab>
+
+          <Tab key="active" title={`Activas (${activeEmergencies.length})`}>
+            <div className="flex justify-between items-center pb-3">
+              <p className="text-sm text-foreground/60">
+                Mostrando {pageItems.length} de {filtered.length} emergencias
+                activas
+              </p>
+            </div>
+
+            <Table
+              aria-label="Emergencias activas"
+              removeWrapper
+              selectionMode="multiple"
+              selectedKeys={selectedKeys}
+              onSelectionChange={(k) =>
+                setSelectedKeys(k as Set<string> | "all")
+              }
+            >
+              <TableHeader>
+                <TableColumn>Estado</TableColumn>
+                <TableColumn>Paciente</TableColumn>
+                <TableColumn>DNI</TableColumn>
+                <TableColumn>Dirección</TableColumn>
+                <TableColumn>Motivo</TableColumn>
+                <TableColumn>Fecha/Hora</TableColumn>
+                <TableColumn className="text-right">Acciones</TableColumn>
+              </TableHeader>
+              <TableBody
+                emptyContent={
+                  isLoading ? "Cargando..." : "No hay emergencias activas"
+                }
+                isLoading={isLoading}
+              >
+                {pageItems.map((e) => (
+                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
+                    <TableCell>
+                      {getStatusChip(getEmergencyStatus(e))}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {e.patientLastName}, {e.patientName}
+                    </TableCell>
+                    <TableCell>{e.patientDNI}</TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.address}
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.callReason}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(e.dateTime).toLocaleString("es-AR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2 justify-end">
+                        <Tooltip content="Ver detalles">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() => router.push(`/emergencias/${e.id}`)}
+                          >
+                            👁️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content="Editar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() =>
+                              router.push(`/emergencias/${e.id}/editar`)
+                            }
+                          >
+                            ✏️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip color="danger" content="Eliminar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            radius="lg"
+                            onPress={() => openDeleteModal(e.id)}
+                          >
+                            🗑️
+                          </Button>
+                        </Tooltip>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="flex justify-center pt-2">
+              <Pagination
+                total={pages}
+                page={page}
+                onChange={setPage}
+                showControls
+                className="justify-center"
+              />
+            </div>
+          </Tab>
+
+          <Tab
+            key="finished"
+            title={`Finalizadas (${finishedEmergencies.length})`}
+          >
+            <div className="flex justify-between items-center pb-3">
+              <p className="text-sm text-foreground/60">
+                Mostrando {pageItems.length} de {filtered.length} emergencias
+                finalizadas
+              </p>
+            </div>
+
+            <Table
+              aria-label="Emergencias finalizadas"
+              removeWrapper
+              selectionMode="multiple"
+              selectedKeys={selectedKeys}
+              onSelectionChange={(k) =>
+                setSelectedKeys(k as Set<string> | "all")
+              }
+            >
+              <TableHeader>
+                <TableColumn>Estado</TableColumn>
+                <TableColumn>Paciente</TableColumn>
+                <TableColumn>DNI</TableColumn>
+                <TableColumn>Dirección</TableColumn>
+                <TableColumn>Motivo</TableColumn>
+                <TableColumn>Fecha/Hora</TableColumn>
+                <TableColumn className="text-right">Acciones</TableColumn>
+              </TableHeader>
+              <TableBody
+                emptyContent={
+                  isLoading ? "Cargando..." : "No hay emergencias finalizadas"
+                }
+                isLoading={isLoading}
+              >
+                {pageItems.map((e) => (
+                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
+                    <TableCell>
+                      {getStatusChip(getEmergencyStatus(e))}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {e.patientLastName}, {e.patientName}
+                    </TableCell>
+                    <TableCell>{e.patientDNI}</TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.address}
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate">
+                      {e.callReason}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(e.dateTime).toLocaleString("es-AR", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2 justify-end">
+                        <Tooltip content="Ver detalles">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() => router.push(`/emergencias/${e.id}`)}
+                          >
+                            👁️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content="Editar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() =>
+                              router.push(`/emergencias/${e.id}/editar`)
+                            }
+                          >
+                            ✏️
+                          </Button>
+                        </Tooltip>
+                        <Tooltip color="danger" content="Eliminar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            radius="lg"
+                            onPress={() => openDeleteModal(e.id)}
+                          >
+                            🗑️
+                          </Button>
+                        </Tooltip>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <div className="flex justify-center pt-2">
+              <Pagination
+                total={pages}
+                page={page}
+                onChange={setPage}
+                showControls
+                className="justify-center"
+              />
+            </div>
+          </Tab>
+        </Tabs>
+      </SectionCard>
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setItemToDelete(null);
+          setIsDeleteOpen(isOpen);
+        }}
+        title="Eliminar emergencia"
+        description="Esta acción es irreversible. ¿Deseas eliminar la emergencia seleccionada?"
+        confirmColor="danger"
+        confirmLabel="Eliminar"
+        onConfirm={handleDelete}
+      />
+    </div>
+  );
+}

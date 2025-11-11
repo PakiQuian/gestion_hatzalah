@@ -7,6 +7,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -23,6 +24,9 @@ func (h *EmergencyHandler) List(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if emergencies == nil {
+		emergencies = []model.Emergency{}
 	}
 	c.JSON(http.StatusOK, emergencies)
 }

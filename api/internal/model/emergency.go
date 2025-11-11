@@ -8,30 +8,30 @@ import (
 
 type Emergency struct {
 	bun.BaseModel `bun:"table:emergencies,alias:e"`
-	ID            int64     `bun:",pk,autoincrement"`
-	Address       string    `bun:",notnull"`
-	DateTime      time.Time `bun:",notnull"`
-	ReportFK      int64     `bun:",notnull"`
+	ID            int64      `bun:",pk,autoincrement" json:"id"`
+	Address       string     `bun:",notnull" json:"address"`
+	DateTime      time.Time  `bun:"column:datetime,notnull" json:"dateTime"`
+	ReportFK      *int64     `bun:",nullzero" json:"reportFK,omitempty"`
 
 	// Patient information (denormalized)
-	PatientName     string `bun:",notnull"`
-	PatientLastname string `bun:",notnull"`
-	PatientAge      int    `bun:",notnull"`
-	PatientDNI      string `bun:",notnull"`
-	PatientSex      string `bun:",notnull"`
-	PatientPhone    string `bun:",notnull"`
+	PatientName     string `bun:",notnull" json:"patientName"`
+	PatientLastname string `bun:",notnull" json:"patientLastName"`
+	PatientAge      int    `bun:",notnull" json:"patientAge"`
+	PatientDNI      string `bun:",notnull" json:"patientDNI"`
+	PatientSex      string `bun:",notnull" json:"patientSex"`
+	PatientPhone    string `bun:",notnull" json:"patientPhone"`
 
 	// Emergency service details
-	CallReason         string     `bun:",notnull"`
-	ArrivalDateTime    *time.Time `bun:",nullzero"`
-	EndServiceDateTime *time.Time `bun:",nullzero"`
+	CallReason         string     `bun:",notnull" json:"callReason"`
+	ArrivalDateTime    *time.Time `bun:"column:arrival_datetime,nullzero" json:"arrivalDateTime,omitempty"`
+	EndServiceDateTime *time.Time `bun:"column:end_service_datetime,nullzero" json:"endServiceDateTime,omitempty"`
 
-	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
-	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp"`
+	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
+	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 
 	// Relación con Report
-	Report *Report `bun:"rel:belongs-to,join:report_fk=id"`
+	Report *Report `bun:"rel:belongs-to,join:report_fk=id" json:"report,omitempty"`
 
 	// Relaciones inversas (solo se cargan cuando se hace JOIN explícito)
-	VolunteersXEmergencies []VolunteersXEmergency `bun:"rel:has-many,join:id=emergency_fk"`
+	VolunteersXEmergencies []VolunteersXEmergency `bun:"rel:has-many,join:id=emergency_fk" json:"volunteersXEmergencies,omitempty"`
 }

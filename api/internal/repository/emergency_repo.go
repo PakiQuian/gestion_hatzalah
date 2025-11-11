@@ -16,7 +16,7 @@ func NewEmergencyRepository(db *bun.DB) *EmergencyRepository {
 }
 
 func (r *EmergencyRepository) GetAll(ctx context.Context) ([]model.Emergency, error) {
-	var emergencies []model.Emergency
+	emergencies := make([]model.Emergency, 0)
 	err := r.db.NewSelect().
 		Model(&emergencies).
 		Relation("Report").
@@ -76,7 +76,11 @@ func (r *EmergencyRepository) GetByDateRange(ctx context.Context, startDate, end
 }
 
 func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emergency) error {
-	_, err := r.db.NewUpdate().Model(emergency).Where("id = ?", emergency.ID).Exec(ctx)
+	_, err := r.db.NewUpdate().
+		Model(emergency).
+		Column("address", "call_reason", "arrival_datetime", "end_service_datetime", "updated_at").
+		Where("id = ?", emergency.ID).
+		Exec(ctx)
 	return err
 }
 

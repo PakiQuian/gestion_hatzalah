@@ -135,7 +135,7 @@ export default function VoluntariosPage() {
         actions={
           <Button
             as={Link}
-            href="/voluntarios/nuevo"
+            href="/voluntarios/crear"
             color="primary"
             radius="lg"
           >

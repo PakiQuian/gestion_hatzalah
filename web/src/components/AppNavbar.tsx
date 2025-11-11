@@ -69,7 +69,8 @@ export default function AppNavbar() {
   const menuItems = [
     { href: "/", label: "Inicio", icon: "🏠" },
     { href: "/voluntarios", label: "Voluntarios", icon: "👥" },
-    { href: "/insumos", label: "Insumos", icon: "🩺" },
+    { href: "/emergencias", label: "Emergencias", icon: "🚨" },
+    // { href: "/insumos", label: "Insumos", icon: "🩺" },
     { href: "/reportes", label: "Reportes", icon: "📊" },
   ];
 
@@ -281,4 +282,3 @@ export default function AppNavbar() {
     </Navbar>
   );
 }
-
