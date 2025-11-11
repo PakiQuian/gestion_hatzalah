@@ -24,6 +24,10 @@ func (h *UserHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	// Ensure we return an empty array instead of null
+	if users == nil {
+		users = []model.User{}
+	}
 	c.JSON(http.StatusOK, users)
 }
 

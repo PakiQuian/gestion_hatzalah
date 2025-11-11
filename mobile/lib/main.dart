@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mobile/pages/team.dart';
 import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile/data/services/auth_service.dart';
 import 'package:mobile/providers/user_provider.dart';
-import 'package:mobile/pages/login_page.dart';
-import 'package:mobile/pages/home_page.dart';
+import 'package:mobile/pages/login.dart';
+import 'package:mobile/pages/home.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,6 +64,10 @@ class MyApp extends StatelessWidget {
                 path: '/home',
                 builder: (context, state) => const HomePage(),
               ),
+              GoRoute(
+                path: '/team',
+                builder: (context, state) => const TeamPage(),
+              ),
             ],
           );
 
@@ -104,9 +109,7 @@ class _AppInitializerState extends State<AppInitializer> {
 
     if (!userProvider.isInitialized) {
       return const MaterialApp(
-        home: Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        home: Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
 
