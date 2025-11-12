@@ -8,10 +8,10 @@ import (
 
 type Emergency struct {
 	bun.BaseModel `bun:"table:emergencies,alias:e"`
-	ID            int64      `bun:",pk,autoincrement" json:"id"`
-	Address       string     `bun:",notnull" json:"address"`
-	DateTime      time.Time  `bun:"column:datetime,notnull" json:"dateTime"`
-	ReportFK      *int64     `bun:",nullzero" json:"reportFK,omitempty"`
+	ID            int64     `bun:",pk,autoincrement" json:"id"`
+	Address       string    `bun:",notnull" json:"address"`
+	DateTime      time.Time `bun:"column:datetime,notnull" json:"dateTime"`
+	ReportFK      *int64    `bun:",nullzero" json:"reportFK,omitempty"`
 
 	// Patient information (denormalized)
 	PatientName     string `bun:",notnull" json:"patientName"`

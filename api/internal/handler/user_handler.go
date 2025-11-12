@@ -15,6 +15,13 @@ type UserHandler struct {
 	service *service.UserService
 }
 
+type UserCreateRequest struct {
+	Mail     string `json:"email" binding:"required"`
+	Password string `json:"password" binding:"required"`
+	Name     string `json:"name" binding:"required"`
+	Lastname string `json:"lastName" binding:"required"`
+}
+
 func NewUserHandler(service *service.UserService) *UserHandler {
 	return &UserHandler{service: service}
 }
@@ -32,13 +39,20 @@ func (h *UserHandler) List(c *gin.Context) {
 }
 
 func (h *UserHandler) Create(c *gin.Context) {
-	var user model.User
-	if err := c.ShouldBindJSON(&user); err != nil {
+	var req UserCreateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	if err := h.service.CreateUser(context.Background(), &user); err != nil {
+	user := &model.User{
+		Mail:     req.Mail,
+		Password: req.Password,
+		Name:     req.Name,
+		Lastname: req.Lastname,
+	}
+
+	if err := h.service.CreateUser(context.Background(), user); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

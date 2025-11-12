@@ -81,7 +81,6 @@ func main() {
 		AllowCredentials: true,
 	}))
 
-
 	// User endpoints
 	r.GET("/users", userHandler.List)
 	r.POST("/users", userHandler.Create)

@@ -78,7 +78,7 @@ func (r *EmergencyRepository) GetByDateRange(ctx context.Context, startDate, end
 func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emergency) error {
 	_, err := r.db.NewUpdate().
 		Model(emergency).
-		Column("address", "call_reason", "arrival_datetime", "end_service_datetime", 
+		Column("address", "call_reason", "arrival_datetime", "end_service_datetime",
 			"patient_name", "patient_lastname", "patient_age", "patient_dni", "patient_sex", "patient_phone",
 			"updated_at").
 		Where("id = ?", emergency.ID).
