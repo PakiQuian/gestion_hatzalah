@@ -4,9 +4,13 @@ import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import { Button, Input, Chip, Spinner, Divider } from "@heroui/react";
-import { getEmergencyById, updateEmergency } from "@/services/emergencies";
+import { Button, Chip, Spinner, Divider } from "@heroui/react";
+import { getEmergencyById } from "@/services/emergencies";
 import { Emergency } from "@/types/emergency";
+import {
+  formatArgentinaDateTime,
+  formatArgentinaDateTimeFull,
+} from "@/utils/dateHelpers";
 
 export default function EmergenciaDetallePage() {
   const params = useParams();
@@ -14,37 +18,14 @@ export default function EmergenciaDetallePage() {
   const id = params?.id as string;
 
   const [loading, setLoading] = React.useState(true);
-  const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [emergency, setEmergency] = React.useState<Emergency | null>(null);
-
-  // Campos editables
-  const [address, setAddress] = React.useState("");
-  const [callReason, setCallReason] = React.useState("");
-  const [arrivalDateTime, setArrivalDateTime] = React.useState<string>("");
-  const [endServiceDateTime, setEndServiceDateTime] = React.useState<string>("");
 
   React.useEffect(() => {
     const fetchEmergency = async () => {
       try {
         const data = await getEmergencyById(parseInt(id));
         setEmergency(data);
-        setAddress(data.address);
-        setCallReason(data.callReason);
-        
-        // Convertir las fechas ISO a formato datetime-local
-        if (data.arrivalDateTime) {
-          const arrivalDate = new Date(data.arrivalDateTime);
-          setArrivalDateTime(
-            arrivalDate.toISOString().slice(0, 16)
-          );
-        }
-        if (data.endServiceDateTime) {
-          const endDate = new Date(data.endServiceDateTime);
-          setEndServiceDateTime(
-            endDate.toISOString().slice(0, 16)
-          );
-        }
       } catch (err: any) {
         setError("Error al cargar la emergencia");
         console.error(err);
@@ -65,44 +46,29 @@ export default function EmergenciaDetallePage() {
   const getStatusChip = (status: string) => {
     switch (status) {
       case "pending":
-        return <Chip color="warning" variant="flat">Pendiente</Chip>;
+        return (
+          <Chip color="warning" variant="flat" size="lg">
+            🕐 Pendiente
+          </Chip>
+        );
       case "inProgress":
-        return <Chip color="primary" variant="flat">En curso</Chip>;
+        return (
+          <Chip color="primary" variant="flat" size="lg">
+            🚑 En curso
+          </Chip>
+        );
       case "finished":
-        return <Chip color="success" variant="flat">Finalizada</Chip>;
+        return (
+          <Chip color="success" variant="flat" size="lg">
+            ✅ Finalizada
+          </Chip>
+        );
       default:
-        return <Chip variant="flat">Desconocido</Chip>;
-    }
-  };
-
-  const onSave = async () => {
-    if (!emergency) return;
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      const updateData: any = {
-        address,
-        callReason,
-      };
-
-      // Solo enviar las fechas si tienen valor
-      if (arrivalDateTime) {
-        updateData.arrivalDateTime = new Date(arrivalDateTime).toISOString();
-      }
-      if (endServiceDateTime) {
-        updateData.endServiceDateTime = new Date(endServiceDateTime).toISOString();
-      }
-
-      await updateEmergency(emergency.id, updateData);
-      router.push("/emergencias?updated=1");
-    } catch (err: any) {
-      setError(
-        err.response?.data?.error ||
-          "Error al actualizar la emergencia. Inténtalo de nuevo."
-      );
-      setSubmitting(false);
+        return (
+          <Chip variant="flat" size="lg">
+            Desconocido
+          </Chip>
+        );
     }
   };
 
@@ -138,152 +104,125 @@ export default function EmergenciaDetallePage() {
     <div className="space-y-6">
       <PageHeader
         title={`Emergencia #${emergency.id}`}
-        description={`${emergency.patientLastName}, ${emergency.patientName}`}
+        description={`Detalles completos de la emergencia`}
         breadcrumb={[
           { label: "Emergencias", href: "/emergencias" },
           { label: "Detalle" },
         ]}
-        actions={getStatusChip(getEmergencyStatus(emergency))}
+        actions={
+          <div className="flex gap-2 items-center">
+            {getStatusChip(getEmergencyStatus(emergency))}
+            <Button
+              color="primary"
+              radius="lg"
+              onPress={() => router.push(`/emergencias/${emergency.id}/editar`)}
+            >
+              Editar
+            </Button>
+          </div>
+        }
       />
 
-      {error && (
-        <div className="bg-danger-50 border border-danger-200 rounded-lg p-4 text-danger-700">
-          {error}
-        </div>
-      )}
-
-      <SectionCard title="Información del Paciente">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
-            label="Nombre"
-            value={emergency.patientName}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            label="Apellido"
-            value={emergency.patientLastName}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            label="Edad"
-            value={emergency.patientAge.toString()}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            label="DNI"
-            value={emergency.patientDNI}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            label="Sexo"
-            value={emergency.patientSex}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            label="Teléfono"
-            value={emergency.patientPhone}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
+      <SectionCard title="👤 Información del Paciente">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Nombre completo</p>
+            <p className="text-lg font-semibold">
+              {emergency.patientLastName}, {emergency.patientName}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">DNI</p>
+            <p className="text-lg font-semibold">{emergency.patientDNI}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Edad</p>
+            <p className="text-lg font-semibold">{emergency.patientAge} años</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Sexo</p>
+            <p className="text-lg font-semibold">{emergency.patientSex}</p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Teléfono</p>
+            <p className="text-lg font-semibold">{emergency.patientPhone}</p>
+          </div>
         </div>
       </SectionCard>
 
-      <SectionCard title="Detalles de la Emergencia">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
-            label="Dirección"
-            value={address}
-            onValueChange={setAddress}
-            radius="lg"
-            className="md:col-span-2"
-          />
-          <Input
-            label="Motivo de llamada"
-            value={callReason}
-            onValueChange={setCallReason}
-            radius="lg"
-            className="md:col-span-2"
-          />
-          <Input
-            label="Fecha y hora de llamada"
-            value={new Date(emergency.dateTime).toLocaleString('es-AR')}
-            isReadOnly
-            radius="lg"
-            variant="bordered"
-          />
-          <Input
-            type="datetime-local"
-            label="Fecha y hora de llegada"
-            placeholder="Aún no registrada"
-            value={arrivalDateTime}
-            onValueChange={setArrivalDateTime}
-            radius="lg"
-          />
-          <Input
-            type="datetime-local"
-            label="Fecha y hora de finalización"
-            placeholder="Aún no finalizada"
-            value={endServiceDateTime}
-            onValueChange={setEndServiceDateTime}
-            radius="lg"
-          />
-        </div>
-
-        <Divider className="my-6" />
-
-        <div className="flex justify-between items-center">
-          <Button 
-            variant="light" 
-            radius="lg" 
-            onPress={() => router.push("/emergencias")}
-          >
-            Volver
-          </Button>
-          <Button
-            color="primary"
-            radius="lg"
-            onPress={onSave}
-            isLoading={submitting}
-            isDisabled={submitting}
-          >
-            Guardar cambios
-          </Button>
+      <SectionCard title="🚨 Detalles de la Emergencia">
+        <div className="space-y-6">
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Dirección</p>
+            <p className="text-lg font-semibold">{emergency.address}</p>
+          </div>
+          <Divider />
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Motivo de llamada</p>
+            <p className="text-lg">{emergency.callReason}</p>
+          </div>
         </div>
       </SectionCard>
 
-      <SectionCard title="Información Adicional">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <SectionCard title="⏱️ Línea de Tiempo">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">📞 Llamada recibida</p>
+            <p className="text-lg font-semibold">
+              {formatArgentinaDateTime(emergency.dateTime)}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">🚑 Llegada al lugar</p>
+            <p className="text-lg font-semibold">
+              {emergency.arrivalDateTime
+                ? formatArgentinaDateTime(emergency.arrivalDateTime)
+                : "Aún no registrada"}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">✅ Finalización</p>
+            <p className="text-lg font-semibold">
+              {emergency.endServiceDateTime
+                ? formatArgentinaDateTime(emergency.endServiceDateTime)
+                : "Aún no finalizada"}
+            </p>
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="ℹ️ Información del Sistema">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {emergency.reportFK && (
-            <div className="space-y-2">
+            <div className="space-y-1">
               <p className="text-sm text-foreground/60">ID de Reporte</p>
-              <p className="font-medium">#{emergency.reportFK}</p>
+              <p className="text-lg font-medium">#{emergency.reportFK}</p>
             </div>
           )}
-          <div className="space-y-2">
-            <p className="text-sm text-foreground/60">Fecha de creación</p>
-            <p className="font-medium">
-              {new Date(emergency.createdAt).toLocaleString('es-AR')}
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Creada el</p>
+            <p className="text-lg font-medium">
+              {formatArgentinaDateTimeFull(emergency.createdAt)}
             </p>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1">
             <p className="text-sm text-foreground/60">Última actualización</p>
-            <p className="font-medium">
-              {new Date(emergency.updatedAt).toLocaleString('es-AR')}
+            <p className="text-lg font-medium">
+              {formatArgentinaDateTimeFull(emergency.updatedAt)}
             </p>
           </div>
         </div>
       </SectionCard>
+
+      <div className="flex justify-between items-center">
+        <Button
+          variant="light"
+          radius="lg"
+          onPress={() => router.push("/emergencias")}
+        >
+          Volver a emergencias
+        </Button>
+      </div>
     </div>
   );
 }

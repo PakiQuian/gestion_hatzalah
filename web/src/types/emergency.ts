@@ -34,4 +34,10 @@ export type UpdateEmergencyRequest = {
   callReason?: string;
   arrivalDateTime?: string;
   endServiceDateTime?: string;
+  patientName?: string;
+  patientLastName?: string;
+  patientAge?: number;
+  patientDNI?: string;
+  patientSex?: string;
+  patientPhone?: string;
 };

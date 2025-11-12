@@ -29,6 +29,7 @@ import { getEmergencies, deleteEmergency } from "@/services/emergencies";
 import { Emergency } from "@/types/emergency";
 
 export default function EmergenciasPage() {
+  const [mounted, setMounted] = React.useState(false);
   const [emergencies, setEmergencies] = React.useState<Emergency[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -48,6 +49,10 @@ export default function EmergenciasPage() {
 
   const created = searchParams.get("created") === "1";
   const updated = searchParams.get("updated") === "1";
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   React.useEffect(() => {
     const fetchEmergencies = async () => {
@@ -244,95 +249,102 @@ export default function EmergenciasPage() {
               </p>
             </div>
 
-            <Table
-              aria-label="Listado de emergencias"
-              removeWrapper
-              selectionMode="multiple"
-              selectedKeys={selectedKeys}
-              onSelectionChange={(k) =>
-                setSelectedKeys(k as Set<string> | "all")
-              }
-            >
-              <TableHeader>
-                <TableColumn>Estado</TableColumn>
-                <TableColumn>Paciente</TableColumn>
-                <TableColumn>DNI</TableColumn>
-                <TableColumn>Dirección</TableColumn>
-                <TableColumn>Motivo</TableColumn>
-                <TableColumn>Fecha/Hora</TableColumn>
-                <TableColumn className="text-right">Acciones</TableColumn>
-              </TableHeader>
-              <TableBody
-                emptyContent={
-                  isLoading ? "Cargando..." : "No se encontraron emergencias"
+            {mounted && (
+              <Table
+                aria-label="Listado de emergencias"
+                removeWrapper
+                selectionMode="multiple"
+                selectedKeys={selectedKeys}
+                onSelectionChange={(k) =>
+                  setSelectedKeys(k as Set<string> | "all")
                 }
-                isLoading={isLoading}
               >
-                {pageItems.map((e) => (
-                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
-                    <TableCell>
-                      {getStatusChip(getEmergencyStatus(e))}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {e.patientLastName}, {e.patientName}
-                    </TableCell>
-                    <TableCell>{e.patientDNI}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.address}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.callReason}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(e.dateTime).toLocaleString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2 justify-end">
-                        <Tooltip content="Ver detalles">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() => router.push(`/emergencias/${e.id}`)}
-                          >
-                            👁️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content="Editar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() =>
-                              router.push(`/emergencias/${e.id}/editar`)
-                            }
-                          >
-                            ✏️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip color="danger" content="Eliminar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            color="danger"
-                            radius="lg"
-                            onPress={() => openDeleteModal(e.id)}
-                          >
-                            🗑️
-                          </Button>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                <TableHeader>
+                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Paciente</TableColumn>
+                  <TableColumn>DNI</TableColumn>
+                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn>Motivo</TableColumn>
+                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="text-right">Acciones</TableColumn>
+                </TableHeader>
+                <TableBody
+                  emptyContent={
+                    isLoading ? "Cargando..." : "No se encontraron emergencias"
+                  }
+                  isLoading={isLoading}
+                >
+                  {pageItems.map((e) => (
+                    <TableRow
+                      key={String(e.id)}
+                      className="[&>td]:!text-current"
+                    >
+                      <TableCell>
+                        {getStatusChip(getEmergencyStatus(e))}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {e.patientLastName}, {e.patientName}
+                      </TableCell>
+                      <TableCell>{e.patientDNI}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.address}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.callReason}
+                      </TableCell>
+                      <TableCell>
+                        {new Date(e.dateTime).toLocaleString("es-AR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2 justify-end">
+                          <Tooltip content="Ver detalles">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}`)
+                              }
+                            >
+                              👁️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content="Editar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}/editar`)
+                              }
+                            >
+                              ✏️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip color="danger" content="Eliminar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              color="danger"
+                              radius="lg"
+                              onPress={() => openDeleteModal(e.id)}
+                            >
+                              🗑️
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
 
             <div className="flex justify-center pt-2">
               <Pagination
@@ -353,95 +365,102 @@ export default function EmergenciasPage() {
               </p>
             </div>
 
-            <Table
-              aria-label="Emergencias activas"
-              removeWrapper
-              selectionMode="multiple"
-              selectedKeys={selectedKeys}
-              onSelectionChange={(k) =>
-                setSelectedKeys(k as Set<string> | "all")
-              }
-            >
-              <TableHeader>
-                <TableColumn>Estado</TableColumn>
-                <TableColumn>Paciente</TableColumn>
-                <TableColumn>DNI</TableColumn>
-                <TableColumn>Dirección</TableColumn>
-                <TableColumn>Motivo</TableColumn>
-                <TableColumn>Fecha/Hora</TableColumn>
-                <TableColumn className="text-right">Acciones</TableColumn>
-              </TableHeader>
-              <TableBody
-                emptyContent={
-                  isLoading ? "Cargando..." : "No hay emergencias activas"
+            {mounted && (
+              <Table
+                aria-label="Emergencias activas"
+                removeWrapper
+                selectionMode="multiple"
+                selectedKeys={selectedKeys}
+                onSelectionChange={(k) =>
+                  setSelectedKeys(k as Set<string> | "all")
                 }
-                isLoading={isLoading}
               >
-                {pageItems.map((e) => (
-                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
-                    <TableCell>
-                      {getStatusChip(getEmergencyStatus(e))}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {e.patientLastName}, {e.patientName}
-                    </TableCell>
-                    <TableCell>{e.patientDNI}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.address}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.callReason}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(e.dateTime).toLocaleString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2 justify-end">
-                        <Tooltip content="Ver detalles">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() => router.push(`/emergencias/${e.id}`)}
-                          >
-                            👁️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content="Editar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() =>
-                              router.push(`/emergencias/${e.id}/editar`)
-                            }
-                          >
-                            ✏️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip color="danger" content="Eliminar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            color="danger"
-                            radius="lg"
-                            onPress={() => openDeleteModal(e.id)}
-                          >
-                            🗑️
-                          </Button>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                <TableHeader>
+                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Paciente</TableColumn>
+                  <TableColumn>DNI</TableColumn>
+                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn>Motivo</TableColumn>
+                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="text-right">Acciones</TableColumn>
+                </TableHeader>
+                <TableBody
+                  emptyContent={
+                    isLoading ? "Cargando..." : "No hay emergencias activas"
+                  }
+                  isLoading={isLoading}
+                >
+                  {pageItems.map((e) => (
+                    <TableRow
+                      key={String(e.id)}
+                      className="[&>td]:!text-current"
+                    >
+                      <TableCell>
+                        {getStatusChip(getEmergencyStatus(e))}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {e.patientLastName}, {e.patientName}
+                      </TableCell>
+                      <TableCell>{e.patientDNI}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.address}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.callReason}
+                      </TableCell>
+                      <TableCell>
+                        {new Date(e.dateTime).toLocaleString("es-AR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2 justify-end">
+                          <Tooltip content="Ver detalles">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}`)
+                              }
+                            >
+                              👁️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content="Editar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}/editar`)
+                              }
+                            >
+                              ✏️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip color="danger" content="Eliminar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              color="danger"
+                              radius="lg"
+                              onPress={() => openDeleteModal(e.id)}
+                            >
+                              🗑️
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
 
             <div className="flex justify-center pt-2">
               <Pagination
@@ -465,95 +484,102 @@ export default function EmergenciasPage() {
               </p>
             </div>
 
-            <Table
-              aria-label="Emergencias finalizadas"
-              removeWrapper
-              selectionMode="multiple"
-              selectedKeys={selectedKeys}
-              onSelectionChange={(k) =>
-                setSelectedKeys(k as Set<string> | "all")
-              }
-            >
-              <TableHeader>
-                <TableColumn>Estado</TableColumn>
-                <TableColumn>Paciente</TableColumn>
-                <TableColumn>DNI</TableColumn>
-                <TableColumn>Dirección</TableColumn>
-                <TableColumn>Motivo</TableColumn>
-                <TableColumn>Fecha/Hora</TableColumn>
-                <TableColumn className="text-right">Acciones</TableColumn>
-              </TableHeader>
-              <TableBody
-                emptyContent={
-                  isLoading ? "Cargando..." : "No hay emergencias finalizadas"
+            {mounted && (
+              <Table
+                aria-label="Emergencias finalizadas"
+                removeWrapper
+                selectionMode="multiple"
+                selectedKeys={selectedKeys}
+                onSelectionChange={(k) =>
+                  setSelectedKeys(k as Set<string> | "all")
                 }
-                isLoading={isLoading}
               >
-                {pageItems.map((e) => (
-                  <TableRow key={String(e.id)} className="[&>td]:!text-current">
-                    <TableCell>
-                      {getStatusChip(getEmergencyStatus(e))}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {e.patientLastName}, {e.patientName}
-                    </TableCell>
-                    <TableCell>{e.patientDNI}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.address}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {e.callReason}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(e.dateTime).toLocaleString("es-AR", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2 justify-end">
-                        <Tooltip content="Ver detalles">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() => router.push(`/emergencias/${e.id}`)}
-                          >
-                            👁️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content="Editar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() =>
-                              router.push(`/emergencias/${e.id}/editar`)
-                            }
-                          >
-                            ✏️
-                          </Button>
-                        </Tooltip>
-                        <Tooltip color="danger" content="Eliminar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            color="danger"
-                            radius="lg"
-                            onPress={() => openDeleteModal(e.id)}
-                          >
-                            🗑️
-                          </Button>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                <TableHeader>
+                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Paciente</TableColumn>
+                  <TableColumn>DNI</TableColumn>
+                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn>Motivo</TableColumn>
+                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="text-right">Acciones</TableColumn>
+                </TableHeader>
+                <TableBody
+                  emptyContent={
+                    isLoading ? "Cargando..." : "No hay emergencias finalizadas"
+                  }
+                  isLoading={isLoading}
+                >
+                  {pageItems.map((e) => (
+                    <TableRow
+                      key={String(e.id)}
+                      className="[&>td]:!text-current"
+                    >
+                      <TableCell>
+                        {getStatusChip(getEmergencyStatus(e))}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {e.patientLastName}, {e.patientName}
+                      </TableCell>
+                      <TableCell>{e.patientDNI}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.address}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.callReason}
+                      </TableCell>
+                      <TableCell>
+                        {new Date(e.dateTime).toLocaleString("es-AR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2 justify-end">
+                          <Tooltip content="Ver detalles">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}`)
+                              }
+                            >
+                              👁️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content="Editar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}/editar`)
+                              }
+                            >
+                              ✏️
+                            </Button>
+                          </Tooltip>
+                          <Tooltip color="danger" content="Eliminar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              color="danger"
+                              radius="lg"
+                              onPress={() => openDeleteModal(e.id)}
+                            >
+                              🗑️
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
 
             <div className="flex justify-center pt-2">
               <Pagination

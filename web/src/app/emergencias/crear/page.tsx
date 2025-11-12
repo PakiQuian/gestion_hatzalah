@@ -2,9 +2,18 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, CardBody, Divider, Input, Select, SelectItem } from "@heroui/react";
+import {
+  Button,
+  Card,
+  CardBody,
+  Divider,
+  Input,
+  Select,
+  SelectItem,
+} from "@heroui/react";
 import PageHeader from "@/components/PageHeader";
 import { createEmergency } from "@/services/emergencies";
+import { fromDatetimeLocalString } from "@/utils/dateHelpers";
 
 export default function NuevaEmergenciaPage() {
   const router = useRouter();
@@ -53,7 +62,7 @@ export default function NuevaEmergenciaPage() {
         patientPhone,
         address,
         callReason,
-        dateTime: new Date(dateTime).toISOString(),
+        dateTime: fromDatetimeLocalString(dateTime),
       });
       router.push("/emergencias?created=1");
     } catch (err: any) {
@@ -82,10 +91,7 @@ export default function NuevaEmergenciaPage() {
         </Card>
       )}
 
-      <form
-        onSubmit={onSubmit}
-        className="grid grid-cols-1 gap-6"
-      >
+      <form onSubmit={onSubmit} className="grid grid-cols-1 gap-6">
         {/* Datos del Paciente */}
         <Card className="border border-foreground/10">
           <CardBody className="space-y-6">
@@ -137,15 +143,9 @@ export default function NuevaEmergenciaPage() {
                 isRequired
                 radius="lg"
               >
-                <SelectItem key="Masculino">
-                  Masculino
-                </SelectItem>
-                <SelectItem key="Femenino">
-                  Femenino
-                </SelectItem>
-                <SelectItem key="Otro">
-                  Otro
-                </SelectItem>
+                <SelectItem key="Masculino">Masculino</SelectItem>
+                <SelectItem key="Femenino">Femenino</SelectItem>
+                <SelectItem key="Otro">Otro</SelectItem>
               </Select>
               <Input
                 type="tel"
