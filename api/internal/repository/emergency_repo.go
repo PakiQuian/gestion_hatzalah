@@ -8,10 +8,10 @@ import (
 )
 
 type EmergencyRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewEmergencyRepository(db *bun.DB) *EmergencyRepository {
+func NewEmergencyRepository(db bun.IDB) *EmergencyRepository {
 	return &EmergencyRepository{db: db}
 }
 

@@ -29,6 +29,11 @@ export type CreateEmergencyRequest = {
   callReason: string;
 };
 
+export type CreateEmergencyWithVolunteersRequest = {
+  emergency: CreateEmergencyRequest;
+  volunteerIds: number[];
+};
+
 export type UpdateEmergencyRequest = {
   address?: string;
   callReason?: string;

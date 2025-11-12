@@ -46,6 +46,31 @@ func (h *EmergencyHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, emergency)
 }
 
+func (h *EmergencyHandler) CreateWithVolunteers(c *gin.Context) {
+	var req struct {
+		Emergency    model.Emergency `json:"emergency"`
+		VolunteerIDs []int64         `json:"volunteerIds"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Validar que no haya más de 10 voluntarios
+	if len(req.VolunteerIDs) > 10 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Cannot assign more than 10 volunteers to an emergency"})
+		return
+	}
+
+	if err := h.service.CreateEmergencyWithVolunteers(context.Background(), &req.Emergency, req.VolunteerIDs); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, req.Emergency)
+}
+
 func (h *EmergencyHandler) GetByID(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -152,4 +177,25 @@ func (h *EmergencyHandler) Delete(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+func (h *EmergencyHandler) GetVolunteersByEmergency(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid emergency ID"})
+		return
+	}
+
+	volunteers, err := h.service.GetVolunteersByEmergency(context.Background(), id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if volunteers == nil {
+		volunteers = []model.VolunteersXEmergency{}
+	}
+
+	c.JSON(http.StatusOK, volunteers)
 }

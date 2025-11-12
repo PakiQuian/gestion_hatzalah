@@ -39,7 +39,7 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
 	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
-	emergencyService := service.NewEmergencyService(emergencyRepo)
+	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyRepo, uow)
 	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
 	eventTypeService := service.NewEventTypeService(eventTypeRepo)
 	eventsService := service.NewEventsService(eventsRepo)
@@ -109,7 +109,9 @@ func main() {
 	// Emergency endpoints
 	r.GET("/emergencies", emergencyHandler.List)
 	r.POST("/emergencies", emergencyHandler.Create)
+	r.POST("/emergencies/with-volunteers", emergencyHandler.CreateWithVolunteers)
 	r.GET("/emergencies/:id", emergencyHandler.GetByID)
+	r.GET("/emergencies/:id/volunteers", emergencyHandler.GetVolunteersByEmergency)
 	r.PUT("/emergencies/:id", emergencyHandler.Update)
 	r.DELETE("/emergencies/:id", emergencyHandler.Delete)
 	r.GET("/emergencies/report/:reportFK", emergencyHandler.GetByReportFK)

@@ -4,8 +4,9 @@ import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import { Button, Chip, Spinner, Divider } from "@heroui/react";
+import { Button, Chip, Spinner, Divider, Card, CardBody } from "@heroui/react";
 import { getEmergencyById } from "@/services/emergencies";
+import { getVolunteersByEmergency } from "@/api/volunteersXEmergency";
 import { Emergency } from "@/types/emergency";
 import {
   formatArgentinaDateTime,
@@ -20,12 +21,22 @@ export default function EmergenciaDetallePage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [emergency, setEmergency] = React.useState<Emergency | null>(null);
+  const [volunteers, setVolunteers] = React.useState<any[]>([]);
 
   React.useEffect(() => {
     const fetchEmergency = async () => {
       try {
         const data = await getEmergencyById(parseInt(id));
         setEmergency(data);
+
+        // Cargar voluntarios asignados
+        try {
+          const volunteersData = await getVolunteersByEmergency(parseInt(id));
+          setVolunteers(volunteersData || []);
+        } catch (err) {
+          console.error("Error loading volunteers:", err);
+          setVolunteers([]);
+        }
       } catch (err: any) {
         setError("Error al cargar la emergencia");
         console.error(err);
@@ -189,6 +200,38 @@ export default function EmergenciaDetallePage() {
             </p>
           </div>
         </div>
+      </SectionCard>
+
+      <SectionCard title="👥 Voluntarios Asignados">
+        {volunteers.length === 0 ? (
+          <p className="text-foreground/60">
+            No hay voluntarios asignados a esta emergencia
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {volunteers.map((vxe: any) => {
+              const volunteer = vxe.volunteer;
+              const userName = volunteer?.user
+                ? `${volunteer.user.lastName}, ${volunteer.user.name}`
+                : "Usuario desconocido";
+              return (
+                <Card
+                  key={volunteer?.id}
+                  className="border border-foreground/10"
+                >
+                  <CardBody className="p-3">
+                    <div>
+                      <p className="font-semibold text-sm">{userName}</p>
+                      <p className="text-xs text-foreground/60">
+                        #{volunteer?.volunteerNumber || "N/A"}
+                      </p>
+                    </div>
+                  </CardBody>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </SectionCard>
 
       <SectionCard title="ℹ️ Información del Sistema">

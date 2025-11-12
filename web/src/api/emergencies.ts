@@ -1,5 +1,10 @@
 import axios from "axios";
-import { Emergency, CreateEmergencyRequest, UpdateEmergencyRequest } from "@/types/emergency";
+import {
+  Emergency,
+  CreateEmergencyRequest,
+  CreateEmergencyWithVolunteersRequest,
+  UpdateEmergencyRequest,
+} from "@/types/emergency";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -27,6 +32,13 @@ export const createEmergency = async (
   return response.data;
 };
 
+export const createEmergencyWithVolunteers = async (
+  data: CreateEmergencyWithVolunteersRequest
+): Promise<Emergency> => {
+  const response = await apiClient.post("/emergencies/with-volunteers", data);
+  return response.data;
+};
+
 export const updateEmergency = async (
   id: number,
   data: UpdateEmergencyRequest
@@ -37,4 +49,11 @@ export const updateEmergency = async (
 
 export const deleteEmergency = async (id: number): Promise<void> => {
   await apiClient.delete(`/emergencies/${id}`);
+};
+
+export const getVolunteersByEmergency = async (emergencyId: number) => {
+  const response = await apiClient.get(
+    `/emergencies/${emergencyId}/volunteers`
+  );
+  return response.data;
 };

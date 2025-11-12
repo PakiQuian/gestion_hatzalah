@@ -10,15 +10,24 @@ import {
   Input,
   Select,
   SelectItem,
+  Chip,
+  Spinner,
 } from "@heroui/react";
 import PageHeader from "@/components/PageHeader";
-import { createEmergency } from "@/services/emergencies";
+import { createEmergencyWithVolunteers } from "@/services/emergencies";
+import { getVolunteers } from "@/services/volunteers";
 import { fromDatetimeLocalString } from "@/utils/dateHelpers";
+import { Volunteer } from "@/types/volunteer";
 
 export default function NuevaEmergenciaPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [volunteers, setVolunteers] = React.useState<Volunteer[]>([]);
+  const [selectedVolunteers, setSelectedVolunteers] = React.useState<
+    Set<number>
+  >(new Set());
 
   // Datos del paciente
   const [patientName, setPatientName] = React.useState("");
@@ -32,6 +41,35 @@ export default function NuevaEmergenciaPage() {
   const [address, setAddress] = React.useState("");
   const [callReason, setCallReason] = React.useState("");
   const [dateTime, setDateTime] = React.useState<string>("");
+
+  React.useEffect(() => {
+    const fetchVolunteers = async () => {
+      try {
+        const data = await getVolunteers();
+        setVolunteers(data);
+      } catch (err) {
+        console.error("Error loading volunteers:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchVolunteers();
+  }, []);
+
+  const handleVolunteerToggle = (volunteerId: number) => {
+    const newSelected = new Set(selectedVolunteers);
+    if (newSelected.has(volunteerId)) {
+      newSelected.delete(volunteerId);
+    } else {
+      if (newSelected.size >= 10) {
+        setError("No se pueden asignar más de 10 voluntarios a una emergencia");
+        return;
+      }
+      newSelected.add(volunteerId);
+    }
+    setSelectedVolunteers(newSelected);
+    if (error) setError(null);
+  };
 
   const isValid =
     patientName.trim().length > 1 &&
@@ -53,16 +91,19 @@ export default function NuevaEmergenciaPage() {
     setError(null);
 
     try {
-      await createEmergency({
-        patientName,
-        patientLastName,
-        patientAge: parseInt(patientAge),
-        patientDNI,
-        patientSex,
-        patientPhone,
-        address,
-        callReason,
-        dateTime: fromDatetimeLocalString(dateTime),
+      await createEmergencyWithVolunteers({
+        emergency: {
+          patientName,
+          patientLastName,
+          patientAge: parseInt(patientAge),
+          patientDNI,
+          patientSex,
+          patientPhone,
+          address,
+          callReason,
+          dateTime: fromDatetimeLocalString(dateTime),
+        },
+        volunteerIds: Array.from(selectedVolunteers),
       });
       router.push("/emergencias?created=1");
     } catch (err: any) {
@@ -72,6 +113,14 @@ export default function NuevaEmergenciaPage() {
       );
       setSubmitting(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <Spinner size="lg" />
+      </div>
+    );
   }
 
   return (
@@ -209,6 +258,61 @@ export default function NuevaEmergenciaPage() {
               >
                 Crear emergencia
               </Button>
+            </div>
+          </CardBody>
+        </Card>
+
+        {/* Asignar Voluntarios */}
+        <Card className="border border-foreground/10">
+          <CardBody className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-semibold">Asignar Voluntarios</h3>
+              <Chip
+                color={selectedVolunteers.size >= 10 ? "danger" : "primary"}
+                variant="flat"
+              >
+                {selectedVolunteers.size}/10 seleccionados
+              </Chip>
+            </div>
+            <p className="text-sm text-foreground/60">
+              Selecciona los voluntarios que atenderán esta emergencia (máximo
+              10)
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {volunteers.map((volunteer) => {
+                const isSelected = selectedVolunteers.has(volunteer.id);
+                const userName = volunteer.user
+                  ? `${volunteer.user.lastName}, ${volunteer.user.name}`
+                  : "Usuario desconocido";
+                return (
+                  <Card
+                    key={volunteer.id}
+                    isPressable
+                    onPress={() => handleVolunteerToggle(volunteer.id)}
+                    className={`border-2 transition-colors ${
+                      isSelected
+                        ? "border-primary bg-primary-50"
+                        : "border-foreground/10 hover:border-foreground/30"
+                    }`}
+                  >
+                    <CardBody className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-semibold text-sm">{userName}</p>
+                          <p className="text-xs text-foreground/60">
+                            #{volunteer.volunteerNumber}
+                          </p>
+                        </div>
+                        {isSelected && (
+                          <Chip size="sm" color="primary" variant="flat">
+                            ✓
+                          </Chip>
+                        )}
+                      </div>
+                    </CardBody>
+                  </Card>
+                );
+              })}
             </div>
           </CardBody>
         </Card>

@@ -2,8 +2,13 @@ package repository
 
 import (
 	"context"
+	"errors"
 
 	"github.com/uptrace/bun"
+)
+
+var (
+	ErrTooManyVolunteers = errors.New("cannot assign more than 10 volunteers to an emergency")
 )
 
 // UnitOfWork defines an interface for a unit of work that manages repositories and transactions.
@@ -17,6 +22,8 @@ type Tx interface {
 	Rollback() error
 	Users() *UserRepository
 	Volunteers() *VolunteerRepository
+	Emergencies() *EmergencyRepository
+	VolunteersXEmergencies() *VolunteersXEmergencyRepository
 }
 
 // sqlUnitOfWork is an implementation of UnitOfWork for a SQL database.
@@ -61,4 +68,14 @@ func (tx *sqlTx) Users() *UserRepository {
 // Volunteers returns a VolunteerRepository that uses the transaction.
 func (tx *sqlTx) Volunteers() *VolunteerRepository {
 	return NewVolunteerRepository(tx.tx)
+}
+
+// Emergencies returns an EmergencyRepository that uses the transaction.
+func (tx *sqlTx) Emergencies() *EmergencyRepository {
+	return NewEmergencyRepository(tx.tx)
+}
+
+// VolunteersXEmergencies returns a VolunteersXEmergencyRepository that uses the transaction.
+func (tx *sqlTx) VolunteersXEmergencies() *VolunteersXEmergencyRepository {
+	return NewVolunteersXEmergencyRepository(tx.tx)
 }

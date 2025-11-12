@@ -11,9 +11,19 @@ import {
   Divider,
   Select,
   SelectItem,
+  Chip,
+  Card,
+  CardBody,
 } from "@heroui/react";
 import { getEmergencyById, updateEmergency } from "@/services/emergencies";
+import { getVolunteers } from "@/services/volunteers";
+import {
+  getVolunteersByEmergency,
+  addVolunteerToEmergency,
+  removeVolunteerFromEmergency,
+} from "@/api/volunteersXEmergency";
 import { Emergency } from "@/types/emergency";
+import { Volunteer } from "@/types/volunteer";
 import {
   toDatetimeLocalString,
   fromDatetimeLocalString,
@@ -29,6 +39,13 @@ export default function EditarEmergenciaPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [emergency, setEmergency] = React.useState<Emergency | null>(null);
+  const [volunteers, setVolunteers] = React.useState<Volunteer[]>([]);
+  const [assignedVolunteers, setAssignedVolunteers] = React.useState<
+    Set<number>
+  >(new Set());
+  const [initialVolunteers, setInitialVolunteers] = React.useState<Set<number>>(
+    new Set()
+  );
 
   // Campos del paciente
   const [patientName, setPatientName] = React.useState("");
@@ -70,6 +87,24 @@ export default function EditarEmergenciaPage() {
         if (data.endServiceDateTime) {
           setEndServiceDateTime(toDatetimeLocalString(data.endServiceDateTime));
         }
+
+        // Cargar voluntarios disponibles y asignados
+        try {
+          const [allVolunteers, assignedData] = await Promise.all([
+            getVolunteers(),
+            getVolunteersByEmergency(parseInt(id)),
+          ]);
+
+          setVolunteers(allVolunteers);
+
+          const assignedIds = new Set<number>(
+            (assignedData || []).map((vxe: any) => vxe.volunteerFK as number)
+          );
+          setAssignedVolunteers(assignedIds);
+          setInitialVolunteers(new Set(assignedIds));
+        } catch (err) {
+          console.error("Error loading volunteers:", err);
+        }
       } catch (err: any) {
         setError("Error al cargar la emergencia");
         console.error(err);
@@ -91,6 +126,21 @@ export default function EditarEmergenciaPage() {
     patientPhone.trim().length > 0 &&
     address.trim().length > 3 &&
     callReason.trim().length > 3;
+
+  const handleVolunteerToggle = (volunteerId: number) => {
+    const newAssigned = new Set(assignedVolunteers);
+    if (newAssigned.has(volunteerId)) {
+      newAssigned.delete(volunteerId);
+    } else {
+      if (newAssigned.size >= 10) {
+        setError("No se pueden asignar más de 10 voluntarios a una emergencia");
+        return;
+      }
+      newAssigned.add(volunteerId);
+    }
+    setAssignedVolunteers(newAssigned);
+    if (error) setError(null);
+  };
 
   const onSave = async () => {
     if (!emergency || !isValid) return;
@@ -119,6 +169,24 @@ export default function EditarEmergenciaPage() {
       }
 
       await updateEmergency(emergency.id, updateData);
+
+      // Actualizar voluntarios
+      // Agregar nuevos voluntarios
+      const toAdd = Array.from(assignedVolunteers).filter(
+        (id) => !initialVolunteers.has(id)
+      );
+      for (const volunteerId of toAdd) {
+        await addVolunteerToEmergency(volunteerId, emergency.id);
+      }
+
+      // Remover voluntarios desasignados
+      const toRemove = Array.from(initialVolunteers).filter(
+        (id) => !assignedVolunteers.has(id)
+      );
+      for (const volunteerId of toRemove) {
+        await removeVolunteerFromEmergency(volunteerId, emergency.id);
+      }
+
       router.push(`/emergencias/${emergency.id}?updated=1`);
     } catch (err: any) {
       setError(
@@ -292,9 +360,64 @@ export default function EditarEmergenciaPage() {
               className="md:col-span-2"
             />
           </div>
+        </SectionCard>
 
-          <Divider className="my-6" />
+        {/* Asignar Voluntarios */}
+        <SectionCard title="Voluntarios Asignados">
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <p className="text-sm text-foreground/60">
+                Selecciona los voluntarios que atenderán esta emergencia (máximo
+                10)
+              </p>
+              <Chip
+                color={assignedVolunteers.size >= 10 ? "danger" : "primary"}
+                variant="flat"
+              >
+                {assignedVolunteers.size}/10 seleccionados
+              </Chip>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {volunteers.map((volunteer) => {
+                const isAssigned = assignedVolunteers.has(volunteer.id);
+                const userName = volunteer.user
+                  ? `${volunteer.user.lastName}, ${volunteer.user.name}`
+                  : "Usuario desconocido";
+                return (
+                  <Card
+                    key={volunteer.id}
+                    isPressable
+                    onPress={() => handleVolunteerToggle(volunteer.id)}
+                    className={`border-2 transition-colors ${
+                      isAssigned
+                        ? "border-primary bg-primary-50"
+                        : "border-foreground/10 hover:border-foreground/30"
+                    }`}
+                  >
+                    <CardBody className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-semibold text-sm">{userName}</p>
+                          <p className="text-xs text-foreground/60">
+                            #{volunteer.volunteerNumber}
+                          </p>
+                        </div>
+                        {isAssigned && (
+                          <Chip size="sm" color="primary" variant="flat">
+                            ✓
+                          </Chip>
+                        )}
+                      </div>
+                    </CardBody>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </SectionCard>
 
+        {/* Botones de acción */}
+        <SectionCard title="">
           <div className="flex justify-between items-center">
             <Button
               variant="light"
