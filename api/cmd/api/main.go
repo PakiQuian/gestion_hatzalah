@@ -2,6 +2,7 @@ package main
 
 import (
 	"gestion-hatzalah/internal/app"
+	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/handler"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
@@ -13,6 +14,8 @@ import (
 func main() {
 	cfg := app.LoadConfig()
 	db := app.ConnectDB(cfg.DB.DSN)
+
+	auth.InitJWT(cfg.JWT.Secret)
 
 	// Initialize Unit of Work
 	uow := repository.NewUnitOfWork(db)
@@ -54,6 +57,7 @@ func main() {
 	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
 
 	// Initialize handlers
+	authHandler := handler.NewAuthHandler(db)
 	userHandler := handler.NewUserHandler(userService)
 	apgarScoreHandler := handler.NewApgarScoreHandler(apgarScoreService)
 	appliedTreatmentHandler := handler.NewAppliedTreatmentHandler(appliedTreatmentService)
@@ -80,6 +84,14 @@ func main() {
 		ExposeHeaders:    []string{"Content-Length"},
 		AllowCredentials: true,
 	}))
+
+	r.POST("/login", authHandler.Login)
+	r.POST("/refresh", authHandler.Refresh)
+
+	r.Use(auth.JWTAuthMiddleware())
+
+	r.GET("/profile", authHandler.Profile)
+	r.POST("/logout", authHandler.Logout)
 
 	// User endpoints
 	r.GET("/users", userHandler.List)
@@ -226,5 +238,9 @@ func main() {
 	r.GET("/volunteers-x-emergency/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByEmergencyFK)
 	r.GET("/volunteers-x-emergency/volunteer/:volunteerFK/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByVolunteerAndEmergency)
 
-	r.Run(":" + cfg.Server.Port)
+	port := cfg.Server.Port
+	if port == "" {
+		port = "8080"
+	}
+	r.Run(":" + port)
 }
