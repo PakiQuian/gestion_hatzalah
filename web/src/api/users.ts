@@ -1,14 +1,5 @@
-import axios from "axios";
+import { apiClient } from "@/config/apiClient";
 import { User } from "@/types/user";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
-const apiClient = axios.create({
-  baseURL: API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
 
 export const updateUser = async (
   id: number,

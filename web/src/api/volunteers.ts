@@ -1,14 +1,5 @@
-import axios from "axios";
+import { apiClient } from "@/config/apiClient";
 import { Volunteer, CreateVolunteerRequest, UpdateVolunteerRequest } from "@/types/volunteer";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
-const apiClient = axios.create({
-  baseURL: API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
 
 export const getVolunteers = async (): Promise<Volunteer[]> => {
   const response = await apiClient.get("/volunteers");

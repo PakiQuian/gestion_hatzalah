@@ -2,8 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useAuthStore } from "@/stores/authStore";
+import { logout as logoutService } from "@/services/auth";
 import {
   Navbar,
   NavbarBrand,
@@ -14,16 +16,21 @@ import {
   NavbarMenuToggle,
   Avatar,
   Button,
-  Chip,
+  Dropdown,
+  DropdownTrigger,
+  DropdownMenu,
+  DropdownItem,
 } from "@heroui/react";
-import { 
-  FaHome, 
-  FaUsers, 
-  FaAmbulance, 
-  FaChartBar, 
-  FaUserMd, 
-  FaSun, 
-  FaMoon 
+import {
+  FaHome,
+  FaUsers,
+  FaAmbulance,
+  FaChartBar,
+  FaUserMd,
+  FaSun,
+  FaMoon,
+  FaSignOutAlt,
+  FaUser,
 } from "react-icons/fa";
 
 export default function AppNavbar() {
@@ -31,10 +38,17 @@ export default function AppNavbar() {
   const [mounted, setMounted] = React.useState(false);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, accessToken, clearAuth } = useAuthStore();
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Don't show navbar on login page
+  if (pathname === "/login") {
+    return null;
+  }
 
   const menuItems = [
     { href: "/", label: "Inicio", icon: FaHome },
@@ -44,10 +58,17 @@ export default function AppNavbar() {
     { href: "/reportes", label: "Reportes", icon: FaChartBar },
   ];
 
-  const user = {
-    name: "Juan Pérez",
-    role: "Administrador",
-    status: "Activo",
+  const handleLogout = async () => {
+    try {
+      if (accessToken) {
+        await logoutService(accessToken);
+      }
+    } catch (error) {
+      console.error("Error during logout:", error);
+    } finally {
+      clearAuth();
+      router.push("/login");
+    }
   };
 
   const toggleTheme = () => {
@@ -141,37 +162,51 @@ export default function AppNavbar() {
 
         {/* User Profile (Desktop) */}
         <NavbarItem className="hidden lg:flex">
-          <Button
-            as={Link}
-            href="/perfil"
-            variant="light"
-            className="hover:bg-foreground/5 transition-colors h-12 px-3"
-            radius="lg"
-          >
-            <div className="flex items-center gap-3">
-              <Avatar
-                isBordered
-                size="sm"
-                color="primary"
-                src="/api/placeholder/32/32"
-                fallback={<FaUserMd size={16} />}
-                className="flex-shrink-0"
-              />
-              <div className="flex flex-col items-start max-w-32">
-                <span className="text-sm font-semibold truncate">
-                  {user.name}
-                </span>
-                <Chip
-                  size="sm"
-                  color="success"
-                  variant="flat"
-                  className="h-4 text-xs"
-                >
-                  {user.status}
-                </Chip>
-              </div>
-            </div>
-          </Button>
+          <Dropdown placement="bottom-end">
+            <DropdownTrigger>
+              <Button
+                variant="light"
+                className="hover:bg-foreground/5 transition-colors h-12 px-3"
+                radius="lg"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    isBordered
+                    size="sm"
+                    color="primary"
+                    fallback={<FaUserMd size={16} />}
+                    className="flex-shrink-0"
+                  />
+                  <div className="flex flex-col items-start max-w-32">
+                    <span className="text-sm font-semibold truncate">
+                      {user?.name} {user?.lastName}
+                    </span>
+                    <span className="text-xs text-foreground/60">
+                      {user?.email}
+                    </span>
+                  </div>
+                </div>
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu aria-label="User menu actions">
+              <DropdownItem
+                key="profile"
+                startContent={<FaUser />}
+                as={Link}
+                href="/profile"
+              >
+                Mi Perfil
+              </DropdownItem>
+              <DropdownItem
+                key="logout"
+                color="danger"
+                startContent={<FaSignOutAlt />}
+                onPress={handleLogout}
+              >
+                Cerrar Sesión
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
         </NavbarItem>
 
         {/* Mobile Menu Toggle */}
@@ -212,23 +247,16 @@ export default function AppNavbar() {
                   isBordered
                   size="md"
                   color="primary"
-                  src="/api/placeholder/40/40"
                   fallback={<FaUserMd size={20} />}
                 />
                 <div className="flex flex-col items-start flex-1">
-                  <span className="font-semibold">{user.name}</span>
+                  <span className="font-semibold">
+                    {user?.name} {user?.lastName}
+                  </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-foreground/60">
-                      {user.role}
+                    <span className="text-sm text-foreground/60 truncate">
+                      {user?.email}
                     </span>
-                    <Chip
-                      size="sm"
-                      color="success"
-                      variant="flat"
-                      className="h-5 text-xs"
-                    >
-                      {user.status}
-                    </Chip>
                   </div>
                 </div>
               </div>
@@ -236,7 +264,7 @@ export default function AppNavbar() {
             <NavbarMenuItem className="mt-2">
               <Button
                 as={Link}
-                href="/perfil"
+                href="/profile"
                 variant="flat"
                 className="w-full justify-center"
                 size="md"
@@ -244,6 +272,19 @@ export default function AppNavbar() {
                 onPress={() => setIsMenuOpen(false)}
               >
                 Ver Perfil
+              </Button>
+            </NavbarMenuItem>
+            <NavbarMenuItem className="mt-2">
+              <Button
+                color="danger"
+                variant="flat"
+                className="w-full justify-center"
+                size="md"
+                radius="lg"
+                onPress={handleLogout}
+                startContent={<FaSignOutAlt />}
+              >
+                Cerrar Sesión
               </Button>
             </NavbarMenuItem>
           </div>
