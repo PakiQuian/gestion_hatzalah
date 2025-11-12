@@ -2,6 +2,7 @@ package main
 
 import (
 	"gestion-hatzalah/internal/app"
+	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/handler"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
@@ -13,6 +14,8 @@ import (
 func main() {
 	cfg := app.LoadConfig()
 	db := app.ConnectDB(cfg.DB.DSN)
+
+	auth.InitJWT(cfg.JWT.Secret)
 
 	// Initialize Unit of Work
 	uow := repository.NewUnitOfWork(db)
@@ -39,7 +42,7 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
 	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
-	emergencyService := service.NewEmergencyService(emergencyRepo)
+	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyRepo, uow)
 	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
 	eventTypeService := service.NewEventTypeService(eventTypeRepo)
 	eventsService := service.NewEventsService(eventsRepo)
@@ -54,6 +57,7 @@ func main() {
 	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
 
 	// Initialize handlers
+	authHandler := handler.NewAuthHandler(db)
 	userHandler := handler.NewUserHandler(userService)
 	apgarScoreHandler := handler.NewApgarScoreHandler(apgarScoreService)
 	appliedTreatmentHandler := handler.NewAppliedTreatmentHandler(appliedTreatmentService)
@@ -81,6 +85,13 @@ func main() {
 		AllowCredentials: true,
 	}))
 
+	r.POST("/login", authHandler.Login)
+	r.POST("/refresh", authHandler.Refresh)
+
+	r.Use(auth.JWTAuthMiddleware())
+
+	r.GET("/profile", authHandler.Profile)
+	r.POST("/logout", authHandler.Logout)
 
 	// User endpoints
 	r.GET("/users", userHandler.List)
@@ -110,7 +121,9 @@ func main() {
 	// Emergency endpoints
 	r.GET("/emergencies", emergencyHandler.List)
 	r.POST("/emergencies", emergencyHandler.Create)
+	r.POST("/emergencies/with-volunteers", emergencyHandler.CreateWithVolunteers)
 	r.GET("/emergencies/:id", emergencyHandler.GetByID)
+	r.GET("/emergencies/:id/volunteers", emergencyHandler.GetVolunteersByEmergency)
 	r.PUT("/emergencies/:id", emergencyHandler.Update)
 	r.DELETE("/emergencies/:id", emergencyHandler.Delete)
 	r.GET("/emergencies/report/:reportFK", emergencyHandler.GetByReportFK)
@@ -225,5 +238,9 @@ func main() {
 	r.GET("/volunteers-x-emergency/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByEmergencyFK)
 	r.GET("/volunteers-x-emergency/volunteer/:volunteerFK/emergency/:emergencyFK", volunteersXEmergencyHandler.GetByVolunteerAndEmergency)
 
-	r.Run(":" + cfg.Server.Port)
+	port := cfg.Server.Port
+	if port == "" {
+		port = "8080"
+	}
+	r.Run(":" + port)
 }

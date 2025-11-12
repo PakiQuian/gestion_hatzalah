@@ -24,6 +24,9 @@ func (h *ReportHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if reports == nil {
+		reports = []model.Report{}
+	}
 	c.JSON(http.StatusOK, reports)
 }
 

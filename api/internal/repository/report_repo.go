@@ -16,10 +16,10 @@ func NewReportRepository(db *bun.DB) *ReportRepository {
 }
 
 func (r *ReportRepository) GetAll(ctx context.Context) ([]model.Report, error) {
-	var reports []model.Report
+	reports := make([]model.Report, 0)
 	err := r.db.NewSelect().
 		Model(&reports).
-		Relation("Emergency").
+		Relation("Emergencies").
 		Scan(ctx)
 	return reports, err
 }

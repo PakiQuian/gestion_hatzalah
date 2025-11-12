@@ -141,7 +141,7 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-3">
             <Button
               as={Link}
-              href="/voluntarios/nuevo"
+              href="/voluntarios/crear"
               color="primary"
               radius="lg"
             >
@@ -162,4 +162,3 @@ export default function Home() {
     </div>
   );
 }
-

@@ -73,6 +73,10 @@ func (h *VolunteersXEmergencyHandler) GetByEmergencyFK(c *gin.Context) {
 		return
 	}
 
+	if volunteersXEmergency == nil {
+		volunteersXEmergency = []model.VolunteersXEmergency{}
+	}
+
 	c.JSON(http.StatusOK, volunteersXEmergency)
 }
 

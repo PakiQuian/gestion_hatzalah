@@ -8,10 +8,10 @@ import (
 )
 
 type VolunteersXEmergencyRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewVolunteersXEmergencyRepository(db *bun.DB) *VolunteersXEmergencyRepository {
+func NewVolunteersXEmergencyRepository(db bun.IDB) *VolunteersXEmergencyRepository {
 	return &VolunteersXEmergencyRepository{db: db}
 }
 
@@ -42,10 +42,10 @@ func (r *VolunteersXEmergencyRepository) GetByVolunteerFK(ctx context.Context, v
 }
 
 func (r *VolunteersXEmergencyRepository) GetByEmergencyFK(ctx context.Context, emergencyFK int64) ([]model.VolunteersXEmergency, error) {
-	var volunteersXEmergency []model.VolunteersXEmergency
+	volunteersXEmergency := make([]model.VolunteersXEmergency, 0)
 	err := r.db.NewSelect().
 		Model(&volunteersXEmergency).
-		Relation("Volunteer").
+		Relation("Volunteer.User").
 		Relation("Emergency").
 		Where("vxe.emergency_fk = ?", emergencyFK).
 		Scan(ctx)

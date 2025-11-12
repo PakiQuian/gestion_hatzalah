@@ -4,6 +4,7 @@ import (
 	"context"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/security"
 )
 
 type UserService struct {
@@ -19,6 +20,11 @@ func (s *UserService) ListUsers(ctx context.Context) ([]model.User, error) {
 }
 
 func (s *UserService) CreateUser(ctx context.Context, user *model.User) error {
+	hashedPassword, err := security.HashPassword(user.Password, security.DefaultParams)
+	if err != nil {
+		return err
+	}
+	user.Password = hashedPassword
 	return s.repo.Create(ctx, user)
 }
 

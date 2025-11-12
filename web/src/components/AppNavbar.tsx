@@ -2,8 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useAuthStore } from "@/stores/authStore";
+import { logout as logoutService } from "@/services/auth";
 import {
   Navbar,
   NavbarBrand,
@@ -14,69 +16,59 @@ import {
   NavbarMenuToggle,
   Avatar,
   Button,
-  Chip,
+  Dropdown,
+  DropdownTrigger,
+  DropdownMenu,
+  DropdownItem,
 } from "@heroui/react";
-
-function DoctorIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <circle cx="12" cy="7" r="3" />
-      <path d="M6 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1" />
-      <path d="M14 12a3 3 0 0 1-6 0" />
-    </svg>
-  );
-}
-
-function SunIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z" />
-    </svg>
-  );
-}
-
-function MoonIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path
-        fillRule="evenodd"
-        d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-}
+import {
+  FaHome,
+  FaUsers,
+  FaAmbulance,
+  FaChartBar,
+  FaUserMd,
+  FaSun,
+  FaMoon,
+  FaSignOutAlt,
+  FaUser,
+} from "react-icons/fa";
 
 export default function AppNavbar() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, accessToken, clearAuth } = useAuthStore();
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Don't show navbar on login page
+  if (pathname === "/login") {
+    return null;
+  }
+
   const menuItems = [
-    { href: "/", label: "Inicio", icon: "🏠" },
-    { href: "/voluntarios", label: "Voluntarios", icon: "👥" },
-    { href: "/insumos", label: "Insumos", icon: "🩺" },
-    { href: "/reportes", label: "Reportes", icon: "📊" },
+    { href: "/", label: "Inicio", icon: FaHome },
+    { href: "/voluntarios", label: "Voluntarios", icon: FaUsers },
+    { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
+    // { href: "/insumos", label: "Insumos", icon: "🩺" },
+    { href: "/reportes", label: "Reportes", icon: FaChartBar },
   ];
 
-  const user = {
-    name: "Juan Pérez",
-    role: "Administrador",
-    status: "Activo",
+  const handleLogout = async () => {
+    try {
+      if (accessToken) {
+        await logoutService(accessToken);
+      }
+    } catch (error) {
+      console.error("Error during logout:", error);
+    } finally {
+      clearAuth();
+      router.push("/login");
+    }
   };
 
   const toggleTheme = () => {
@@ -106,7 +98,7 @@ export default function AppNavbar() {
             className="flex items-center gap-3 hover:opacity-80 transition-opacity"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-600 text-white shadow-lg">
-              <DoctorIcon className="h-5 w-5" />
+              <FaUserMd size={20} />
             </div>
             <div className="flex flex-col items-start">
               <span className="font-bold text-xl leading-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
@@ -135,7 +127,7 @@ export default function AppNavbar() {
               className={`font-medium transition-all duration-200 ${
                 isActive(item.href) ? "shadow-md" : "hover:bg-foreground/5"
               }`}
-              startContent={<span className="text-lg">{item.icon}</span>}
+              startContent={<item.icon size={18} />}
               radius="lg"
               size="md"
             >
@@ -161,46 +153,60 @@ export default function AppNavbar() {
             {!mounted ? (
               <div className="h-5 w-5" />
             ) : theme === "dark" ? (
-              <SunIcon className="h-5 w-5" />
+              <FaSun size={20} />
             ) : (
-              <MoonIcon className="h-5 w-5" />
+              <FaMoon size={20} />
             )}
           </Button>
         </NavbarItem>
 
         {/* User Profile (Desktop) */}
         <NavbarItem className="hidden lg:flex">
-          <Button
-            as={Link}
-            href="/perfil"
-            variant="light"
-            className="hover:bg-foreground/5 transition-colors h-12 px-3"
-            radius="lg"
-          >
-            <div className="flex items-center gap-3">
-              <Avatar
-                isBordered
-                size="sm"
-                color="primary"
-                src="/api/placeholder/32/32"
-                fallback={<DoctorIcon className="h-4 w-4" />}
-                className="flex-shrink-0"
-              />
-              <div className="flex flex-col items-start max-w-32">
-                <span className="text-sm font-semibold truncate">
-                  {user.name}
-                </span>
-                <Chip
-                  size="sm"
-                  color="success"
-                  variant="flat"
-                  className="h-4 text-xs"
-                >
-                  {user.status}
-                </Chip>
-              </div>
-            </div>
-          </Button>
+          <Dropdown placement="bottom-end">
+            <DropdownTrigger>
+              <Button
+                variant="light"
+                className="hover:bg-foreground/5 transition-colors h-12 px-3"
+                radius="lg"
+              >
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    isBordered
+                    size="sm"
+                    color="primary"
+                    fallback={<FaUserMd size={16} />}
+                    className="flex-shrink-0"
+                  />
+                  <div className="flex flex-col items-start max-w-32">
+                    <span className="text-sm font-semibold truncate">
+                      {user?.name} {user?.lastName}
+                    </span>
+                    <span className="text-xs text-foreground/60">
+                      {user?.email}
+                    </span>
+                  </div>
+                </div>
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu aria-label="User menu actions">
+              <DropdownItem
+                key="profile"
+                startContent={<FaUser />}
+                as={Link}
+                href="/profile"
+              >
+                Mi Perfil
+              </DropdownItem>
+              <DropdownItem
+                key="logout"
+                color="danger"
+                startContent={<FaSignOutAlt />}
+                onPress={handleLogout}
+              >
+                Cerrar Sesión
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
         </NavbarItem>
 
         {/* Mobile Menu Toggle */}
@@ -223,7 +229,7 @@ export default function AppNavbar() {
                 variant={isActive(item.href) ? "solid" : "light"}
                 color={isActive(item.href) ? "primary" : "default"}
                 className="w-full justify-start font-medium"
-                startContent={<span className="text-xl">{item.icon}</span>}
+                startContent={<item.icon size={20} />}
                 size="lg"
                 radius="lg"
                 onPress={() => setIsMenuOpen(false)}
@@ -241,23 +247,16 @@ export default function AppNavbar() {
                   isBordered
                   size="md"
                   color="primary"
-                  src="/api/placeholder/40/40"
-                  fallback={<DoctorIcon className="h-5 w-5" />}
+                  fallback={<FaUserMd size={20} />}
                 />
                 <div className="flex flex-col items-start flex-1">
-                  <span className="font-semibold">{user.name}</span>
+                  <span className="font-semibold">
+                    {user?.name} {user?.lastName}
+                  </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-foreground/60">
-                      {user.role}
+                    <span className="text-sm text-foreground/60 truncate">
+                      {user?.email}
                     </span>
-                    <Chip
-                      size="sm"
-                      color="success"
-                      variant="flat"
-                      className="h-5 text-xs"
-                    >
-                      {user.status}
-                    </Chip>
                   </div>
                 </div>
               </div>
@@ -265,7 +264,7 @@ export default function AppNavbar() {
             <NavbarMenuItem className="mt-2">
               <Button
                 as={Link}
-                href="/perfil"
+                href="/profile"
                 variant="flat"
                 className="w-full justify-center"
                 size="md"
@@ -275,10 +274,22 @@ export default function AppNavbar() {
                 Ver Perfil
               </Button>
             </NavbarMenuItem>
+            <NavbarMenuItem className="mt-2">
+              <Button
+                color="danger"
+                variant="flat"
+                className="w-full justify-center"
+                size="md"
+                radius="lg"
+                onPress={handleLogout}
+                startContent={<FaSignOutAlt />}
+              >
+                Cerrar Sesión
+              </Button>
+            </NavbarMenuItem>
           </div>
         </div>
       </NavbarMenu>
     </Navbar>
   );
 }
-

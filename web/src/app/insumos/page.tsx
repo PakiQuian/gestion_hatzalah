@@ -11,6 +11,7 @@ import {
   SelectItem,
 } from "@heroui/react";
 import Link from "next/link";
+import { FaSearch, FaStethoscope } from "react-icons/fa";
 
 export default function InsumosPage() {
   const categories = [
@@ -37,7 +38,7 @@ export default function InsumosPage() {
             <Input
               placeholder="Buscar insumo..."
               radius="lg"
-              startContent={<span>🔎</span>}
+              startContent={<FaSearch />}
             />
             <Select radius="lg" label="Categoría" placeholder="Todas">
               {categories.map((c) => (
@@ -55,7 +56,7 @@ export default function InsumosPage() {
             title="Aún no hay insumos cargados"
             description="Crea tu primer pedido o agrega inventario para comenzar a gestionar."
             action={{ label: "Agregar insumo", href: "#" }}
-            emoji="🩺"
+            icon={FaStethoscope}
           />
         </CardBody>
       </Card>
