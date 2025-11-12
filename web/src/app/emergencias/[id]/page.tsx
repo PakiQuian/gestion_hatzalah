@@ -12,6 +12,17 @@ import {
   formatArgentinaDateTime,
   formatArgentinaDateTimeFull,
 } from "@/utils/dateHelpers";
+import {
+  FaClock,
+  FaAmbulance,
+  FaCheckCircle,
+  FaUser,
+  FaExclamationTriangle,
+  FaUsers,
+  FaInfoCircle,
+  FaPhone,
+  FaClock as FaClockAlt,
+} from "react-icons/fa";
 
 export default function EmergenciaDetallePage() {
   const params = useParams();
@@ -58,20 +69,35 @@ export default function EmergenciaDetallePage() {
     switch (status) {
       case "pending":
         return (
-          <Chip color="warning" variant="flat" size="lg">
-            🕐 Pendiente
+          <Chip
+            color="warning"
+            variant="flat"
+            size="lg"
+            startContent={<FaClock />}
+          >
+            En camino
           </Chip>
         );
       case "inProgress":
         return (
-          <Chip color="primary" variant="flat" size="lg">
-            🚑 En curso
+          <Chip
+            color="primary"
+            variant="flat"
+            size="lg"
+            startContent={<FaAmbulance />}
+          >
+            En curso
           </Chip>
         );
       case "finished":
         return (
-          <Chip color="success" variant="flat" size="lg">
-            ✅ Finalizada
+          <Chip
+            color="success"
+            variant="flat"
+            size="lg"
+            startContent={<FaCheckCircle />}
+          >
+            Finalizada
           </Chip>
         );
       default:
@@ -134,7 +160,11 @@ export default function EmergenciaDetallePage() {
         }
       />
 
-      <SectionCard title="👤 Información del Paciente">
+      <SectionCard title="Información del Paciente">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaUser />
+          <span className="text-sm font-medium">Datos personales</span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-1">
             <p className="text-sm text-foreground/60">Nombre completo</p>
@@ -161,7 +191,13 @@ export default function EmergenciaDetallePage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="🚨 Detalles de la Emergencia">
+      <SectionCard title="Detalles de la Emergencia">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaExclamationTriangle />
+          <span className="text-sm font-medium">
+            Información de la emergencia
+          </span>
+        </div>
         <div className="space-y-6">
           <div className="space-y-1">
             <p className="text-sm text-foreground/60">Dirección</p>
@@ -175,16 +211,26 @@ export default function EmergenciaDetallePage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="⏱️ Línea de Tiempo">
+      <SectionCard title="Línea de Tiempo">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaClockAlt />
+          <span className="text-sm font-medium">Registro temporal</span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-1">
-            <p className="text-sm text-foreground/60">📞 Llamada recibida</p>
+            <div className="flex items-center gap-2 text-sm text-foreground/60">
+              <FaPhone size={14} />
+              <p>Llamada recibida</p>
+            </div>
             <p className="text-lg font-semibold">
               {formatArgentinaDateTime(emergency.dateTime)}
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-sm text-foreground/60">🚑 Llegada al lugar</p>
+            <div className="flex items-center gap-2 text-sm text-foreground/60">
+              <FaAmbulance size={14} />
+              <p>Llegada al lugar</p>
+            </div>
             <p className="text-lg font-semibold">
               {emergency.arrivalDateTime
                 ? formatArgentinaDateTime(emergency.arrivalDateTime)
@@ -192,7 +238,10 @@ export default function EmergenciaDetallePage() {
             </p>
           </div>
           <div className="space-y-1">
-            <p className="text-sm text-foreground/60">✅ Finalización</p>
+            <div className="flex items-center gap-2 text-sm text-foreground/60">
+              <FaCheckCircle size={14} />
+              <p>Finalización</p>
+            </div>
             <p className="text-lg font-semibold">
               {emergency.endServiceDateTime
                 ? formatArgentinaDateTime(emergency.endServiceDateTime)
@@ -202,7 +251,11 @@ export default function EmergenciaDetallePage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="👥 Voluntarios Asignados">
+      <SectionCard title="Voluntarios Asignados">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaUsers />
+          <span className="text-sm font-medium">Personal asignado</span>
+        </div>
         {volunteers.length === 0 ? (
           <p className="text-foreground/60">
             No hay voluntarios asignados a esta emergencia
@@ -234,7 +287,11 @@ export default function EmergenciaDetallePage() {
         )}
       </SectionCard>
 
-      <SectionCard title="ℹ️ Información del Sistema">
+      <SectionCard title="Información del Sistema">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaInfoCircle />
+          <span className="text-sm font-medium">Metadatos</span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {emergency.reportFK && (
             <div className="space-y-1">

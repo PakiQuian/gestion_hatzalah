@@ -24,6 +24,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { FaSearch, FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
 import { getEmergencies, deleteEmergency } from "@/services/emergencies";
 import { Emergency } from "@/types/emergency";
@@ -36,7 +37,7 @@ export default function EmergenciasPage() {
   const [query, setQuery] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [activeFilter, setActiveFilter] = React.useState<
-    "all" | "active" | "finished"
+    "all" | "active" | "pending_report" | "finished"
   >("all");
   const rowsPerPage = 10;
   const router = useRouter();
@@ -105,7 +106,9 @@ export default function EmergenciasPage() {
   };
 
   const getEmergencyStatus = (emergency: Emergency) => {
-    if (emergency.endServiceDateTime) return "finished";
+    if (emergency.endServiceDateTime && emergency.reportFK) return "finished";
+    if (emergency.endServiceDateTime && !emergency.reportFK)
+      return "pending_report";
     if (emergency.arrivalDateTime) return "inProgress";
     return "pending";
   };
@@ -115,13 +118,19 @@ export default function EmergenciasPage() {
       case "pending":
         return (
           <Chip color="warning" variant="flat" size="sm">
-            Pendiente
+            En camino
           </Chip>
         );
       case "inProgress":
         return (
           <Chip color="primary" variant="flat" size="sm">
             En curso
+          </Chip>
+        );
+      case "pending_report":
+        return (
+          <Chip color="secondary" variant="flat" size="sm">
+            Pendiente de reporte
           </Chip>
         );
       case "finished":
@@ -153,7 +162,10 @@ export default function EmergenciasPage() {
       const status = getEmergencyStatus(e);
       const matchesFilter =
         activeFilter === "all" ||
-        (activeFilter === "active" && status !== "finished") ||
+        (activeFilter === "active" &&
+          status !== "finished" &&
+          status !== "pending_report") ||
+        (activeFilter === "pending_report" && status === "pending_report") ||
         (activeFilter === "finished" && status === "finished");
 
       return matchesQuery && matchesFilter;
@@ -170,8 +182,12 @@ export default function EmergenciasPage() {
     setPage(1);
   }, [query, activeFilter]);
 
-  const activeEmergencies = emergencies.filter(
-    (e) => getEmergencyStatus(e) !== "finished"
+  const activeEmergencies = emergencies.filter((e) => {
+    const status = getEmergencyStatus(e);
+    return status !== "finished" && status !== "pending_report";
+  });
+  const pendingReportEmergencies = emergencies.filter(
+    (e) => getEmergencyStatus(e) === "pending_report"
   );
   const finishedEmergencies = emergencies.filter(
     (e) => getEmergencyStatus(e) === "finished"
@@ -222,7 +238,11 @@ export default function EmergenciasPage() {
             <Input
               value={query}
               onValueChange={setQuery}
-              startContent={<span className="text-foreground/60">🔎</span>}
+              startContent={
+                <span className="text-foreground/60">
+                  <FaSearch />
+                </span>
+              }
               placeholder="Buscar por dirección, paciente, DNI o motivo..."
               aria-label="Buscar emergencias"
               radius="lg"
@@ -311,8 +331,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}`)
                               }
+                              isIconOnly
                             >
-                              👁️
+                              <FaEye />
                             </Button>
                           </Tooltip>
                           <Tooltip content="Editar">
@@ -323,8 +344,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}/editar`)
                               }
+                              isIconOnly
                             >
-                              ✏️
+                              <FaEdit />
                             </Button>
                           </Tooltip>
                           <Tooltip color="danger" content="Eliminar">
@@ -334,8 +356,9 @@ export default function EmergenciasPage() {
                               color="danger"
                               radius="lg"
                               onPress={() => openDeleteModal(e.id)}
+                              isIconOnly
                             >
-                              🗑️
+                              <FaTrash />
                             </Button>
                           </Tooltip>
                         </div>
@@ -427,8 +450,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}`)
                               }
+                              isIconOnly
                             >
-                              👁️
+                              <FaEye />
                             </Button>
                           </Tooltip>
                           <Tooltip content="Editar">
@@ -439,8 +463,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}/editar`)
                               }
+                              isIconOnly
                             >
-                              ✏️
+                              <FaEdit />
                             </Button>
                           </Tooltip>
                           <Tooltip color="danger" content="Eliminar">
@@ -450,8 +475,133 @@ export default function EmergenciasPage() {
                               color="danger"
                               radius="lg"
                               onPress={() => openDeleteModal(e.id)}
+                              isIconOnly
                             >
-                              🗑️
+                              <FaTrash />
+                            </Button>
+                          </Tooltip>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+
+            <div className="flex justify-center pt-2">
+              <Pagination
+                total={pages}
+                page={page}
+                onChange={setPage}
+                showControls
+                className="justify-center"
+              />
+            </div>
+          </Tab>
+
+          <Tab
+            key="pending_report"
+            title={`Pendientes de reporte (${pendingReportEmergencies.length})`}
+          >
+            <div className="flex justify-between items-center pb-3">
+              <p className="text-sm text-foreground/60">
+                Mostrando {pageItems.length} de {filtered.length} emergencias
+                pendientes de reporte
+              </p>
+            </div>
+
+            {mounted && (
+              <Table
+                aria-label="Emergencias pendientes de reporte"
+                removeWrapper
+                selectionMode="multiple"
+                selectedKeys={selectedKeys}
+                onSelectionChange={(k) =>
+                  setSelectedKeys(k as Set<string> | "all")
+                }
+              >
+                <TableHeader>
+                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Paciente</TableColumn>
+                  <TableColumn>DNI</TableColumn>
+                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn>Motivo</TableColumn>
+                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="text-right">Acciones</TableColumn>
+                </TableHeader>
+                <TableBody
+                  emptyContent={
+                    isLoading
+                      ? "Cargando..."
+                      : "No hay emergencias pendientes de reporte"
+                  }
+                  isLoading={isLoading}
+                >
+                  {pageItems.map((e) => (
+                    <TableRow
+                      key={String(e.id)}
+                      className="[&>td]:!text-current"
+                    >
+                      <TableCell>
+                        {getStatusChip(getEmergencyStatus(e))}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {e.patientLastName}, {e.patientName}
+                      </TableCell>
+                      <TableCell>{e.patientDNI}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.address}
+                      </TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {e.callReason}
+                      </TableCell>
+                      <TableCell>
+                        {new Date(e.dateTime).toLocaleString("es-AR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2 justify-end">
+                          <Tooltip content="Ver detalles">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}`)
+                              }
+                              isIconOnly
+                            >
+                              <FaEye />
+                            </Button>
+                          </Tooltip>
+                          <Tooltip content="Editar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              radius="lg"
+                              onPress={() =>
+                                router.push(`/emergencias/${e.id}/editar`)
+                              }
+                              isIconOnly
+                            >
+                              <FaEdit />
+                            </Button>
+                          </Tooltip>
+                          <Tooltip color="danger" content="Eliminar">
+                            <Button
+                              size="sm"
+                              variant="flat"
+                              color="danger"
+                              radius="lg"
+                              onPress={() => openDeleteModal(e.id)}
+                              isIconOnly
+                            >
+                              <FaTrash />
                             </Button>
                           </Tooltip>
                         </div>
@@ -546,8 +696,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}`)
                               }
+                              isIconOnly
                             >
-                              👁️
+                              <FaEye />
                             </Button>
                           </Tooltip>
                           <Tooltip content="Editar">
@@ -558,8 +709,9 @@ export default function EmergenciasPage() {
                               onPress={() =>
                                 router.push(`/emergencias/${e.id}/editar`)
                               }
+                              isIconOnly
                             >
-                              ✏️
+                              <FaEdit />
                             </Button>
                           </Tooltip>
                           <Tooltip color="danger" content="Eliminar">
@@ -569,8 +721,9 @@ export default function EmergenciasPage() {
                               color="danger"
                               radius="lg"
                               onPress={() => openDeleteModal(e.id)}
+                              isIconOnly
                             >
-                              🗑️
+                              <FaTrash />
                             </Button>
                           </Tooltip>
                         </div>

@@ -31,6 +31,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { FaSearch, FaEdit, FaTrash } from "react-icons/fa";
 
 import { getVolunteers, deleteVolunteer } from "@/services/volunteers";
 import { Volunteer } from "@/types/volunteer";
@@ -164,7 +165,7 @@ export default function VoluntariosPage() {
             <Input
               value={query}
               onValueChange={setQuery}
-              startContent={<span className="text-foreground/60">🔎</span>}
+              startContent={<span className="text-foreground/60"><FaSearch /></span>}
               placeholder="Buscar por nombre, email o número..."
               aria-label="Buscar voluntarios"
               radius="lg"
@@ -232,8 +233,9 @@ export default function VoluntariosPage() {
                             variant="flat"
                             radius="lg"
                             onPress={() => router.push(`/voluntarios/${v.id}`)}
+                            isIconOnly
                           >
-                            ✏️
+                            <FaEdit />
                           </Button>
                         </Tooltip>
                         <Tooltip color="danger" content="Eliminar">
@@ -243,8 +245,9 @@ export default function VoluntariosPage() {
                             color="danger"
                             radius="lg"
                             onPress={() => openDeleteModal(v.id)}
+                            isIconOnly
                           >
-                            🗑️
+                            <FaTrash />
                           </Button>
                         </Tooltip>
                       </div>
