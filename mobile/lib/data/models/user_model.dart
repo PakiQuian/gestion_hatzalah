@@ -16,16 +16,33 @@ class User {
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
+    // Handle ID - can be int, int64, or string, and might be null
+    int parseId(dynamic idValue) {
+      if (idValue == null) {
+        throw FormatException('User ID cannot be null');
+      }
+      if (idValue is int) {
+        return idValue;
+      }
+      if (idValue is String) {
+        if (idValue.isEmpty || idValue == 'null') {
+          throw FormatException('User ID cannot be null or empty');
+        }
+        return int.parse(idValue);
+      }
+      return int.parse(idValue.toString());
+    }
+
     return User(
-      id: json['ID'] is int ? json['ID'] : int.parse(json['ID'].toString()),
-      mail: json['Mail'] ?? json['Mail'] ?? '',
-      name: json['Name'] ?? '',
-      lastname: json['Lastname'] ?? '',
-      createdAt: json['CreatedAt'] != null
-          ? DateTime.parse(json['CreatedAt'])
+      id: parseId(json['id'] ?? json['ID']),
+      mail: json['email'] ?? json['Mail'] ?? '',
+      name: json['name'] ?? json['Name'] ?? '',
+      lastname: json['lastName'] ?? json['Lastname'] ?? '',
+      createdAt: json['createdAt'] != null || json['CreatedAt'] != null
+          ? DateTime.parse(json['createdAt'] ?? json['CreatedAt'])
           : null,
-      updatedAt: json['UpdatedAt'] != null
-          ? DateTime.parse(json['UpdatedAt'])
+      updatedAt: json['updatedAt'] != null || json['UpdatedAt'] != null
+          ? DateTime.parse(json['updatedAt'] ?? json['UpdatedAt'])
           : null,
     );
   }

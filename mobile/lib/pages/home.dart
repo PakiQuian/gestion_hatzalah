@@ -8,7 +8,9 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<UserProvider>().user;
+    // Use watch to listen to provider changes
+    final userProvider = context.watch<UserProvider>();
+    final user = userProvider.user;
 
     return Scaffold(
       appBar: AppBar(
@@ -25,7 +27,7 @@ class HomePage extends StatelessWidget {
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: () async {
-              await context.read<UserProvider>().clearUser();
+              await context.read<UserProvider>().logout();
               if (context.mounted) {
                 context.go('/login');
               }
