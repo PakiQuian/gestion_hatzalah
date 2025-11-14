@@ -32,7 +32,9 @@ func main() {
 	headquartersRepo := repository.NewHeadquartersRepository(db)
 	injuriesRepo := repository.NewInjuriesRepository(db)
 	institutionRepo := repository.NewInstitutionRepository(db)
+	inventoryInstanceRepo := repository.NewInventoryInstanceRepository(db)
 	itemCategoryRepo := repository.NewItemCategoryRepository(db)
+	itemRepo := repository.NewItemRepository(db)
 	reportRepo := repository.NewReportRepository(db)
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
 	volunteerRepo := repository.NewVolunteerRepository(db)
@@ -50,7 +52,9 @@ func main() {
 	headquartersService := service.NewHeadquartersService(headquartersRepo)
 	injuriesService := service.NewInjuriesService(injuriesRepo)
 	institutionService := service.NewInstitutionService(institutionRepo)
+	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
+	itemService := service.NewItemService(itemRepo)
 	reportService := service.NewReportService(reportRepo)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
@@ -69,7 +73,9 @@ func main() {
 	headquartersHandler := handler.NewHeadquartersHandler(headquartersService)
 	injuriesHandler := handler.NewInjuriesHandler(injuriesService)
 	institutionHandler := handler.NewInstitutionHandler(institutionService)
+	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService)
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
+	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
@@ -200,6 +206,18 @@ func main() {
 	r.PUT("/item-categories/:id", itemCategoryHandler.Update)
 	r.DELETE("/item-categories/:id", itemCategoryHandler.Delete)
 	r.GET("/item-categories/name/:name", itemCategoryHandler.GetByName)
+
+	// Item endpoints
+	r.GET("/items", itemHandler.List)
+	r.POST("/items", itemHandler.Create)
+	r.GET("/items/:id", itemHandler.GetByID)
+	r.PUT("/items/:id", itemHandler.Update)
+	r.DELETE("/items/:id", itemHandler.Delete)
+
+	// Inventory Instance endpoints
+	r.GET("/inventory-instances", inventoryInstanceHandler.List)
+	r.POST("/inventory-instances", inventoryInstanceHandler.Create)
+	r.GET("/inventory-instances/:id", inventoryInstanceHandler.GetByID)
 
 	// Report endpoints
 	r.GET("/reports", reportHandler.List)

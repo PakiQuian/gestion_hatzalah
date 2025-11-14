@@ -6,6 +6,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/security"
 )
 
 type VolunteerService struct {
@@ -54,6 +55,14 @@ func (s *VolunteerService) CreateFullVolunteer(ctx context.Context, user *model.
 	if err != nil {
 		return err
 	}
+
+	// Hash the password before creating the user
+	hashedPassword, err := security.HashPassword(user.Password, security.DefaultParams)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	user.Password = hashedPassword
 
 	// Create the user first
 	if err := tx.Users().Create(ctx, user); err != nil {
