@@ -24,6 +24,7 @@ type Tx interface {
 	Volunteers() *VolunteerRepository
 	Emergencies() *EmergencyRepository
 	VolunteersXEmergencies() *VolunteersXEmergencyRepository
+	Reports() *ReportRepository
 }
 
 // sqlUnitOfWork is an implementation of UnitOfWork for a SQL database.
@@ -78,4 +79,9 @@ func (tx *sqlTx) Emergencies() *EmergencyRepository {
 // VolunteersXEmergencies returns a VolunteersXEmergencyRepository that uses the transaction.
 func (tx *sqlTx) VolunteersXEmergencies() *VolunteersXEmergencyRepository {
 	return NewVolunteersXEmergencyRepository(tx.tx)
+}
+
+// Reports returns a ReportRepository that uses the transaction.
+func (tx *sqlTx) Reports() *ReportRepository {
+	return NewReportRepository(tx.tx)
 }

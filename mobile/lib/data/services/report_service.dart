@@ -1,0 +1,165 @@
+import 'package:flutter/cupertino.dart';
+
+import '../api/report_api.dart';
+import '../models/report_model.dart';
+
+class ReportService {
+  final ReportApi _reportApi = ReportApi();
+
+  /// Get all reports
+  Future<List<Report>> getAllReports({String? token}) async {
+    try {
+      return await _reportApi.getReports(token: token);
+    } catch (e) {
+      debugPrint('Error fetching reports: $e');
+      throw Exception('Error fetching reports: $e');
+    }
+  }
+
+  /// Get report by ID
+  Future<Report> getReportById(int id, {String? token}) async {
+    try {
+      return await _reportApi.getReportById(id, token: token);
+    } catch (e) {
+      throw Exception('Error fetching report: $e');
+    }
+  }
+
+  /// Get report by report number
+  Future<Report> getReportByReportNumber(
+    String reportNumber, {
+    String? token,
+  }) async {
+    try {
+      return await _reportApi.getReportByReportNumber(
+        reportNumber,
+        token: token,
+      );
+    } catch (e) {
+      throw Exception('Error fetching report by number: $e');
+    }
+  }
+
+  /// Get report by emergency ID
+  Future<Report> getReportByEmergencyId(
+    int emergencyId, {
+    String? token,
+  }) async {
+    try {
+      return await _reportApi.getReportByEmergencyId(emergencyId, token: token);
+    } catch (e) {
+      throw Exception('Error fetching report by emergency ID: $e');
+    }
+  }
+
+  /// Create a new report
+  Future<Report> createReport(
+    Report report, {
+    String? token,
+    required int emergencyId,
+  }) async {
+    try {
+      // Validate report data before submission
+      final validationError = validateReportData(report);
+      if (validationError != null) {
+        throw Exception(validationError);
+      }
+
+      return await _reportApi.createReport(
+        report,
+        token: token,
+        emergencyId: emergencyId,
+      );
+    } catch (e) {
+      debugPrint('Error creating report: $e');
+      throw Exception('Error creating report: $e');
+    }
+  }
+
+  /// Update an existing report
+  Future<Report> updateReport(int id, Report report, {String? token}) async {
+    try {
+      // Validate report data before submission
+      final validationError = validateReportData(report);
+      if (validationError != null) {
+        throw Exception(validationError);
+      }
+
+      return await _reportApi.updateReport(id, report, token: token);
+    } catch (e) {
+      throw Exception('Error updating report: $e');
+    }
+  }
+
+  /// Delete a report
+  Future<void> deleteReport(int id, {String? token}) async {
+    try {
+      await _reportApi.deleteReport(id, token: token);
+    } catch (e) {
+      throw Exception('Error deleting report: $e');
+    }
+  }
+
+  /// Validate report data before creation/update
+  String? validateReportData(Report report) {
+    // Check required fields
+    if (report.generalImpression == null || report.generalImpression!.isEmpty) {
+      return 'La impresión general es requerida';
+    }
+    if (report.mainComplaint == null || report.mainComplaint!.isEmpty) {
+      return 'La queja principal es requerida';
+    }
+
+    return null;
+  }
+
+  /// Check if report is complete
+  bool isReportComplete(Report report) {
+    return report.generalImpression != null &&
+        report.generalImpression!.isNotEmpty &&
+        report.mainComplaint != null &&
+        report.mainComplaint!.isNotEmpty &&
+        (report.vitalSigns.isNotEmpty ||
+            report.injuries.isNotEmpty ||
+            report.treatments.isNotEmpty ||
+            report.glasgowScales.isNotEmpty);
+  }
+
+  /// Get report completion percentage (0-100)
+  int getReportCompletionPercentage(Report report) {
+    int completedSteps = 0;
+    int totalSteps = 10;
+
+    // Step 1: General Info
+    if (report.generalImpression?.isNotEmpty ?? false) completedSteps++;
+
+    // Step 2: Patient History
+    if (report.allergies?.isNotEmpty ?? false) completedSteps++;
+
+    // Step 3: Vital Signs
+    if (report.vitalSigns.isNotEmpty) completedSteps++;
+
+    // Step 4: Injuries
+    if (report.injuries.isNotEmpty) completedSteps++;
+
+    // Step 5: Treatments
+    if (report.treatments.isNotEmpty) completedSteps++;
+
+    // Step 6: Glasgow
+    if (report.glasgowScales.isNotEmpty) completedSteps++;
+
+    // Step 7: APGAR (optional, so counts as complete if empty)
+    completedSteps++;
+
+    // Step 8: Transfer Info
+    if (report.transferMade != null) completedSteps++;
+
+    // Step 9: Refusal of Care (optional)
+    completedSteps++;
+
+    // Step 10: General Observations
+    if (report.generalObservations?.isNotEmpty ?? false) completedSteps++;
+
+    return ((completedSteps / totalSteps) * 100).round();
+  }
+}

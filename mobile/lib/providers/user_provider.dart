@@ -38,6 +38,8 @@ class UserProvider with ChangeNotifier {
             // Load user profile (will auto-refresh token on 401)
             // If refresh token is also expired, this will throw and clear tokens
             _user = await _authService.getMyProfile();
+            // Update access token after profile load (in case it was refreshed)
+            _accessToken = await _authService.getAccessToken();
             debugPrint("User loaded successfully from stored tokens.");
           } catch (e) {
             // If profile load fails (e.g., both tokens expired), clear everything
@@ -132,6 +134,8 @@ class UserProvider with ChangeNotifier {
   Future<void> refreshProfile() async {
     try {
       _user = await _authService.getMyProfile();
+      // Update access token after profile refresh (in case it was refreshed)
+      _accessToken = await _authService.getAccessToken();
       notifyListeners();
     } catch (e) {
       debugPrint("Failed to refresh profile: $e");

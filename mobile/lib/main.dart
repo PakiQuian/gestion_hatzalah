@@ -5,9 +5,13 @@ import 'package:mobile/pages/team.dart';
 import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile/data/services/auth_service.dart';
+import 'package:mobile/data/services/websocket_service.dart';
 import 'package:mobile/providers/user_provider.dart';
+import 'package:mobile/providers/emergency_provider.dart';
 import 'package:mobile/pages/login.dart';
 import 'package:mobile/pages/home.dart';
+import 'package:mobile/pages/emergency_detail.dart';
+import 'package:mobile/pages/profile.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +22,7 @@ void main() async {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => UserProvider(AuthService())),
+          ChangeNotifierProvider(create: (_) => EmergencyProvider(WebSocketService())),
         ],
         child: const MyApp(),
       ),
@@ -58,7 +63,10 @@ class MyApp extends StatelessWidget {
             routes: [
               GoRoute(
                 path: '/login',
-                builder: (context, state) => const LoginPage(),
+                pageBuilder: (context, state) => MaterialPage(
+                  key: const ValueKey('login_page'),
+                  child: LoginPage(key: loginPageKey),
+                ),
               ),
               GoRoute(
                 path: '/home',
@@ -67,6 +75,53 @@ class MyApp extends StatelessWidget {
               GoRoute(
                 path: '/team',
                 builder: (context, state) => const TeamPage(),
+              ),
+              GoRoute(
+                path: '/profile',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const ProfilePage(),
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    // Slide from right
+                    const begin = Offset(1.0, 0.0);
+                    const end = Offset.zero;
+                    const curve = Curves.easeInOut;
+
+                    var tween = Tween(begin: begin, end: end).chain(
+                      CurveTween(curve: curve),
+                    );
+
+                    return SlideTransition(
+                      position: animation.drive(tween),
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+              GoRoute(
+                path: '/emergency/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: EmergencyDetailPage(emergencyId: id),
+                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                      // Slide from right
+                      const begin = Offset(1.0, 0.0);
+                      const end = Offset.zero;
+                      const curve = Curves.easeInOut;
+
+                      var tween = Tween(begin: begin, end: end).chain(
+                        CurveTween(curve: curve),
+                      );
+
+                      return SlideTransition(
+                        position: animation.drive(tween),
+                        child: child,
+                      );
+                    },
+                  );
+                },
               ),
             ],
           );

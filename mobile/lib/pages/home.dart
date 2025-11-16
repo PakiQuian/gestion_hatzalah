@@ -2,43 +2,88 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile/providers/user_provider.dart';
+import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/data/models/emergency_model.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  String? _lastToken;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _connectWebSocket();
+    });
+  }
+
+  void _connectWebSocket() {
+    final userProvider = context.read<UserProvider>();
+    final emergencyProvider = context.read<EmergencyProvider>();
+    final token = userProvider.accessToken;
+
+    // Reconnect if token changed or if not connected
+    if (token != null && (token != _lastToken || !emergencyProvider.isConnected)) {
+      _lastToken = token;
+      emergencyProvider.connect(token);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Use watch to listen to provider changes
     final userProvider = context.watch<UserProvider>();
+    final emergencyProvider = context.watch<EmergencyProvider>();
     final user = userProvider.user;
+    final token = userProvider.accessToken;
+
+    // Reconnect websocket if token changed
+    if (token != null && token != _lastToken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _connectWebSocket();
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hatzalah Dashboard'),
+        title: const Text('Hatzalah'),
         actions: [
+          if (emergencyProvider.isConnected)
+            const Padding(
+              padding: EdgeInsets.all(8.0),
+              child: Icon(Icons.wifi, color: Colors.green, size: 20),
+            )
+          else if (emergencyProvider.isLoading)
+            const Padding(
+              padding: EdgeInsets.all(8.0),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.all(8.0),
+              child: Icon(Icons.wifi_off, color: Colors.red, size: 20),
+            ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Notifications',
+            tooltip: 'Notificaciones',
             onPressed: () {
               // TODO: Show notifications
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () async {
-              await context.read<UserProvider>().logout();
-              if (context.mounted) {
-                context.go('/login');
-              }
             },
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          // TODO: Refresh emergencies
-          await Future.delayed(const Duration(seconds: 1));
+          await context.read<EmergencyProvider>().refresh();
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -49,7 +94,7 @@ class HomePage extends StatelessWidget {
               children: [
                 // Welcome Section
                 Text(
-                  'Welcome back, ${user?.name ?? 'Paramedic'}!',
+                  'Bienvenido de nuevo, ${user?.name ?? 'Paramédico'}!',
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -57,18 +102,15 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Ready to save lives today',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey[600],
-                  ),
+                  'Listo para salvar vidas hoy',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                 ),
                 const SizedBox(height: 24),
 
                 // Current Emergencies Section
                 _buildSectionHeader(
                   context,
-                  'Active Emergencies',
+                  'Emergencias Activas',
                   Icons.emergency,
                   Colors.red,
                 ),
@@ -79,7 +121,7 @@ class HomePage extends StatelessWidget {
                 // Quick Actions Section
                 _buildSectionHeader(
                   context,
-                  'Quick Actions',
+                  'Acciones Rápidas',
                   Icons.dashboard,
                   Colors.deepPurple,
                 ),
@@ -105,18 +147,56 @@ class HomePage extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
       ],
     );
   }
 
   Widget _buildEmergenciesSection(BuildContext context) {
-    // TODO: Replace with actual emergency data from provider
-    final activeEmergencies = <Map<String, dynamic>>[];
+    final emergencyProvider = context.watch<EmergencyProvider>();
+    final activeEmergencies = emergencyProvider.activeEmergencies;
+
+    if (emergencyProvider.isLoading && activeEmergencies.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32.0),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (emergencyProvider.error != null && activeEmergencies.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(32.0),
+        decoration: BoxDecoration(
+          color: Colors.orange[50],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.orange[200]!),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.orange[400]),
+            const SizedBox(height: 16),
+            Text(
+              'Error en la conexión',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.orange[700],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              emergencyProvider.error ?? 'Failed to load emergencies',
+              style: TextStyle(fontSize: 14, color: Colors.orange[600]),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
 
     if (activeEmergencies.isEmpty) {
       return Container(
@@ -136,7 +216,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'No Active Emergencies',
+              'Sin Emergencias Activas',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -145,11 +225,8 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'All clear at the moment',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.green[600],
-              ),
+              'Todo tranquilo por el momento',
+              style: TextStyle(fontSize: 14, color: Colors.green[600]),
             ),
           ],
         ),
@@ -163,18 +240,14 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildEmergencyCard(
-    BuildContext context,
-    Map<String, dynamic> emergency,
-  ) {
+  Widget _buildEmergencyCard(BuildContext context, Emergency emergency) {
     return Card(
       elevation: 4,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: () {
-          // TODO: Navigate to emergency details
-          context.push('/emergency/${emergency['id']}');
+          context.push('/emergency/${emergency.id}');
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
@@ -187,7 +260,7 @@ class HomePage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      emergency['type'] ?? 'Emergency',
+                      emergency.callReason,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -204,7 +277,7 @@ class HomePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
-                      'ACTIVE',
+                      'ACTIVA',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -221,7 +294,7 @@ class HomePage extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      emergency['location'] ?? 'Unknown location',
+                      emergency.address,
                       style: const TextStyle(color: Colors.grey),
                     ),
                   ),
@@ -233,11 +306,27 @@ class HomePage extends StatelessWidget {
                   const Icon(Icons.access_time, size: 16, color: Colors.grey),
                   const SizedBox(width: 4),
                   Text(
-                    emergency['time'] ?? 'Just now',
+                    _formatDateTime(emergency.dateTime),
                     style: const TextStyle(color: Colors.grey),
                   ),
                 ],
               ),
+              if (emergency.patientName.isNotEmpty ||
+                  emergency.patientLastname.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.person, size: 16, color: Colors.grey),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '${emergency.patientName} ${emergency.patientLastname}',
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -248,49 +337,49 @@ class HomePage extends StatelessWidget {
   Widget _buildQuickActionsGrid(BuildContext context) {
     final actions = [
       {
-        'title': 'Inventory',
+        'title': 'Inventario',
         'icon': Icons.inventory_2_outlined,
         'color': Colors.blue,
         'route': '/inventory',
       },
       {
-        'title': 'My Calendar',
+        'title': 'Mi Calendario',
         'icon': Icons.calendar_today_outlined,
         'color': Colors.orange,
         'route': '/calendar',
       },
       {
-        'title': 'Upcoming Events',
+        'title': 'Próximos Eventos',
         'icon': Icons.event_outlined,
         'color': Colors.green,
         'route': '/events',
       },
       {
-        'title': 'Reports',
+        'title': 'Reportes',
         'icon': Icons.description_outlined,
         'color': Colors.purple,
         'route': '/reports',
       },
       {
-        'title': 'My Schedule',
+        'title': 'Mi Horario',
         'icon': Icons.schedule_outlined,
         'color': Colors.teal,
         'route': '/schedule',
       },
       {
-        'title': 'Team',
+        'title': 'Equipo',
         'icon': Icons.group_outlined,
         'color': Colors.indigo,
         'route': '/team',
       },
       {
-        'title': 'Training',
+        'title': 'Capacitación',
         'icon': Icons.school_outlined,
         'color': Colors.amber,
         'route': '/training',
       },
       {
-        'title': 'Profile',
+        'title': 'Perfil',
         'icon': Icons.person_outlined,
         'color': Colors.blueGrey,
         'route': '/profile',
@@ -340,11 +429,7 @@ class HomePage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 40,
-                color: color,
-              ),
+              Icon(icon, size: 40, color: color),
               const SizedBox(height: 8),
               Text(
                 title,
@@ -360,5 +445,19 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
-}
 
+  String _formatDateTime(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inMinutes < 1) {
+      return 'Just now';
+    } else if (difference.inMinutes < 60) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inHours < 24) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
+    }
+  }
+}

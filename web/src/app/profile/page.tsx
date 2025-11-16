@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Avatar,
@@ -14,7 +14,9 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useAuthStore } from "@/stores/authStore";
 import { updateUser } from "@/api/users";
-import { FaUserMd } from "react-icons/fa";
+import { getVolunteerByUserFK } from "@/api/volunteers";
+import { Volunteer } from "@/types/volunteer";
+import { FaUserMd, FaIdBadge } from "react-icons/fa";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -26,6 +28,26 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
+  const [isLoadingVolunteer, setIsLoadingVolunteer] = useState(true);
+
+  useEffect(() => {
+    const fetchVolunteer = async () => {
+      if (user?.id) {
+        setIsLoadingVolunteer(true);
+        try {
+          const volunteerData = await getVolunteerByUserFK(user.id);
+          setVolunteer(volunteerData);
+        } catch (err) {
+          console.error("Error fetching volunteer:", err);
+        } finally {
+          setIsLoadingVolunteer(false);
+        }
+      }
+    };
+
+    fetchVolunteer();
+  }, [user?.id]);
 
   if (!user) {
     return (
@@ -163,6 +185,80 @@ export default function ProfilePage() {
           </div>
         </CardBody>
       </Card>
+
+      {/* Volunteer Information Card */}
+      {isLoadingVolunteer ? (
+        <Card className="border border-foreground/10">
+          <CardBody>
+            <div className="flex items-center justify-center py-8">
+              <p className="text-foreground/60">Cargando información de voluntario...</p>
+            </div>
+          </CardBody>
+        </Card>
+      ) : volunteer ? (
+        <Card className="border border-foreground/10">
+          <CardBody className="space-y-6">
+            <div className="flex items-center gap-3">
+              <FaIdBadge size={24} className="text-primary" />
+              <div>
+                <h2 className="text-xl font-semibold">Información de Voluntario</h2>
+                <p className="text-foreground/60 text-sm">
+                  Detalles de tu perfil como voluntario
+                </p>
+              </div>
+            </div>
+
+            <Divider />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground/70">
+                  Número de Voluntario
+                </label>
+                <div className="flex items-center gap-2">
+                  <Chip size="lg" color="primary" variant="flat">
+                    {volunteer.volunteerNumber}
+                  </Chip>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground/70">
+                  Fecha de Ingreso
+                </label>
+                <p className="text-base">{formatDate(volunteer.entryDate)}</p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground/70">
+                  Registrado desde
+                </label>
+                <p className="text-base">{formatDate(volunteer.createdAt)}</p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-sm font-medium text-foreground/70">
+                  Última actualización
+                </label>
+                <p className="text-base">{formatDate(volunteer.updatedAt)}</p>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      ) : (
+        <Card className="border border-foreground/10">
+          <CardBody>
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center space-y-2">
+                <FaIdBadge size={32} className="text-foreground/30 mx-auto" />
+                <p className="text-foreground/60">
+                  No estás registrado como voluntario
+                </p>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      )}
     </div>
   );
 }

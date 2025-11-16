@@ -1,5 +1,5 @@
 name: mobile
-description: "A new Flutter project."
+description: "Sistema de gestión para Hatzalah."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -47,6 +47,8 @@ dependencies:
 
   http: ^1.5.0
 
+  web_socket_channel: ^3.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -60,7 +62,11 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
-# For information on the generic Dart part of this file, see the
+
+  flutter_launcher_icons: ^0.14.1
+  image: ^4.5.4
+
+# For   information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
@@ -103,3 +109,19 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# App icon configuration
+# To generate icons:
+# 1. Place your icon image at assets/icon/icon.png (1024x1024 recommended)
+# 2. Run: dart run tools/add_icon_padding.dart [padding_percentage]
+#    (default padding is 10% = 0.1, making icon 80% of canvas size)
+#    Example: dart run tools/add_icon_padding.dart 0.15  (for 15% padding = 70% icon size)
+# 3. Run: flutter pub run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  # Use the padded version for better fit (icon won't touch edges)
+  image_path: "assets/icon/icon.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/icon/icon.png"

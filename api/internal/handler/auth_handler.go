@@ -26,9 +26,9 @@ type LoginRequest struct {
 }
 
 type LoginResponse struct {
-	AccessToken  string      `json:"accessToken"`
-	RefreshToken string      `json:"refreshToken"`
-	User         model.User  `json:"user"`
+	AccessToken  string     `json:"accessToken"`
+	RefreshToken string     `json:"refreshToken"`
+	User         model.User `json:"user"`
 }
 
 type RefreshRequest struct {
@@ -87,12 +87,27 @@ func (h *AuthHandler) Login(c *gin.Context) {
 }
 
 func (h *AuthHandler) Profile(c *gin.Context) {
-	userID, _ := c.Get(auth.UserIDKey)
-	email, _ := c.Get(auth.EmailKey)
-	c.JSON(http.StatusOK, gin.H{
-		"user_id": userID,
-		"email":   email,
-	})
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	var user model.User
+	err := h.db.NewSelect().
+		Model(&user).
+		Where("id = ?", userID).
+		Scan(c.Request.Context())
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	// Clear sensitive data before sending
+	user.Password = ""
+
+	c.JSON(http.StatusOK, user)
 }
 
 func (h *AuthHandler) Refresh(c *gin.Context) {

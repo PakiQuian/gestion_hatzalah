@@ -16,6 +16,7 @@ class Emergency {
   final String callReason;
   final DateTime? arrivalDateTime;
   final DateTime? endServiceDateTime;
+  final bool active;
 
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -34,6 +35,7 @@ class Emergency {
     required this.callReason,
     this.arrivalDateTime,
     this.endServiceDateTime,
+    this.active = true,
     this.createdAt,
     this.updatedAt,
   });
@@ -42,30 +44,35 @@ class Emergency {
     return Emergency(
       id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
       address: json['address'] ?? '',
-      dateTime: DateTime.parse(json['date_time']),
-      reportFK: json['report_fk'] is int
-          ? json['report_fk']
-          : int.parse(json['report_fk'].toString()),
-      patientName: json['patient_name'] ?? '',
-      patientLastname: json['patient_lastname'] ?? '',
-      patientAge: json['patient_age'] is int
-          ? json['patient_age']
-          : int.parse(json['patient_age'].toString()),
-      patientDNI: json['patient_dni'] ?? '',
-      patientSex: json['patient_sex'] ?? '',
-      patientPhone: json['patient_phone'] ?? '',
-      callReason: json['call_reason'] ?? '',
-      arrivalDateTime: json['arrival_date_time'] != null
-          ? DateTime.parse(json['arrival_date_time'])
+      dateTime: DateTime.parse(json['dateTime'] ?? json['date_time'] ?? DateTime.now().toIso8601String()),
+      reportFK: (json['reportFK'] ?? json['report_fk']) != null
+          ? (json['reportFK'] ?? json['report_fk']) is int
+              ? (json['reportFK'] ?? json['report_fk'])
+              : int.parse((json['reportFK'] ?? json['report_fk']).toString())
+          : 0,
+      patientName: json['patientName'] ?? json['patient_name'] ?? '',
+      patientLastname: json['patientLastName'] ?? json['patient_lastname'] ?? '',
+      patientAge: (json['patientAge'] ?? json['patient_age']) != null
+          ? (json['patientAge'] ?? json['patient_age']) is int
+              ? (json['patientAge'] ?? json['patient_age'])
+              : int.parse((json['patientAge'] ?? json['patient_age']).toString())
+          : 0,
+      patientDNI: json['patientDNI'] ?? json['patient_dni'] ?? '',
+      patientSex: json['patientSex'] ?? json['patient_sex'] ?? '',
+      patientPhone: json['patientPhone'] ?? json['patient_phone'] ?? '',
+      callReason: json['callReason'] ?? json['call_reason'] ?? '',
+      arrivalDateTime: (json['arrivalDateTime'] ?? json['arrival_date_time']) != null
+          ? DateTime.parse(json['arrivalDateTime'] ?? json['arrival_date_time'])
           : null,
-      endServiceDateTime: json['end_service_date_time'] != null
-          ? DateTime.parse(json['end_service_date_time'])
+      endServiceDateTime: (json['endServiceDateTime'] ?? json['end_service_datetime']) != null
+          ? DateTime.parse(json['endServiceDateTime'] ?? json['end_service_datetime'])
           : null,
-      createdAt: json['created_at'] != null
-          ? DateTime.parse(json['created_at'])
+      active: json['active'] ?? true,
+      createdAt: (json['createdAt'] ?? json['created_at']) != null
+          ? DateTime.parse(json['createdAt'] ?? json['created_at'])
           : null,
-      updatedAt: json['updated_at'] != null
-          ? DateTime.parse(json['updated_at'])
+      updatedAt: (json['updatedAt'] ?? json['updated_at']) != null
+          ? DateTime.parse(json['updatedAt'] ?? json['updated_at'])
           : null,
     );
   }

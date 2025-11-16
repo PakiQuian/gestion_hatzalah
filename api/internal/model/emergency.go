@@ -25,6 +25,7 @@ type Emergency struct {
 	CallReason         string     `bun:",notnull" json:"callReason"`
 	ArrivalDateTime    *time.Time `bun:"column:arrival_datetime,nullzero" json:"arrivalDateTime,omitempty"`
 	EndServiceDateTime *time.Time `bun:"column:end_service_datetime,nullzero" json:"endServiceDateTime,omitempty"`
+	Active             bool       `bun:",notnull,default:true" json:"active"`
 
 	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
 	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`

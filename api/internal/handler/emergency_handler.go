@@ -147,13 +147,27 @@ func (h *EmergencyHandler) Update(c *gin.Context) {
 		return
 	}
 
+	// Fetch existing emergency to preserve protected fields
+	existingEmergency, err := h.service.GetEmergencyByID(context.Background(), id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Emergency not found"})
+		return
+	}
+
 	var emergency model.Emergency
 	if err := c.ShouldBindJSON(&emergency); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
+	// Preserve protected fields that should only be changed by the system
+	// active should only be changed when a report is fulfilled
+	// reportFK should only be set when a report is created
 	emergency.ID = id
+	emergency.Active = existingEmergency.Active
+	emergency.ReportFK = existingEmergency.ReportFK
+	emergency.DateTime = existingEmergency.DateTime
+	emergency.CreatedAt = existingEmergency.CreatedAt
 
 	if err := h.service.UpdateEmergency(context.Background(), &emergency); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

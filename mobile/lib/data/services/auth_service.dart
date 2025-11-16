@@ -78,7 +78,8 @@ class AuthService {
 
   /// Execute an authenticated API call with automatic token refresh on 401
   /// This method handles the pattern: try with current token, if 401 then refresh and retry
-  Future<T> _makeAuthenticatedRequest<T>(
+  /// Can be used by other services to make authenticated API calls
+  Future<T> makeAuthenticatedRequest<T>(
     Future<T> Function(String accessToken) apiCall,
   ) async {
     var accessToken = await getAccessToken();
@@ -105,6 +106,15 @@ class AuthService {
       // Re-throw other errors
       rethrow;
     }
+  }
+
+  /// Execute an authenticated API call with automatic token refresh on 401
+  /// This method handles the pattern: try with current token, if 401 then refresh and retry
+  /// Private method for internal use
+  Future<T> _makeAuthenticatedRequest<T>(
+    Future<T> Function(String accessToken) apiCall,
+  ) async {
+    return makeAuthenticatedRequest(apiCall);
   }
 
   /// Check if an error is a 401 Unauthorized error

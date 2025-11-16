@@ -12,6 +12,7 @@ export type Emergency = {
   callReason: string;
   arrivalDateTime?: string;
   endServiceDateTime?: string;
+  active: boolean;
   createdAt: string;
   updatedAt: string;
 };

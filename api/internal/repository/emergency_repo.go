@@ -80,7 +80,7 @@ func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emerg
 		Model(emergency).
 		Column("address", "call_reason", "arrival_datetime", "end_service_datetime",
 			"patient_name", "patient_lastname", "patient_age", "patient_dni", "patient_sex", "patient_phone",
-			"updated_at").
+			"active", "updated_at").
 		Where("id = ?", emergency.ID).
 		Exec(ctx)
 	return err
@@ -89,4 +89,26 @@ func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emerg
 func (r *EmergencyRepository) Delete(ctx context.Context, id int64) error {
 	_, err := r.db.NewDelete().Model((*model.Emergency)(nil)).Where("id = ?", id).Exec(ctx)
 	return err
+}
+
+func (r *EmergencyRepository) GetActive(ctx context.Context) ([]model.Emergency, error) {
+	emergencies := make([]model.Emergency, 0)
+	err := r.db.NewSelect().
+		Model(&emergencies).
+		Relation("Report").
+		Where("e.active = ?", true).
+		Scan(ctx)
+	return emergencies, err
+}
+
+func (r *EmergencyRepository) GetActiveByUserID(ctx context.Context, userID int64) ([]model.Emergency, error) {
+	emergencies := make([]model.Emergency, 0)
+	err := r.db.NewSelect().
+		Model(&emergencies).
+		Relation("Report").
+		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
+		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
+		Where("v.user_fk = ? AND e.active = ?", userID, true).
+		Scan(ctx)
+	return emergencies, err
 }

@@ -7,15 +7,20 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
 type VolunteersXEmergencyHandler struct {
-	service *service.VolunteersXEmergencyService
+	service          *service.VolunteersXEmergencyService
+	emergencyService *service.EmergencyService
 }
 
-func NewVolunteersXEmergencyHandler(service *service.VolunteersXEmergencyService) *VolunteersXEmergencyHandler {
-	return &VolunteersXEmergencyHandler{service: service}
+func NewVolunteersXEmergencyHandler(service *service.VolunteersXEmergencyService, emergencyService *service.EmergencyService) *VolunteersXEmergencyHandler {
+	return &VolunteersXEmergencyHandler{
+		service:          service,
+		emergencyService: emergencyService,
+	}
 }
 
 func (h *VolunteersXEmergencyHandler) List(c *gin.Context) {
@@ -38,6 +43,9 @@ func (h *VolunteersXEmergencyHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Broadcast active emergencies update after adding volunteer
+	h.emergencyService.BroadcastActiveEmergenciesUpdated(context.Background())
 
 	c.JSON(http.StatusCreated, volunteersXEmergency)
 }
@@ -123,6 +131,9 @@ func (h *VolunteersXEmergencyHandler) Delete(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+
+	// Broadcast active emergencies update after removing volunteer
+	h.emergencyService.BroadcastActiveEmergenciesUpdated(context.Background())
 
 	c.JSON(http.StatusNoContent, nil)
 }

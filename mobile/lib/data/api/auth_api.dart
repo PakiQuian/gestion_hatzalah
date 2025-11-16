@@ -66,18 +66,9 @@ class AuthApi {
     );
 
     if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      // The profile endpoint returns user_id and email, but we need the full user
-      // For now, we'll create a minimal user object
-      // You might want to fetch the full user from /users/{id} endpoint
-      return User(
-        id: data['user_id'] is int
-            ? data['user_id']
-            : int.parse(data['user_id'].toString()),
-        mail: data['email'] ?? '',
-        name: '',
-        lastname: '',
-      );
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      // The profile endpoint now returns the full user object
+      return User.fromJson(data);
     } else {
       // Include status code in exception for error detection
       final error = json.decode(response.body);
@@ -112,10 +103,22 @@ class LoginResponse {
   });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
+    final accessToken = json['accessToken'] ?? json['access_token'] ?? '';
+    final refreshToken = json['refreshToken'] ?? json['refresh_token'] ?? '';
+
+    if (accessToken.isEmpty) {
+      throw Exception('No access token in response');
+    }
+    if (refreshToken.isEmpty) {
+      throw Exception('No refresh token in response');
+    }
+
+    final userData = json['user'] ?? json;
+
     return LoginResponse(
-      accessToken: json['accessToken'] ?? '',
-      refreshToken: json['refreshToken'] ?? '',
-      user: User.fromJson(json['user'] ?? {}),
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      user: User.fromJson(userData),
     );
   }
 }

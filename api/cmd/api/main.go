@@ -6,6 +6,7 @@ import (
 	"gestion-hatzalah/internal/handler"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
+	"gestion-hatzalah/internal/websocket"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -44,7 +45,8 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
 	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
-	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyRepo, uow)
+	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
+	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyService, uow)
 	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
 	eventTypeService := service.NewEventTypeService(eventTypeRepo)
 	eventsService := service.NewEventsService(eventsRepo)
@@ -55,10 +57,13 @@ func main() {
 	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
-	reportService := service.NewReportService(reportRepo)
+	reportService := service.NewReportService(reportRepo, emergencyService, uow)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
-	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
+
+	hub := websocket.NewHub()
+	go hub.Run()
+	emergencyService.SetHub(hub)
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(db)
@@ -79,7 +84,8 @@ func main() {
 	reportHandler := handler.NewReportHandler(reportService)
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
-	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService)
+	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService, emergencyService)
+	wsHandler := handler.NewWebSocketHandler(hub, emergencyService)
 
 	r := gin.Default()
 	// Configure CORS
@@ -93,6 +99,8 @@ func main() {
 
 	r.POST("/login", authHandler.Login)
 	r.POST("/refresh", authHandler.Refresh)
+
+	r.GET("/ws/emergencies", wsHandler.HandleWebSocket)
 
 	r.Use(auth.JWTAuthMiddleware())
 

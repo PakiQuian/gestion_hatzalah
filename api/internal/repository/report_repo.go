@@ -8,10 +8,10 @@ import (
 )
 
 type ReportRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewReportRepository(db *bun.DB) *ReportRepository {
+func NewReportRepository(db bun.IDB) *ReportRepository {
 	return &ReportRepository{db: db}
 }
 
@@ -19,7 +19,7 @@ func (r *ReportRepository) GetAll(ctx context.Context) ([]model.Report, error) {
 	reports := make([]model.Report, 0)
 	err := r.db.NewSelect().
 		Model(&reports).
-		Relation("Emergencies").
+		Relation("Emergency").
 		Scan(ctx)
 	return reports, err
 }
@@ -60,7 +60,7 @@ func (r *ReportRepository) GetByEmergencyID(ctx context.Context, emergencyID int
 	err := r.db.NewSelect().
 		Model(&report).
 		Relation("Emergency").
-		Where("r.id = (SELECT report_fk FROM emergencies WHERE id = ?)", emergencyID).
+		Where("r.emergency_fk = ?", emergencyID).
 		Scan(ctx)
 	if err != nil {
 		return nil, err
@@ -76,4 +76,24 @@ func (r *ReportRepository) Update(ctx context.Context, report *model.Report) err
 func (r *ReportRepository) Delete(ctx context.Context, id int64) error {
 	_, err := r.db.NewDelete().Model((*model.Report)(nil)).Where("id = ?", id).Exec(ctx)
 	return err
+}
+
+func (r *ReportRepository) ExistsByEmergencyFK(ctx context.Context, emergencyFK int64) (bool, error) {
+	exists, err := r.db.NewSelect().
+		Model((*model.Report)(nil)).
+		Where("emergency_fk = ?", emergencyFK).
+		Exists(ctx)
+	return exists, err
+}
+
+func (r *ReportRepository) GetByEmergencyFK(ctx context.Context, emergencyFK int64) (*model.Report, error) {
+	var report model.Report
+	err := r.db.NewSelect().
+		Model(&report).
+		Where("r.emergency_fk = ?", emergencyFK).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &report, nil
 }

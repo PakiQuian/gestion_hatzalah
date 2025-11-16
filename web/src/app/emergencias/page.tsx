@@ -106,7 +106,7 @@ export default function EmergenciasPage() {
   };
 
   const getEmergencyStatus = (emergency: Emergency) => {
-    if (emergency.endServiceDateTime && emergency.reportFK) return "finished";
+    if (!emergency.active) return "finished";
     if (emergency.endServiceDateTime && !emergency.reportFK)
       return "pending_report";
     if (emergency.arrivalDateTime) return "inProgress";

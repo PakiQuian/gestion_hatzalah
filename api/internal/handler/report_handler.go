@@ -37,7 +37,21 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.CreateReport(context.Background(), &report); err != nil {
+	// Get emergencyId from query parameter (now mandatory)
+	emergencyIDStr := c.Query("emergencyId")
+	if emergencyIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "emergencyId is required"})
+		return
+	}
+
+	emergencyID, err := strconv.ParseInt(emergencyIDStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid emergencyId"})
+		return
+	}
+
+	// Create report and deactivate emergency in a transaction
+	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -11,6 +11,19 @@ export const getVolunteerById = async (id: number): Promise<Volunteer> => {
   return response.data;
 };
 
+export const getVolunteerByUserFK = async (userFK: number): Promise<Volunteer | null> => {
+  try {
+    const response = await apiClient.get(`/volunteers/user/${userFK}`);
+    return response.data;
+  } catch (error: any) {
+    // Return null if volunteer not found (404) or other errors
+    if (error.response?.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+};
+
 export const deleteVolunteer = async (id: number): Promise<void> => {
   await apiClient.delete(`/volunteers/${id}`);
 };

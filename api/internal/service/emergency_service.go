@@ -4,21 +4,41 @@ import (
 	"context"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/websocket"
 	"time"
 )
 
 type EmergencyService struct {
-	repo          *repository.EmergencyRepository
-	vxeRepo       *repository.VolunteersXEmergencyRepository
-	unitOfWork    repository.UnitOfWork
+	repo       *repository.EmergencyRepository
+	vxeService *VolunteersXEmergencyService
+	unitOfWork repository.UnitOfWork
+	hub        *websocket.Hub
 }
 
-func NewEmergencyService(repo *repository.EmergencyRepository, vxeRepo *repository.VolunteersXEmergencyRepository, unitOfWork repository.UnitOfWork) *EmergencyService {
+func NewEmergencyService(repo *repository.EmergencyRepository, vxeService *VolunteersXEmergencyService, unitOfWork repository.UnitOfWork) *EmergencyService {
 	return &EmergencyService{
 		repo:       repo,
-		vxeRepo:    vxeRepo,
+		vxeService: vxeService,
 		unitOfWork: unitOfWork,
 	}
+}
+
+func (s *EmergencyService) SetHub(hub *websocket.Hub) {
+	s.hub = hub
+}
+
+func (s *EmergencyService) BroadcastActiveEmergenciesUpdated(ctx context.Context) {
+	if s.hub == nil {
+		return
+	}
+	// Send user-specific emergency lists to each client
+	s.hub.BroadcastToEach("active_emergencies_updated", func(userID int64) interface{} {
+		emergencies, err := s.GetActiveEmergenciesByUserID(ctx, userID)
+		if err != nil {
+			return []model.Emergency{}
+		}
+		return emergencies
+	})
 }
 
 func (s *EmergencyService) ListEmergencies(ctx context.Context) ([]model.Emergency, error) {
@@ -26,7 +46,11 @@ func (s *EmergencyService) ListEmergencies(ctx context.Context) ([]model.Emergen
 }
 
 func (s *EmergencyService) CreateEmergency(ctx context.Context, emergency *model.Emergency) error {
-	return s.repo.Create(ctx, emergency)
+	err := s.repo.Create(ctx, emergency)
+	if err == nil {
+		s.BroadcastActiveEmergenciesUpdated(ctx)
+	}
+	return err
 }
 
 func (s *EmergencyService) CreateEmergencyWithVolunteers(ctx context.Context, emergency *model.Emergency, volunteerIDs []int64) error {
@@ -64,11 +88,15 @@ func (s *EmergencyService) CreateEmergencyWithVolunteers(ctx context.Context, em
 	}
 
 	// Commit de la transacción
-	return tx.Commit()
+	err = tx.Commit()
+	if err == nil {
+		s.BroadcastActiveEmergenciesUpdated(ctx)
+	}
+	return err
 }
 
 func (s *EmergencyService) GetVolunteersByEmergency(ctx context.Context, emergencyID int64) ([]model.VolunteersXEmergency, error) {
-	return s.vxeRepo.GetByEmergencyFK(ctx, emergencyID)
+	return s.vxeService.GetVolunteersXEmergencyByEmergencyFK(ctx, emergencyID)
 }
 
 func (s *EmergencyService) GetEmergencyByID(ctx context.Context, id int64) (*model.Emergency, error) {
@@ -88,9 +116,25 @@ func (s *EmergencyService) GetEmergenciesByDateRange(ctx context.Context, startD
 }
 
 func (s *EmergencyService) UpdateEmergency(ctx context.Context, emergency *model.Emergency) error {
-	return s.repo.Update(ctx, emergency)
+	err := s.repo.Update(ctx, emergency)
+	if err == nil {
+		s.BroadcastActiveEmergenciesUpdated(ctx)
+	}
+	return err
 }
 
 func (s *EmergencyService) DeleteEmergency(ctx context.Context, id int64) error {
-	return s.repo.Delete(ctx, id)
+	err := s.repo.Delete(ctx, id)
+	if err == nil {
+		s.BroadcastActiveEmergenciesUpdated(ctx)
+	}
+	return err
+}
+
+func (s *EmergencyService) GetActiveEmergencies(ctx context.Context) ([]model.Emergency, error) {
+	return s.repo.GetActive(ctx)
+}
+
+func (s *EmergencyService) GetActiveEmergenciesByUserID(ctx context.Context, userID int64) ([]model.Emergency, error) {
+	return s.repo.GetActiveByUserID(ctx, userID)
 }

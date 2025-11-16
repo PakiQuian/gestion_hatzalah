@@ -33,11 +33,17 @@ class User {
       return int.parse(idValue.toString());
     }
 
+    // Try different field name variations
+    final idValue = json['id'] ?? json['ID'] ?? json['user_id'] ?? json['userId'];
+    final emailValue = json['email'] ?? json['Email'] ?? json['Mail'] ?? json['mail'];
+    final nameValue = json['name'] ?? json['Name'] ?? json['firstName'] ?? json['first_name'];
+    final lastnameValue = json['lastName'] ?? json['Lastname'] ?? json['lastname'] ?? json['last_name'];
+
     return User(
-      id: parseId(json['id'] ?? json['ID']),
-      mail: json['email'] ?? json['Mail'] ?? '',
-      name: json['name'] ?? json['Name'] ?? '',
-      lastname: json['lastName'] ?? json['Lastname'] ?? '',
+      id: parseId(idValue),
+      mail: emailValue ?? '',
+      name: nameValue ?? '',
+      lastname: lastnameValue ?? '',
       createdAt: json['createdAt'] != null || json['CreatedAt'] != null
           ? DateTime.parse(json['createdAt'] ?? json['CreatedAt'])
           : null,

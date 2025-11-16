@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import {
   Button,
@@ -24,6 +25,7 @@ import { Emergency } from "@/types/emergency";
 import { formatArgentinaDateTime } from "@/utils/dateHelpers";
 
 export default function ReportesPage() {
+  const router = useRouter();
   const [loading, setLoading] = React.useState(true);
   const [reports, setReports] = React.useState<Report[]>([]);
   const [emergencies, setEmergencies] = React.useState<Emergency[]>([]);
@@ -218,7 +220,7 @@ export default function ReportesPage() {
                   Emergencias activas
                 </div>
                 <div className="text-3xl font-semibold">
-                  {emergencies.filter((e) => !e.endServiceDateTime).length}
+                  {emergencies.filter((e) => e.active).length}
                 </div>
               </CardBody>
             </Card>
@@ -228,7 +230,7 @@ export default function ReportesPage() {
                   Pendientes de reporte
                 </div>
                 <div className="text-3xl font-semibold text-warning">
-                  {emergencies.filter((e) => e.endServiceDateTime && !e.reportFK).length}
+                  {emergencies.filter((e) => !e.active && !e.reportFK).length}
                 </div>
               </CardBody>
             </Card>
@@ -281,9 +283,7 @@ export default function ReportesPage() {
                           size="sm"
                           variant="flat"
                           radius="lg"
-                          onPress={() =>
-                            (window.location.href = `/reportes/${report.id}`)
-                          }
+                          onPress={() => router.push(`/reportes/${report.id}`)}
                         >
                           Ver detalle
                         </Button>
