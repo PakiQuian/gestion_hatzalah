@@ -40,8 +40,11 @@ class VolunteerApi {
   }
 
   /// Get all volunteers
-  Future<List<Volunteer>> getVolunteers({String? token}) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/volunteers');
+  Future<List<Volunteer>> getVolunteers({String? token, String? search}) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/volunteers');
+    final url = search != null && search.isNotEmpty
+        ? uri.replace(queryParameters: {'search': search})
+        : uri;
     final headers = token != null
         ? ApiConfig.getAuthHeaders(token)
         : ApiConfig.headers;

@@ -114,7 +114,7 @@ class VitalSignsStep extends StatelessWidget {
     final temperatureController = TextEditingController();
     final skinController = TextEditingController();
     final pupilsController = TextEditingController();
-    String avpuScale = 'A';
+    String avpuScale = 'Alert';
 
     showModalBottomSheet(
       context: context,
@@ -239,10 +239,10 @@ class VitalSignsStep extends StatelessWidget {
                             fillColor: Colors.grey[50],
                           ),
                           items: const [
-                            DropdownMenuItem(value: 'A', child: Text('Alerta')),
-                            DropdownMenuItem(value: 'V', child: Text('Verbal')),
-                            DropdownMenuItem(value: 'P', child: Text('Dolor')),
-                            DropdownMenuItem(value: 'U', child: Text('Inconsciente')),
+                            DropdownMenuItem(value: 'Alert', child: Text('Alerta')),
+                            DropdownMenuItem(value: 'Verbal', child: Text('Verbal')),
+                            DropdownMenuItem(value: 'Pain', child: Text('Dolor')),
+                            DropdownMenuItem(value: 'Unresponsive', child: Text('Inconsciente')),
                           ],
                           onChanged: (value) {
                             if (value != null) avpuScale = value;

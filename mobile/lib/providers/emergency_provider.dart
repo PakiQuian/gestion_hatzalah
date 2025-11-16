@@ -77,10 +77,17 @@ class EmergencyProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh([String? token]) async {
     _isLoading = true;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Disconnect and reconnect the websocket to refresh the connection
+    final refreshToken = token ?? _currentToken;
+    if (refreshToken != null) {
+      await disconnect();
+      await connect(refreshToken);
+    }
+
     _isLoading = false;
     notifyListeners();
   }

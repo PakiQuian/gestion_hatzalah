@@ -6,8 +6,8 @@ import {
 } from "@/api/reports";
 import { Report } from "@/types/report";
 
-export const getReports = async (): Promise<Report[]> => {
-  return await apiGetReports();
+export const getReports = async (startDate?: string, endDate?: string): Promise<Report[]> => {
+  return await apiGetReports(startDate, endDate);
 };
 
 export const getReportById = async (id: number): Promise<Report> => {

@@ -59,7 +59,8 @@ export default function EmergenciasPage() {
     const fetchEmergencies = async () => {
       try {
         setIsLoading(true);
-        const data = await getEmergencies();
+        const searchQuery = query.trim() || undefined;
+        const data = await getEmergencies(searchQuery);
         setEmergencies(data);
         setError(null);
       } catch (err) {
@@ -72,8 +73,12 @@ export default function EmergenciasPage() {
       }
     };
 
-    fetchEmergencies();
-  }, []);
+    const timeoutId = setTimeout(() => {
+      fetchEmergencies();
+    }, 300); // Debounce search
+
+    return () => clearTimeout(timeoutId);
+  }, [query]);
 
   const handleDelete = async () => {
     const toDelete = new Set(
@@ -90,7 +95,10 @@ export default function EmergenciasPage() {
 
     try {
       await Promise.all(Array.from(toDelete).map((id) => deleteEmergency(id)));
-      setEmergencies(emergencies.filter((e) => !toDelete.has(e.id)));
+      // Refetch after deletion
+      const searchQuery = query.trim() || undefined;
+      const data = await getEmergencies(searchQuery);
+      setEmergencies(data);
       setSelectedKeys(new Set());
       setIsDeleteOpen(false);
       setItemToDelete(null);
@@ -149,16 +157,8 @@ export default function EmergenciasPage() {
   };
 
   const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Status filtering is done on frontend since it's computed from multiple fields
     return emergencies.filter((e) => {
-      const matchesQuery =
-        !q ||
-        e.address.toLowerCase().includes(q) ||
-        e.patientName.toLowerCase().includes(q) ||
-        e.patientLastName.toLowerCase().includes(q) ||
-        e.patientDNI.includes(q) ||
-        e.callReason.toLowerCase().includes(q);
-
       const status = getEmergencyStatus(e);
       const matchesFilter =
         activeFilter === "all" ||
@@ -168,9 +168,9 @@ export default function EmergenciasPage() {
         (activeFilter === "pending_report" && status === "pending_report") ||
         (activeFilter === "finished" && status === "finished");
 
-      return matchesQuery && matchesFilter;
+      return matchesFilter;
     });
-  }, [query, emergencies, activeFilter]);
+  }, [emergencies, activeFilter]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const pageItems = filtered.slice(

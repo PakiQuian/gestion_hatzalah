@@ -15,12 +15,24 @@ func NewVolunteerRepository(db bun.IDB) *VolunteerRepository {
 	return &VolunteerRepository{db: db}
 }
 
-func (r *VolunteerRepository) GetAll(ctx context.Context) ([]model.Volunteer, error) {
+func (r *VolunteerRepository) GetAll(ctx context.Context, search string) ([]model.Volunteer, error) {
 	volunteers := make([]model.Volunteer, 0)
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&volunteers).
-		Relation("User").
-		Scan(ctx)
+		Relation("User")
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("LOWER(v.volunteer_number) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(user.name) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(user.lastname) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(user.mail) LIKE LOWER(?)", searchPattern)
+		})
+	}
+
+	err := query.Scan(ctx)
 	if err != nil {
 		return nil, err
 	}

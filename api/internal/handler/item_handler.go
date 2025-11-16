@@ -7,6 +7,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,10 +20,14 @@ func NewItemHandler(service *service.ItemService) *ItemHandler {
 }
 
 func (h *ItemHandler) List(c *gin.Context) {
-	items, err := h.service.ListItems(context.Background())
+	search := c.Query("search")
+	items, err := h.service.ListItems(context.Background(), search)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if items == nil {
+		items = []model.Item{}
 	}
 	c.JSON(http.StatusOK, items)
 }
@@ -98,4 +103,3 @@ func (h *ItemHandler) Delete(c *gin.Context) {
 
 	c.JSON(http.StatusNoContent, nil)
 }
-

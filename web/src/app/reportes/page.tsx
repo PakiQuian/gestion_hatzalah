@@ -33,49 +33,48 @@ export default function ReportesPage() {
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
 
+  // Fetch total reports (unfiltered) on mount
+  React.useEffect(() => {
+    const fetchTotalReports = async () => {
+      try {
+        const reportsData = await getReports();
+        setReports(reportsData);
+      } catch (err) {
+        console.error("Error loading total reports:", err);
+      }
+    };
+    fetchTotalReports();
+  }, []);
+
+  // Fetch filtered reports when filters change
   React.useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true);
         const [reportsData, emergenciesData] = await Promise.all([
-          getReports(),
+          getReports(startDate || undefined, endDate || undefined),
           getEmergencies(),
         ]);
-        setReports(reportsData);
-        setEmergencies(emergenciesData);
         setFilteredReports(reportsData);
+        setEmergencies(emergenciesData);
       } catch (err) {
         console.error("Error loading data:", err);
       } finally {
         setLoading(false);
       }
     };
+    // Fetch on mount and when filters change
     fetchData();
-  }, []);
+  }, [startDate, endDate]);
 
   const applyFilters = () => {
-    let filtered = [...reports];
-
-    if (startDate) {
-      filtered = filtered.filter(
-        (report) => new Date(report.createdAt) >= new Date(startDate)
-      );
-    }
-
-    if (endDate) {
-      const endDateTime = new Date(endDate);
-      endDateTime.setHours(23, 59, 59, 999);
-      filtered = filtered.filter(
-        (report) => new Date(report.createdAt) <= endDateTime
-      );
-    }
-
-    setFilteredReports(filtered);
+    // Filters are applied via API, just trigger refetch
+    // This function is kept for the button but the effect handles it
   };
 
   const clearFilters = () => {
     setStartDate("");
     setEndDate("");
-    setFilteredReports(reports);
   };
 
   const exportToCSV = () => {

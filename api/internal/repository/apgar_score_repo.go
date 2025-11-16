@@ -8,10 +8,10 @@ import (
 )
 
 type ApgarScoreRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewApgarScoreRepository(db *bun.DB) *ApgarScoreRepository {
+func NewApgarScoreRepository(db bun.IDB) *ApgarScoreRepository {
 	return &ApgarScoreRepository{db: db}
 }
 

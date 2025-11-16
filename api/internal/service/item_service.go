@@ -14,8 +14,8 @@ func NewItemService(repo *repository.ItemRepository) *ItemService {
 	return &ItemService{repo: repo}
 }
 
-func (s *ItemService) ListItems(ctx context.Context) ([]model.Item, error) {
-	return s.repo.GetAll(ctx)
+func (s *ItemService) ListItems(ctx context.Context, search string) ([]model.Item, error) {
+	return s.repo.GetAll(ctx, search)
 }
 
 func (s *ItemService) CreateItem(ctx context.Context, item *model.Item) error {

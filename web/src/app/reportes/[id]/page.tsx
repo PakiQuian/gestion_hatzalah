@@ -24,6 +24,13 @@ export default function ReporteDetallePage() {
   const [report, setReport] = React.useState<Report | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
+  // Helper function to convert "0"/"1" to "No"/"Sí"
+  const formatBooleanField = (value: string): string => {
+    if (value === "1") return "Sí";
+    if (value === "0") return "No";
+    return value || "No especificado";
+  };
+
   React.useEffect(() => {
     const fetchReport = async () => {
       try {
@@ -204,13 +211,13 @@ export default function ReporteDetallePage() {
                   ¿Se realizó traslado?
                 </p>
                 <Chip
-                  color={report.transferMade === "Sí" ? "success" : "default"}
+                  color={report.transferMade === "1" ? "success" : "default"}
                   variant="flat"
                 >
-                  {report.transferMade || "No especificado"}
+                  {formatBooleanField(report.transferMade)}
                 </Chip>
               </div>
-              {report.transferMade === "Sí" && (
+              {report.transferMade === "1" && (
                 <>
                   <Divider />
                   <div>
@@ -230,11 +237,11 @@ export default function ReporteDetallePage() {
                 </p>
                 <Chip
                   color={
-                    report.ambulancePresent === "Sí" ? "success" : "default"
+                    report.ambulancePresent === "1" ? "success" : "default"
                   }
                   variant="flat"
                 >
-                  {report.ambulancePresent || "No especificado"}
+                  {formatBooleanField(report.ambulancePresent)}
                 </Chip>
               </div>
               <Divider />
@@ -243,10 +250,10 @@ export default function ReporteDetallePage() {
                   Rechazo de Atención
                 </p>
                 <Chip
-                  color={report.refusalOfCare === "Sí" ? "warning" : "default"}
+                  color={report.refusalOfCare === "1" ? "warning" : "default"}
                   variant="flat"
                 >
-                  {report.refusalOfCare || "No"}
+                  {formatBooleanField(report.refusalOfCare)}
                 </Chip>
               </div>
             </CardBody>
@@ -263,6 +270,274 @@ export default function ReporteDetallePage() {
               </p>
             </CardBody>
           </Card>
+
+          {/* Signos Vitales */}
+          {report.vitalSigns && report.vitalSigns.length > 0 && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">Signos Vitales</h3>
+              </CardHeader>
+              <CardBody>
+                {report.vitalSigns.map((vs, index) => (
+                  <div key={vs.id}>
+                    {index > 0 && <Divider className="my-4" />}
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold text-foreground/80">
+                        Registro #{index + 1} -{" "}
+                        {new Date(vs.recordTime).toLocaleString("es-AR")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {vs.pulse && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Pulso</p>
+                            <p className="text-sm">{vs.pulse} lpm</p>
+                          </div>
+                        )}
+                        {vs.ventilation && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Ventilación
+                            </p>
+                            <p className="text-sm">{vs.ventilation} rpm</p>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-xs text-foreground/60">
+                            Escala AVPU
+                          </p>
+                          <p className="text-sm">{vs.avpuScale}</p>
+                        </div>
+                        {vs.glucose && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Glucosa
+                            </p>
+                            <p className="text-sm">{vs.glucose} mg/dL</p>
+                          </div>
+                        )}
+                        {vs.temperature && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Temperatura
+                            </p>
+                            <p className="text-sm">{vs.temperature}°C</p>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-xs text-foreground/60">
+                            Condición de Piel
+                          </p>
+                          <p className="text-sm">{vs.skinCondition}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-foreground/60">
+                            Condición de Pupilas
+                          </p>
+                          <p className="text-sm">{vs.pupilsCondition}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
+
+          {/* Lesiones */}
+          {report.injuries && report.injuries.length > 0 && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">Lesiones</h3>
+              </CardHeader>
+              <CardBody>
+                {report.injuries.map((injury, index) => (
+                  <div key={injury.id}>
+                    {index > 0 && <Divider className="my-4" />}
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <Chip color="danger" variant="flat" size="sm">
+                          {injury.injuryType}
+                        </Chip>
+                        <Chip color="warning" variant="flat" size="sm">
+                          {injury.location}
+                        </Chip>
+                      </div>
+                      <p className="text-sm">{injury.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
+
+          {/* Tratamientos Aplicados */}
+          {report.appliedTreatments && report.appliedTreatments.length > 0 && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">
+                  Tratamientos Aplicados
+                </h3>
+              </CardHeader>
+              <CardBody>
+                {report.appliedTreatments.map((treatment, index) => (
+                  <div key={treatment.id}>
+                    {index > 0 && <Divider className="my-4" />}
+                    <div className="space-y-2">
+                      <Chip color="success" variant="flat" size="sm">
+                        {treatment.treatmentType}
+                      </Chip>
+                      <p className="text-sm">{treatment.details}</p>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
+
+          {/* Escala de Glasgow */}
+          {report.glasgowComaScales && report.glasgowComaScales.length > 0 && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">
+                  Escala de Coma de Glasgow
+                </h3>
+              </CardHeader>
+              <CardBody>
+                {report.glasgowComaScales.map((gcs, index) => (
+                  <div key={gcs.id}>
+                    {index > 0 && <Divider className="my-4" />}
+                    <div className="space-y-2">
+                      <p className="text-sm font-semibold text-foreground/80">
+                        Registro #{index + 1} -{" "}
+                        {new Date(gcs.recordTime).toLocaleString("es-AR")}
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {gcs.eyes && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Ojos</p>
+                            <p className="text-sm">{gcs.eyes}</p>
+                          </div>
+                        )}
+                        {gcs.verbal && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Verbal</p>
+                            <p className="text-sm">{gcs.verbal}</p>
+                          </div>
+                        )}
+                        {gcs.motor && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Motor</p>
+                            <p className="text-sm">{gcs.motor}</p>
+                          </div>
+                        )}
+                        {gcs.totalScore && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Puntaje Total
+                            </p>
+                            <Chip
+                              color={
+                                gcs.totalScore >= 13
+                                  ? "success"
+                                  : gcs.totalScore >= 9
+                                  ? "warning"
+                                  : "danger"
+                              }
+                              variant="flat"
+                              size="sm"
+                            >
+                              {gcs.totalScore} / 15
+                            </Chip>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
+
+          {/* Puntaje APGAR */}
+          {report.apgarScores && report.apgarScores.length > 0 && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">Puntaje APGAR</h3>
+              </CardHeader>
+              <CardBody>
+                {report.apgarScores.map((apgar, index) => (
+                  <div key={apgar.id}>
+                    {index > 0 && <Divider className="my-4" />}
+                    <div className="space-y-2">
+                      {apgar.scoreMinute && (
+                        <p className="text-sm font-semibold text-foreground/80">
+                          Minuto {apgar.scoreMinute}
+                        </p>
+                      )}
+                      <div className="grid grid-cols-2 gap-3">
+                        {apgar.appearance !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Apariencia
+                            </p>
+                            <p className="text-sm">{apgar.appearance}</p>
+                          </div>
+                        )}
+                        {apgar.pulse !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Pulso</p>
+                            <p className="text-sm">{apgar.pulse}</p>
+                          </div>
+                        )}
+                        {apgar.grimace !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">Mueca</p>
+                            <p className="text-sm">{apgar.grimace}</p>
+                          </div>
+                        )}
+                        {apgar.activity !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Actividad
+                            </p>
+                            <p className="text-sm">{apgar.activity}</p>
+                          </div>
+                        )}
+                        {apgar.respiration !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Respiración
+                            </p>
+                            <p className="text-sm">{apgar.respiration}</p>
+                          </div>
+                        )}
+                        {apgar.totalScore !== undefined && (
+                          <div>
+                            <p className="text-xs text-foreground/60">
+                              Puntaje Total
+                            </p>
+                            <Chip
+                              color={
+                                apgar.totalScore >= 7
+                                  ? "success"
+                                  : apgar.totalScore >= 4
+                                  ? "warning"
+                                  : "danger"
+                              }
+                              variant="flat"
+                              size="sm"
+                            >
+                              {apgar.totalScore} / 10
+                            </Chip>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
         </div>
 
         {/* Columna lateral */}
@@ -318,10 +593,10 @@ export default function ReporteDetallePage() {
                 <span className="text-sm text-foreground/60">Traslado</span>
                 <Chip
                   size="sm"
-                  color={report.transferMade === "Sí" ? "success" : "default"}
+                  color={report.transferMade === "1" ? "success" : "default"}
                   variant="flat"
                 >
-                  {report.transferMade || "No"}
+                  {formatBooleanField(report.transferMade)}
                 </Chip>
               </div>
               <div className="flex justify-between items-center">
@@ -329,11 +604,11 @@ export default function ReporteDetallePage() {
                 <Chip
                   size="sm"
                   color={
-                    report.ambulancePresent === "Sí" ? "success" : "default"
+                    report.ambulancePresent === "1" ? "success" : "default"
                   }
                   variant="flat"
                 >
-                  {report.ambulancePresent || "No"}
+                  {formatBooleanField(report.ambulancePresent)}
                 </Chip>
               </div>
               <div className="flex justify-between items-center">
@@ -342,10 +617,43 @@ export default function ReporteDetallePage() {
                 </span>
                 <Chip
                   size="sm"
-                  color={report.refusalOfCare === "Sí" ? "danger" : "success"}
+                  color={report.refusalOfCare === "1" ? "danger" : "success"}
                   variant="flat"
                 >
-                  {report.refusalOfCare || "No"}
+                  {formatBooleanField(report.refusalOfCare)}
+                </Chip>
+              </div>
+              <Divider className="my-2" />
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">
+                  Signos Vitales
+                </span>
+                <Chip size="sm" variant="flat" color="primary">
+                  {report.vitalSigns?.length || 0}
+                </Chip>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">Lesiones</span>
+                <Chip size="sm" variant="flat" color="primary">
+                  {report.injuries?.length || 0}
+                </Chip>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">Tratamientos</span>
+                <Chip size="sm" variant="flat" color="primary">
+                  {report.appliedTreatments?.length || 0}
+                </Chip>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">Glasgow</span>
+                <Chip size="sm" variant="flat" color="primary">
+                  {report.glasgowComaScales?.length || 0}
+                </Chip>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">APGAR</span>
+                <Chip size="sm" variant="flat" color="primary">
+                  {report.apgarScores?.length || 0}
                 </Chip>
               </div>
             </CardBody>

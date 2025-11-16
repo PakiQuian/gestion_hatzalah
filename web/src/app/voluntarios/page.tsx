@@ -59,7 +59,8 @@ export default function VoluntariosPage() {
     const fetchVolunteers = async () => {
       try {
         setIsLoading(true);
-        const data = await getVolunteers();
+        const searchQuery = query.trim() || undefined;
+        const data = await getVolunteers(searchQuery);
         setVolunteers(data);
         setError(null);
       } catch (err) {
@@ -72,8 +73,12 @@ export default function VoluntariosPage() {
       }
     };
 
-    fetchVolunteers();
-  }, []);
+    const timeoutId = setTimeout(() => {
+      fetchVolunteers();
+    }, 300); // Debounce search
+
+    return () => clearTimeout(timeoutId);
+  }, [query]);
 
   const handleDelete = async () => {
     const toDelete = new Set(
@@ -90,7 +95,10 @@ export default function VoluntariosPage() {
 
     try {
       await Promise.all(Array.from(toDelete).map((id) => deleteVolunteer(id)));
-      setVolunteers(volunteers.filter((v) => !toDelete.has(v.id)));
+      // Refetch after deletion
+      const searchQuery = query.trim() || undefined;
+      const data = await getVolunteers(searchQuery);
+      setVolunteers(data);
       setSelectedKeys(new Set());
       setIsDeleteOpen(false);
       setItemToDelete(null);
@@ -105,21 +113,8 @@ export default function VoluntariosPage() {
     setIsDeleteOpen(true);
   };
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (volunteers || []).filter((v) => {
-      const matchesQuery =
-        !q ||
-        v.volunteerNumber.toLowerCase().includes(q) ||
-        (v.user?.name || "").toLowerCase().includes(q) ||
-        (v.user?.lastName || "").toLowerCase().includes(q) ||
-        (v.user?.email || "").toLowerCase().includes(q);
-      return matchesQuery;
-    });
-  }, [query, volunteers]);
-
-  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const pageItems = filtered.slice(
+  const pages = Math.max(1, Math.ceil(volunteers.length / rowsPerPage));
+  const pageItems = volunteers.slice(
     (page - 1) * rowsPerPage,
     page * rowsPerPage
   );
@@ -181,10 +176,10 @@ export default function VoluntariosPage() {
           color="primary"
           className="-mx-2"
         >
-          <Tab key="todos" title={`Todos (${filtered.length})`}>
+          <Tab key="todos" title={`Todos (${volunteers.length})`}>
             <div className="flex justify-between items-center pb-3">
               <p className="text-sm text-foreground/60">
-                Mostrando {pageItems.length} de {filtered.length} voluntarios
+                Mostrando {pageItems.length} de {volunteers.length} voluntarios
               </p>
             </div>
 

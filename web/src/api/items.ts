@@ -1,8 +1,12 @@
 import { apiClient } from "@/config/apiClient";
 import { Item, CreateItemRequest, UpdateItemRequest } from "@/types/item";
 
-export const getItems = async (): Promise<Item[]> => {
-  const response = await apiClient.get("/items");
+export const getItems = async (search?: string): Promise<Item[]> => {
+  const params = new URLSearchParams();
+  if (search) {
+    params.append("search", search);
+  }
+  const response = await apiClient.get(`/items?${params.toString()}`);
   return response.data;
 };
 

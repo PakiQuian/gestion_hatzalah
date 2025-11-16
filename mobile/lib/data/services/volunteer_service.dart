@@ -41,10 +41,10 @@ class VolunteerService {
 
   /// Get all volunteers
   /// Uses AuthService for automatic token refresh on 401 errors
-  Future<List<Volunteer>> getVolunteers() async {
+  Future<List<Volunteer>> getVolunteers({String? search}) async {
     try {
       return await _authService.makeAuthenticatedRequest<List<Volunteer>>(
-        (token) => _volunteerApi.getVolunteers(token: token),
+        (token) => _volunteerApi.getVolunteers(token: token, search: search),
       );
     } catch (e) {
       debugPrint('Error fetching volunteers: $e');

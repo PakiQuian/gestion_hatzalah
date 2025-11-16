@@ -14,20 +14,24 @@ class Glasgow {
 
   factory Glasgow.fromJson(Map<String, dynamic> json) {
     return Glasgow(
-      recordTime: DateTime.parse(json['record_time'] as String),
-      eyeOpening: (json['eye_opening'] as int?) ?? 4,
-      verbalResponse: (json['verbal_response'] as int?) ?? 5,
-      motorResponse: (json['motor_response'] as int?) ?? 6,
+      recordTime: DateTime.parse(
+        json['recordTime'] ??
+            json['record_time'] as String? ??
+            DateTime.now().toIso8601String(),
+      ),
+      eyeOpening: (json['eyes'] ?? json['eye_opening'] as int?) ?? 4,
+      verbalResponse: (json['verbal'] ?? json['verbal_response'] as int?) ?? 5,
+      motorResponse: (json['motor'] ?? json['motor_response'] as int?) ?? 6,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'record_time': recordTime.toIso8601String(),
-      'eye_opening': eyeOpening,
-      'verbal_response': verbalResponse,
-      'motor_response': motorResponse,
-      'total_score': totalScore,
+      'recordTime': recordTime.toUtc().toIso8601String(),
+      'eyes': eyeOpening,
+      'verbal': verbalResponse,
+      'motor': motorResponse,
+      'totalScore': totalScore,
     };
   }
 }

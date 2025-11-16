@@ -15,14 +15,25 @@ func NewItemRepository(db *bun.DB) *ItemRepository {
 	return &ItemRepository{db: db}
 }
 
-func (r *ItemRepository) GetAll(ctx context.Context) ([]model.Item, error) {
+func (r *ItemRepository) GetAll(ctx context.Context, search string) ([]model.Item, error) {
 	var items []model.Item
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&items).
 		Relation("ItemCategory").
 		Relation("InventoryInstances").
-		Relation("ItemRequests").
-		Scan(ctx)
+		Relation("ItemRequests")
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("LOWER(i.name) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(i.description) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(itemcategory.name) LIKE LOWER(?)", searchPattern)
+		})
+	}
+
+	err := query.Scan(ctx)
 	return items, err
 }
 

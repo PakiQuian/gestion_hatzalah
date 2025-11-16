@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mobile/pages/team.dart';
+import 'package:mobile/pages/volunteers.dart';
 import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile/data/services/auth_service.dart';
 import 'package:mobile/data/services/websocket_service.dart';
+import 'package:mobile/data/services/inventory_instance_service.dart';
+import 'package:mobile/data/services/volunteer_service.dart';
 import 'package:mobile/providers/user_provider.dart';
 import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/providers/inventory_provider.dart';
 import 'package:mobile/pages/login.dart';
 import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/emergency_detail.dart';
 import 'package:mobile/pages/profile.dart';
+import 'package:mobile/pages/inventory.dart';
+import 'package:mobile/pages/inventory_detail.dart';
+import 'package:mobile/pages/volunteers_detail.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +29,16 @@ void main() async {
         providers: [
           ChangeNotifierProvider(create: (_) => UserProvider(AuthService())),
           ChangeNotifierProvider(create: (_) => EmergencyProvider(WebSocketService())),
+          ChangeNotifierProxyProvider<UserProvider, InventoryProvider>(
+            create: (_) => InventoryProvider(
+              InventoryInstanceService(AuthService()),
+              VolunteerService(AuthService()),
+            ),
+            update: (_, userProvider, previous) => previous ?? InventoryProvider(
+              InventoryInstanceService(AuthService()),
+              VolunteerService(AuthService()),
+            ),
+          ),
         ],
         child: const MyApp(),
       ),
@@ -73,8 +89,45 @@ class MyApp extends StatelessWidget {
                 builder: (context, state) => const HomePage(),
               ),
               GoRoute(
-                path: '/team',
-                builder: (context, state) => const TeamPage(),
+                path: '/volunteers',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const VolunteersPage(),
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    const begin = Offset(1.0, 0.0);
+                    const end = Offset.zero;
+                    const curve = Curves.easeInOut;
+                    var tween = Tween(begin: begin, end: end).chain(
+                      CurveTween(curve: curve),
+                    );
+                    return SlideTransition(
+                      position: animation.drive(tween),
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+              GoRoute(
+                path: '/volunteers/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: VolunteersDetailPage(volunteerId: id),
+                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                      const begin = Offset(1.0, 0.0);
+                      const end = Offset.zero;
+                      const curve = Curves.easeInOut;
+                      var tween = Tween(begin: begin, end: end).chain(
+                        CurveTween(curve: curve),
+                      );
+                      return SlideTransition(
+                        position: animation.drive(tween),
+                        child: child,
+                      );
+                    },
+                  );
+                },
               ),
               GoRoute(
                 path: '/profile',
@@ -115,6 +168,47 @@ class MyApp extends StatelessWidget {
                         CurveTween(curve: curve),
                       );
 
+                      return SlideTransition(
+                        position: animation.drive(tween),
+                        child: child,
+                      );
+                    },
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/inventory',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const InventoryPage(),
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    const begin = Offset(1.0, 0.0);
+                    const end = Offset.zero;
+                    const curve = Curves.easeInOut;
+                    var tween = Tween(begin: begin, end: end).chain(
+                      CurveTween(curve: curve),
+                    );
+                    return SlideTransition(
+                      position: animation.drive(tween),
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+              GoRoute(
+                path: '/inventory/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: InventoryDetailPage(instanceId: id),
+                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                      const begin = Offset(1.0, 0.0);
+                      const end = Offset.zero;
+                      const curve = Curves.easeInOut;
+                      var tween = Tween(begin: begin, end: end).chain(
+                        CurveTween(curve: curve),
+                      );
                       return SlideTransition(
                         position: animation.drive(tween),
                         child: child,

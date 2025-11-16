@@ -7,6 +7,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,10 +20,14 @@ func NewItemCategoryHandler(service *service.ItemCategoryService) *ItemCategoryH
 }
 
 func (h *ItemCategoryHandler) List(c *gin.Context) {
-	itemCategories, err := h.service.ListItemCategories(context.Background())
+	search := c.Query("search")
+	itemCategories, err := h.service.ListItemCategories(context.Background(), search)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if itemCategories == nil {
+		itemCategories = []model.ItemCategory{}
 	}
 	c.JSON(http.StatusOK, itemCategories)
 }

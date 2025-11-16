@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
   Button,
   Card,
@@ -10,13 +11,40 @@ import {
   TableBody,
   TableRow,
   TableCell,
+  Spinner,
 } from "@heroui/react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
 import SectionCard from "@/components/SectionCard";
+import { getVolunteers } from "@/services/volunteers";
+import { Volunteer } from "@/types/volunteer";
 
 export default function Home() {
+  const [recentVolunteers, setRecentVolunteers] = React.useState<Volunteer[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const fetchRecentVolunteers = async () => {
+      try {
+        setIsLoading(true);
+        const volunteers = await getVolunteers();
+        // Sort by entryDate descending (most recent first) and take first 3
+        const sorted = [...volunteers]
+          .sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime())
+          .slice(0, 3);
+        setRecentVolunteers(sorted);
+        setError(null);
+      } catch (err) {
+        setError("No se pudieron cargar los voluntarios recientes.");
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchRecentVolunteers();
+  }, []);
   const features = [
     {
       title: "Gestión de Voluntarios",
@@ -44,28 +72,6 @@ export default function Home() {
       <PageHeader
         title="Gestión Hatzalah"
         description="Centraliza la gestión de voluntarios, insumos y reportes en una plataforma moderna y eficiente"
-        actions={
-          <div className="flex gap-2">
-            <Button
-              as={Link}
-              href="/voluntarios"
-              color="primary"
-              size="md"
-              radius="lg"
-            >
-              Comenzar
-            </Button>
-            <Button
-              as={Link}
-              href="/insumos"
-              variant="flat"
-              size="md"
-              radius="lg"
-            >
-              Ver Insumos
-            </Button>
-          </div>
-        }
       />
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -96,13 +102,6 @@ export default function Home() {
         ))}
       </section>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Voluntarios Activos" value="150+" accent="primary" />
-        <StatCard label="Insumos Gestionados" value="500+" accent="secondary" />
-        <StatCard label="Disponibilidad" value="24/7" accent="success" />
-        <StatCard label="Eficiencia" value="99%" accent="warning" />
-      </section>
-
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <SectionCard
           title="Voluntarios recientes"
@@ -113,28 +112,44 @@ export default function Home() {
             </Button>
           }
         >
-          <Table removeWrapper aria-label="Voluntarios recientes">
-            <TableHeader>
-              <TableColumn>Número</TableColumn>
-              <TableColumn>Nombre</TableColumn>
-              <TableColumn>Ingreso</TableColumn>
-            </TableHeader>
-            <TableBody>
-              {[
-                { n: "HZ-006", nombre: "Carla Díaz", ingreso: "2024-07-01" },
-                { n: "HZ-007", nombre: "Diego Ramos", ingreso: "2024-07-15" },
-                { n: "HZ-008", nombre: "Ana Silva", ingreso: "2024-08-02" },
-              ].map((r, i) => (
-                <TableRow key={i}>
-                  <TableCell className="font-medium">{r.n}</TableCell>
-                  <TableCell>{r.nombre}</TableCell>
-                  <TableCell>
-                    {new Date(r.ingreso).toLocaleDateString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-8">
+              <Spinner size="lg" />
+            </div>
+          ) : error ? (
+            <Card className="bg-danger-50 border border-danger-200">
+              <CardBody className="text-danger-700 text-sm">{error}</CardBody>
+            </Card>
+          ) : recentVolunteers.length === 0 ? (
+            <p className="text-foreground/60 text-center py-8">
+              No hay voluntarios registrados aún.
+            </p>
+          ) : (
+            <Table removeWrapper aria-label="Voluntarios recientes">
+              <TableHeader>
+                <TableColumn>Número</TableColumn>
+                <TableColumn>Nombre</TableColumn>
+                <TableColumn>Ingreso</TableColumn>
+              </TableHeader>
+              <TableBody>
+                {recentVolunteers.map((volunteer) => (
+                  <TableRow key={volunteer.id}>
+                    <TableCell className="font-medium">
+                      {volunteer.volunteerNumber}
+                    </TableCell>
+                    <TableCell>
+                      {volunteer.user
+                        ? `${volunteer.user.name} ${volunteer.user.lastName}`
+                        : "N/A"}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(volunteer.entryDate).toLocaleDateString()}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </SectionCard>
 
         <SectionCard title="Accesos rápidos" subtitle="Tareas frecuentes">

@@ -20,10 +20,14 @@ func NewVolunteerHandler(service *service.VolunteerService) *VolunteerHandler {
 }
 
 func (h *VolunteerHandler) List(c *gin.Context) {
-	volunteers, err := h.service.ListVolunteers(context.Background())
+	search := c.Query("search")
+	volunteers, err := h.service.ListVolunteers(context.Background(), search)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if volunteers == nil {
+		volunteers = []model.Volunteer{}
 	}
 	c.JSON(http.StatusOK, volunteers)
 }

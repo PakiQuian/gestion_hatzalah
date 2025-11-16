@@ -24,6 +24,9 @@ func (h *InjuriesHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if injuries == nil {
+		injuries = []model.Injuries{}
+	}
 	c.JSON(http.StatusOK, injuries)
 }
 
@@ -72,7 +75,9 @@ func (h *InjuriesHandler) GetByReportFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if injuries == nil {
+		injuries = []model.Injuries{}
+	}
 	c.JSON(http.StatusOK, injuries)
 }
 
@@ -88,7 +93,9 @@ func (h *InjuriesHandler) GetByInjuryType(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if injuries == nil {
+		injuries = []model.Injuries{}
+	}
 	c.JSON(http.StatusOK, injuries)
 }
 
@@ -104,7 +111,9 @@ func (h *InjuriesHandler) GetByLocation(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if injuries == nil {
+		injuries = []model.Injuries{}
+	}
 	c.JSON(http.StatusOK, injuries)
 }
 

@@ -85,7 +85,7 @@ class ApgarStep extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${apgar.recordTime.minute} min',
+                                  '${apgar.scoreMinute ?? 0} min',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -150,9 +150,7 @@ class ApgarStep extends StatelessWidget {
             child: Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: SafeArea(
                 child: Column(
@@ -191,53 +189,53 @@ class ApgarStep extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                          _buildApgarSlider(
-                            'Apariencia',
-                            appearance,
-                            (v) => setState(() => appearance = v),
-                          ),
-                          _buildApgarSlider(
-                            'Pulso',
-                            pulse,
-                            (v) => setState(() => pulse = v),
-                          ),
-                          _buildApgarSlider(
-                            'Gesticulación',
-                            grimace,
-                            (v) => setState(() => grimace = v),
-                          ),
-                          _buildApgarSlider(
-                            'Actividad',
-                            activity,
-                            (v) => setState(() => activity = v),
-                          ),
-                          _buildApgarSlider(
-                            'Respiración',
-                            respiration,
-                            (v) => setState(() => respiration = v),
-                          ),
-                          const SizedBox(height: 16),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.blue[50],
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.blue[200]!,
-                                width: 1.5,
+                            _buildApgarSlider(
+                              'Apariencia',
+                              appearance,
+                              (v) => setState(() => appearance = v),
+                            ),
+                            _buildApgarSlider(
+                              'Pulso',
+                              pulse,
+                              (v) => setState(() => pulse = v),
+                            ),
+                            _buildApgarSlider(
+                              'Gesticulación',
+                              grimace,
+                              (v) => setState(() => grimace = v),
+                            ),
+                            _buildApgarSlider(
+                              'Actividad',
+                              activity,
+                              (v) => setState(() => activity = v),
+                            ),
+                            _buildApgarSlider(
+                              'Respiración',
+                              respiration,
+                              (v) => setState(() => respiration = v),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.blue[50],
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.blue[200]!,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Text(
+                                'Total: ${appearance + pulse + grimace + activity + respiration}/10',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.blue[900],
+                                ),
                               ),
                             ),
-                            child: Text(
-                              'Total: ${appearance + pulse + grimace + activity + respiration}/10',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue[900],
-                              ),
-                            ),
-                          ),
                             const SizedBox(height: 24),
                           ],
                         ),
@@ -257,7 +255,9 @@ class ApgarStep extends StatelessWidget {
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -281,7 +281,7 @@ class ApgarStep extends StatelessWidget {
                             child: ElevatedButton(
                               onPressed: () {
                                 final apgar = Apgar(
-                                  recordTime: DateTime.now(),
+                                  scoreMinute: null,
                                   appearance: appearance,
                                   pulse: pulse,
                                   grimace: grimace,
@@ -294,7 +294,9 @@ class ApgarStep extends StatelessWidget {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.deepPurple,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -339,7 +341,10 @@ class ApgarStep extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.deepPurple[100],
                   borderRadius: BorderRadius.circular(12),

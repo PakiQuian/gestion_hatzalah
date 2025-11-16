@@ -24,6 +24,9 @@ func (h *EventAttenderHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if eventAttenders == nil {
+		eventAttenders = []model.EventAttender{}
+	}
 	c.JSON(http.StatusOK, eventAttenders)
 }
 
@@ -55,7 +58,9 @@ func (h *EventAttenderHandler) GetByUserFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if eventAttenders == nil {
+		eventAttenders = []model.EventAttender{}
+	}
 	c.JSON(http.StatusOK, eventAttenders)
 }
 
@@ -72,7 +77,9 @@ func (h *EventAttenderHandler) GetByEventFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if eventAttenders == nil {
+		eventAttenders = []model.EventAttender{}
+	}
 	c.JSON(http.StatusOK, eventAttenders)
 }
 

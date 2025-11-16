@@ -24,6 +24,9 @@ func (h *ApgarScoreHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if apgarScores == nil {
+		apgarScores = []model.ApgarScore{}
+	}
 	c.JSON(http.StatusOK, apgarScores)
 }
 
@@ -72,7 +75,9 @@ func (h *ApgarScoreHandler) GetByReportFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if apgarScores == nil {
+		apgarScores = []model.ApgarScore{}
+	}
 	c.JSON(http.StatusOK, apgarScores)
 }
 

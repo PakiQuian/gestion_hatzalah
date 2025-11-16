@@ -29,6 +29,9 @@ func (h *VolunteersXEmergencyHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if volunteersXEmergency == nil {
+		volunteersXEmergency = []model.VolunteersXEmergency{}
+	}
 	c.JSON(http.StatusOK, volunteersXEmergency)
 }
 
@@ -63,7 +66,9 @@ func (h *VolunteersXEmergencyHandler) GetByVolunteerFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if volunteersXEmergency == nil {
+		volunteersXEmergency = []model.VolunteersXEmergency{}
+	}
 	c.JSON(http.StatusOK, volunteersXEmergency)
 }
 

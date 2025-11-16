@@ -6,12 +6,13 @@ class Treatment {
 
   factory Treatment.fromJson(Map<String, dynamic> json) {
     return Treatment(
-      treatmentType: (json['treatment_type'] as String?) ?? '',
+      treatmentType:
+          (json['treatmentType'] ?? json['treatment_type'] as String?) ?? '',
       details: (json['details'] as String?) ?? '',
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'treatment_type': treatmentType, 'details': details};
+    return {'treatmentType': treatmentType, 'details': details};
   }
 }

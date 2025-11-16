@@ -7,6 +7,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,7 +20,9 @@ func NewReportHandler(service *service.ReportService) *ReportHandler {
 }
 
 func (h *ReportHandler) List(c *gin.Context) {
-	reports, err := h.service.ListReports(context.Background())
+	startDate := c.Query("startDate")
+	endDate := c.Query("endDate")
+	reports, err := h.service.ListReports(context.Background(), startDate, endDate)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -37,7 +40,6 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		return
 	}
 
-	// Get emergencyId from query parameter (now mandatory)
 	emergencyIDStr := c.Query("emergencyId")
 	if emergencyIDStr == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "emergencyId is required"})
@@ -50,7 +52,6 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		return
 	}
 
-	// Create report and deactivate emergency in a transaction
 	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

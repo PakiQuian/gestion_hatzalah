@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:mobile/data/models/report/apgar_model.dart';
 import 'package:mobile/data/models/report/glasgow_model.dart';
 import 'package:mobile/data/models/report/injury_model.dart';
@@ -98,7 +99,7 @@ class Report {
               .map((v) => VitalSign.fromJson(v as Map<String, dynamic>))
               .toList();
         } catch (e) {
-          print('Error parsing vitalSigns: $e');
+          debugPrint('Error parsing vitalSigns: $e');
           report.vitalSigns = [];
         }
       }
@@ -109,7 +110,7 @@ class Report {
               .map((i) => Injury.fromJson(i as Map<String, dynamic>))
               .toList();
         } catch (e) {
-          print('Error parsing injuries: $e');
+          debugPrint('Error parsing injuries: $e');
           report.injuries = [];
         }
       }
@@ -120,19 +121,44 @@ class Report {
               .map((t) => Treatment.fromJson(t as Map<String, dynamic>))
               .toList();
         } catch (e) {
-          print('Error parsing treatments: $e');
+          debugPrint('Error parsing treatments: $e');
           report.treatments = [];
         }
       }
 
+      // Also check for appliedTreatments (backend sends this)
+      if (json['appliedTreatments'] != null &&
+          json['appliedTreatments'] is List) {
+        try {
+          report.treatments = (json['appliedTreatments'] as List)
+              .map((t) => Treatment.fromJson(t as Map<String, dynamic>))
+              .toList();
+        } catch (e) {
+          debugPrint('Error parsing appliedTreatments: $e');
+        }
+      }
+
+      // Check for both glasgowScales and glasgowComaScales
       if (json['glasgowScales'] != null && json['glasgowScales'] is List) {
         try {
           report.glasgowScales = (json['glasgowScales'] as List)
               .map((g) => Glasgow.fromJson(g as Map<String, dynamic>))
               .toList();
         } catch (e) {
-          print('Error parsing glasgowScales: $e');
+          debugPrint('Error parsing glasgowScales: $e');
           report.glasgowScales = [];
+        }
+      }
+
+      // Also check for glasgowComaScales (backend sends this)
+      if (json['glasgowComaScales'] != null &&
+          json['glasgowComaScales'] is List) {
+        try {
+          report.glasgowScales = (json['glasgowComaScales'] as List)
+              .map((g) => Glasgow.fromJson(g as Map<String, dynamic>))
+              .toList();
+        } catch (e) {
+          debugPrint('Error parsing glasgowComaScales: $e');
         }
       }
 
@@ -142,13 +168,13 @@ class Report {
               .map((a) => Apgar.fromJson(a as Map<String, dynamic>))
               .toList();
         } catch (e) {
-          print('Error parsing apgarScores: $e');
+          debugPrint('Error parsing apgarScores: $e');
           report.apgarScores = [];
         }
       }
     } catch (e) {
-      print('Error in Report.fromJson: $e');
-      print('JSON data: $json');
+      debugPrint('Error in Report.fromJson: $e');
+      debugPrint('JSON data: $json');
       rethrow;
     }
 

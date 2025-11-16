@@ -1,5 +1,5 @@
 class Apgar {
-  DateTime recordTime;
+  int? scoreMinute;
   int appearance;
   int pulse;
   int grimace;
@@ -8,7 +8,7 @@ class Apgar {
   int totalScore;
 
   Apgar({
-    required this.recordTime,
+    this.scoreMinute,
     this.appearance = 2,
     this.pulse = 2,
     this.grimace = 2,
@@ -18,7 +18,7 @@ class Apgar {
 
   factory Apgar.fromJson(Map<String, dynamic> json) {
     return Apgar(
-      recordTime: DateTime.parse(json['record_time'] as String),
+      scoreMinute: json['scoreMinute'] as int?,
       appearance: (json['appearance'] as int?) ?? 2,
       pulse: (json['pulse'] as int?) ?? 2,
       grimace: (json['grimace'] as int?) ?? 2,
@@ -29,13 +29,13 @@ class Apgar {
 
   Map<String, dynamic> toJson() {
     return {
-      'record_time': recordTime.toIso8601String(),
+      if (scoreMinute != null) 'scoreMinute': scoreMinute,
       'appearance': appearance,
       'pulse': pulse,
       'grimace': grimace,
       'activity': activity,
       'respiration': respiration,
-      'total_score': totalScore,
+      'totalScore': totalScore,
     };
   }
 }

@@ -7,8 +7,8 @@ import {
 } from "@/api/itemCategories";
 import { ItemCategory, CreateItemCategoryRequest, UpdateItemCategoryRequest } from "@/types/itemCategory";
 
-export const getItemCategories = async (): Promise<ItemCategory[]> => {
-  return await apiGetItemCategories();
+export const getItemCategories = async (search?: string): Promise<ItemCategory[]> => {
+  return await apiGetItemCategories(search);
 };
 
 export const getItemCategoryById = async (id: number): Promise<ItemCategory> => {

@@ -15,12 +15,26 @@ func NewReportRepository(db bun.IDB) *ReportRepository {
 	return &ReportRepository{db: db}
 }
 
-func (r *ReportRepository) GetAll(ctx context.Context) ([]model.Report, error) {
+func (r *ReportRepository) GetAll(ctx context.Context, startDate string, endDate string) ([]model.Report, error) {
 	reports := make([]model.Report, 0)
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&reports).
 		Relation("Emergency").
-		Scan(ctx)
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores")
+
+	if startDate != "" {
+		query = query.Where("r.created_at >= ?", startDate)
+	}
+
+	if endDate != "" {
+		query = query.Where("r.created_at <= ?", endDate)
+	}
+
+	err := query.Scan(ctx)
 	return reports, err
 }
 
@@ -34,6 +48,11 @@ func (r *ReportRepository) GetByID(ctx context.Context, id int64) (*model.Report
 	err := r.db.NewSelect().
 		Model(&report).
 		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
 		Where("r.id = ?", id).
 		Scan(ctx)
 	if err != nil {
@@ -47,6 +66,11 @@ func (r *ReportRepository) GetByReportNumber(ctx context.Context, reportNumber s
 	err := r.db.NewSelect().
 		Model(&report).
 		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
 		Where("r.report_number = ?", reportNumber).
 		Scan(ctx)
 	if err != nil {
@@ -60,6 +84,11 @@ func (r *ReportRepository) GetByEmergencyID(ctx context.Context, emergencyID int
 	err := r.db.NewSelect().
 		Model(&report).
 		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
 		Where("r.emergency_fk = ?", emergencyID).
 		Scan(ctx)
 	if err != nil {

@@ -154,43 +154,46 @@ class _LoginPageState extends State<LoginPage>
         children: [
           const SizedBox(height: 40),
           // App Icon
-          Container(
+          SizedBox(
             width: 120,
             height: 120,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: colorScheme.primary.withValues(alpha: 0.3),
-                  blurRadius: 20,
-                  spreadRadius: 5,
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/icon/icon.png',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          colorScheme.primary,
-                          colorScheme.secondary,
-                        ],
+            child: Material(
+              elevation: 8,
+              shadowColor: colorScheme.primary.withValues(alpha: 0.4),
+              shape: const CircleBorder(),
+              color: colorScheme.surface,
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/icon/icon.png',
+                  errorBuilder: (context, error, stackTrace) {
+                    return Material(
+                      elevation: 8,
+                      shadowColor: colorScheme.primary.withValues(alpha: 0.4),
+                      shape: const CircleBorder(),
+                      color: colorScheme.surface,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              colorScheme.primary,
+                              colorScheme.secondary,
+                            ],
+                          ),
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.medical_services,
+                            size: 60,
+                            color: colorScheme.onPrimary,
+                          ),
+                        ),
                       ),
-                    ),
-                    child: const Icon(
-                      Icons.medical_services,
-                      size: 60,
-                      color: Colors.white,
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),

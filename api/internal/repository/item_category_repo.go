@@ -15,12 +15,18 @@ func NewItemCategoryRepository(db *bun.DB) *ItemCategoryRepository {
 	return &ItemCategoryRepository{db: db}
 }
 
-func (r *ItemCategoryRepository) GetAll(ctx context.Context) ([]model.ItemCategory, error) {
+func (r *ItemCategoryRepository) GetAll(ctx context.Context, search string) ([]model.ItemCategory, error) {
 	var itemCategories []model.ItemCategory
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&itemCategories).
-		Relation("Items").
-		Scan(ctx)
+		Relation("Items")
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.Where("LOWER(ic.name) LIKE LOWER(?)", searchPattern)
+	}
+
+	err := query.Scan(ctx)
 	return itemCategories, err
 }
 

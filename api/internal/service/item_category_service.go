@@ -14,8 +14,8 @@ func NewItemCategoryService(repo *repository.ItemCategoryRepository) *ItemCatego
 	return &ItemCategoryService{repo: repo}
 }
 
-func (s *ItemCategoryService) ListItemCategories(ctx context.Context) ([]model.ItemCategory, error) {
-	return s.repo.GetAll(ctx)
+func (s *ItemCategoryService) ListItemCategories(ctx context.Context, search string) ([]model.ItemCategory, error) {
+	return s.repo.GetAll(ctx, search)
 }
 
 func (s *ItemCategoryService) CreateItemCategory(ctx context.Context, itemCategory *model.ItemCategory) error {

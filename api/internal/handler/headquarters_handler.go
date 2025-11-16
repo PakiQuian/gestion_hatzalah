@@ -24,6 +24,9 @@ func (h *HeadquartersHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if headquarters == nil {
+		headquarters = []model.Headquarters{}
+	}
 	c.JSON(http.StatusOK, headquarters)
 }
 
@@ -87,7 +90,9 @@ func (h *HeadquartersHandler) GetByAddress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if headquarters == nil {
+		headquarters = []model.Headquarters{}
+	}
 	c.JSON(http.StatusOK, headquarters)
 }
 

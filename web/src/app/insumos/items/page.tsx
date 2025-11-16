@@ -47,7 +47,8 @@ export default function ItemsPage() {
   const fetchItems = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await getItems();
+      const searchQuery = query.trim() || undefined;
+      const data = await getItems(searchQuery);
       setItems(data);
       setError(null);
     } catch (err) {
@@ -58,10 +59,14 @@ export default function ItemsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [query]);
 
   React.useEffect(() => {
-    fetchItems();
+    const timeoutId = setTimeout(() => {
+      fetchItems();
+    }, 300); // Debounce search
+
+    return () => clearTimeout(timeoutId);
   }, [fetchItems]);
 
   const handleDelete = async () => {
@@ -79,7 +84,10 @@ export default function ItemsPage() {
 
     try {
       await Promise.all(Array.from(toDelete).map((id) => deleteItem(id)));
-      await fetchItems();
+      // Refetch after deletion
+      const searchQuery = query.trim() || undefined;
+      const data = await getItems(searchQuery);
+      setItems(data);
       setSelectedKeys(new Set());
       setIsDeleteOpen(false);
       setItemToDelete(null);
@@ -94,20 +102,8 @@ export default function ItemsPage() {
     setIsDeleteOpen(true);
   };
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (items || []).filter((item) => {
-      const matchesQuery =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.itemCategory?.name.toLowerCase().includes(q);
-      return matchesQuery;
-    });
-  }, [query, items]);
-
-  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const pageItems = filtered.slice(
+  const pages = Math.max(1, Math.ceil(items.length / rowsPerPage));
+  const pageItems = items.slice(
     (page - 1) * rowsPerPage,
     page * rowsPerPage
   );
@@ -170,7 +166,7 @@ export default function ItemsPage() {
 
         <div className="flex justify-between items-center pb-3">
           <p className="text-sm text-foreground/60">
-            Mostrando {pageItems.length} de {filtered.length} items
+            Mostrando {pageItems.length} de {items.length} items
           </p>
         </div>
 

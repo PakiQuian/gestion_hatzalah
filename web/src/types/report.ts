@@ -1,3 +1,9 @@
+import { VitalSign } from "./vitalSign";
+import { Injury } from "./injury";
+import { AppliedTreatment } from "./appliedTreatment";
+import { GlasgowComaScale } from "./glasgowComaScale";
+import { ApgarScore } from "./apgarScore";
+
 export type Report = {
   id: number;
   reportNumber: string;
@@ -15,4 +21,9 @@ export type Report = {
   generalObservations: string;
   createdAt: string;
   updatedAt: string;
+  vitalSigns?: VitalSign[];
+  injuries?: Injury[];
+  appliedTreatments?: AppliedTreatment[];
+  glasgowComaScales?: GlasgowComaScale[];
+  apgarScores?: ApgarScore[];
 };

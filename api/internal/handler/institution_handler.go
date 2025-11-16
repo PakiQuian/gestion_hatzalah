@@ -24,6 +24,9 @@ func (h *InstitutionHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if institutions == nil {
+		institutions = []model.Institution{}
+	}
 	c.JSON(http.StatusOK, institutions)
 }
 
@@ -87,7 +90,9 @@ func (h *InstitutionHandler) GetByAddress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if institutions == nil {
+		institutions = []model.Institution{}
+	}
 	c.JSON(http.StatusOK, institutions)
 }
 

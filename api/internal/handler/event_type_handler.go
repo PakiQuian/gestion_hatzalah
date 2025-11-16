@@ -24,6 +24,9 @@ func (h *EventTypeHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if eventTypes == nil {
+		eventTypes = []model.EventType{}
+	}
 	c.JSON(http.StatusOK, eventTypes)
 }
 

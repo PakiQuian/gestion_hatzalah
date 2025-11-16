@@ -15,12 +15,25 @@ func NewEmergencyRepository(db bun.IDB) *EmergencyRepository {
 	return &EmergencyRepository{db: db}
 }
 
-func (r *EmergencyRepository) GetAll(ctx context.Context) ([]model.Emergency, error) {
+func (r *EmergencyRepository) GetAll(ctx context.Context, search string) ([]model.Emergency, error) {
 	emergencies := make([]model.Emergency, 0)
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&emergencies).
-		Relation("Report").
-		Scan(ctx)
+		Relation("Report")
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("LOWER(e.address) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(e.patient_name) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(e.patient_lastname) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(e.patient_dni) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(e.call_reason) LIKE LOWER(?)", searchPattern)
+		})
+	}
+
+	err := query.Scan(ctx)
 	return emergencies, err
 }
 
@@ -80,7 +93,7 @@ func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emerg
 		Model(emergency).
 		Column("address", "call_reason", "arrival_datetime", "end_service_datetime",
 			"patient_name", "patient_lastname", "patient_age", "patient_dni", "patient_sex", "patient_phone",
-			"active", "updated_at").
+			"active", "report_fk", "updated_at").
 		Where("id = ?", emergency.ID).
 		Exec(ctx)
 	return err

@@ -8,10 +8,10 @@ import (
 )
 
 type GlasgowComaScaleRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewGlasgowComaScaleRepository(db *bun.DB) *GlasgowComaScaleRepository {
+func NewGlasgowComaScaleRepository(db bun.IDB) *GlasgowComaScaleRepository {
 	return &GlasgowComaScaleRepository{db: db}
 }
 

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useAuthStore } from "@/stores/authStore";
@@ -31,6 +32,7 @@ import {
   FaMoon,
   FaSignOutAlt,
   FaUser,
+  FaBoxes,
 } from "react-icons/fa";
 
 export default function AppNavbar() {
@@ -54,7 +56,7 @@ export default function AppNavbar() {
     { href: "/", label: "Inicio", icon: FaHome },
     { href: "/voluntarios", label: "Voluntarios", icon: FaUsers },
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
-    // { href: "/insumos", label: "Insumos", icon: "🩺" },
+    { href: "/insumos", label: "Insumos", icon: FaBoxes },
     { href: "/reportes", label: "Reportes", icon: FaChartBar },
   ];
 
@@ -97,8 +99,15 @@ export default function AppNavbar() {
             href="/"
             className="flex items-center gap-3 hover:opacity-80 transition-opacity"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-600 text-white shadow-lg">
-              <FaUserMd size={20} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl overflow-hidden shadow-md border-2 border-foreground/20">
+              <Image
+                src="/logo.png"
+                alt="Hatzalah Logo"
+                width={40}
+                height={40}
+                className="object-contain"
+                priority
+              />
             </div>
             <div className="flex flex-col items-start">
               <span className="font-bold text-xl leading-tight bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">

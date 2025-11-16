@@ -8,8 +8,8 @@ import {
 } from "@/api/volunteers";
 import { Volunteer, CreateVolunteerRequest, UpdateVolunteerRequest } from "@/types/volunteer";
 
-export const getVolunteers = async (): Promise<Volunteer[]> => {
-  return await apiGetVolunteers();
+export const getVolunteers = async (search?: string): Promise<Volunteer[]> => {
+  return await apiGetVolunteers(search);
 };
 
 export const getVolunteerById = async (id: number): Promise<Volunteer> => {

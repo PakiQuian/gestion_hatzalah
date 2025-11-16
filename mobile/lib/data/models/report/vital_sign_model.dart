@@ -12,7 +12,7 @@ class VitalSign {
     required this.recordTime,
     this.pulse,
     this.ventilation,
-    this.avpuScale = 'A',
+    this.avpuScale = 'Alert',
     this.glucose,
     this.temperature,
     this.skinCondition = '',
@@ -21,27 +21,38 @@ class VitalSign {
 
   factory VitalSign.fromJson(Map<String, dynamic> json) {
     return VitalSign(
-      recordTime: DateTime.parse(json['record_time']),
+      recordTime: DateTime.parse(
+        json['recordTime'] ??
+            json['record_time'] ??
+            DateTime.now().toIso8601String(),
+      ),
       pulse: json['pulse'] as int?,
       ventilation: json['ventilation'] as int?,
-      avpuScale: (json['avpu_scale'] as String?) ?? 'A',
-      glucose: json['glucose'] != null ? (json['glucose'] as num).toDouble() : null,
-      temperature: json['temperature'] != null ? (json['temperature'] as num).toDouble() : null,
-      skinCondition: (json['skin_condition'] as String?) ?? '',
-      pupilsCondition: (json['pupils_condition'] as String?) ?? '',
+      avpuScale: (json['avpuScale'] ?? json['avpu_scale'] as String?) ?? 'Alert',
+      glucose: json['glucose'] != null
+          ? (json['glucose'] as num).toDouble()
+          : null,
+      temperature: json['temperature'] != null
+          ? (json['temperature'] as num).toDouble()
+          : null,
+      skinCondition:
+          (json['skinCondition'] ?? json['skin_condition'] as String?) ?? '',
+      pupilsCondition:
+          (json['pupilsCondition'] ?? json['pupils_condition'] as String?) ??
+          '',
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'record_time': recordTime.toIso8601String(),
+      'recordTime': recordTime.toUtc().toIso8601String(),
       if (pulse != null) 'pulse': pulse,
       if (ventilation != null) 'ventilation': ventilation,
-      'avpu_scale': avpuScale,
+      'avpuScale': avpuScale,
       if (glucose != null) 'glucose': glucose,
       if (temperature != null) 'temperature': temperature,
-      'skin_condition': skinCondition,
-      'pupils_condition': pupilsCondition,
+      'skinCondition': skinCondition,
+      'pupilsCondition': pupilsCondition,
     };
   }
 }

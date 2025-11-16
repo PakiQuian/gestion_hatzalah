@@ -25,6 +25,11 @@ type Tx interface {
 	Emergencies() *EmergencyRepository
 	VolunteersXEmergencies() *VolunteersXEmergencyRepository
 	Reports() *ReportRepository
+	VitalSigns() *VitalSignsRepository
+	Injuries() *InjuriesRepository
+	AppliedTreatments() *AppliedTreatmentRepository
+	GlasgowComaScales() *GlasgowComaScaleRepository
+	ApgarScores() *ApgarScoreRepository
 }
 
 // sqlUnitOfWork is an implementation of UnitOfWork for a SQL database.
@@ -84,4 +89,29 @@ func (tx *sqlTx) VolunteersXEmergencies() *VolunteersXEmergencyRepository {
 // Reports returns a ReportRepository that uses the transaction.
 func (tx *sqlTx) Reports() *ReportRepository {
 	return NewReportRepository(tx.tx)
+}
+
+// VitalSigns returns a VitalSignsRepository that uses the transaction.
+func (tx *sqlTx) VitalSigns() *VitalSignsRepository {
+	return NewVitalSignsRepository(tx.tx)
+}
+
+// Injuries returns an InjuriesRepository that uses the transaction.
+func (tx *sqlTx) Injuries() *InjuriesRepository {
+	return NewInjuriesRepository(tx.tx)
+}
+
+// AppliedTreatments returns an AppliedTreatmentRepository that uses the transaction.
+func (tx *sqlTx) AppliedTreatments() *AppliedTreatmentRepository {
+	return NewAppliedTreatmentRepository(tx.tx)
+}
+
+// GlasgowComaScales returns a GlasgowComaScaleRepository that uses the transaction.
+func (tx *sqlTx) GlasgowComaScales() *GlasgowComaScaleRepository {
+	return NewGlasgowComaScaleRepository(tx.tx)
+}
+
+// ApgarScores returns an ApgarScoreRepository that uses the transaction.
+func (tx *sqlTx) ApgarScores() *ApgarScoreRepository {
+	return NewApgarScoreRepository(tx.tx)
 }

@@ -4,6 +4,7 @@ import (
 	"gestion-hatzalah/internal/app"
 	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/handler"
+	"gestion-hatzalah/internal/logger"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
 	"gestion-hatzalah/internal/websocket"
@@ -14,7 +15,14 @@ import (
 
 func main() {
 	cfg := app.LoadConfig()
-	db := app.ConnectDB(cfg.DB.DSN)
+
+	// Initialize logger with debug mode
+	logger.Init(cfg.Debug)
+	if cfg.Debug {
+		logger.Info("Debug mode enabled - verbose logging active")
+	}
+
+	db := app.ConnectDB(cfg.DB.DSN, cfg.Debug)
 
 	auth.InitJWT(cfg.JWT.Secret)
 
@@ -87,7 +95,16 @@ func main() {
 	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService, emergencyService)
 	wsHandler := handler.NewWebSocketHandler(hub, emergencyService)
 
+	// Set Gin mode based on debug
+	if !cfg.Debug {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	r := gin.Default()
+
+	// Add request logging middleware
+	r.Use(logger.RequestLogger(cfg.Debug))
+
 	// Configure CORS
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"*"},
@@ -226,6 +243,8 @@ func main() {
 	r.GET("/inventory-instances", inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", inventoryInstanceHandler.Create)
 	r.GET("/inventory-instances/:id", inventoryInstanceHandler.GetByID)
+	r.PUT("/inventory-instances/:id", inventoryInstanceHandler.Update)
+	r.DELETE("/inventory-instances/:id", inventoryInstanceHandler.Delete)
 
 	// Report endpoints
 	r.GET("/reports", reportHandler.List)
@@ -268,5 +287,8 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	r.Run(":" + port)
+	logger.Info("Starting server on port %s", port)
+	if err := r.Run(":" + port); err != nil {
+		logger.Error("Failed to start server: %v", err)
+	}
 }

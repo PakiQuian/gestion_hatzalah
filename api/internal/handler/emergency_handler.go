@@ -20,7 +20,8 @@ func NewEmergencyHandler(service *service.EmergencyService) *EmergencyHandler {
 }
 
 func (h *EmergencyHandler) List(c *gin.Context) {
-	emergencies, err := h.service.ListEmergencies(context.Background())
+	search := c.Query("search")
+	emergencies, err := h.service.ListEmergencies(context.Background(), search)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -117,7 +118,9 @@ func (h *EmergencyHandler) GetByPatientDNI(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if emergencies == nil {
+		emergencies = []model.Emergency{}
+	}
 	c.JSON(http.StatusOK, emergencies)
 }
 
@@ -135,7 +138,9 @@ func (h *EmergencyHandler) GetByDateRange(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if emergencies == nil {
+		emergencies = []model.Emergency{}
+	}
 	c.JSON(http.StatusOK, emergencies)
 }
 

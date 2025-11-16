@@ -24,6 +24,9 @@ func (h *AppliedTreatmentHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if treatments == nil {
+		treatments = []model.AppliedTreatment{}
+	}
 	c.JSON(http.StatusOK, treatments)
 }
 
@@ -72,7 +75,9 @@ func (h *AppliedTreatmentHandler) GetByReportFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if treatments == nil {
+		treatments = []model.AppliedTreatment{}
+	}
 	c.JSON(http.StatusOK, treatments)
 }
 
@@ -88,7 +93,9 @@ func (h *AppliedTreatmentHandler) GetByTreatmentType(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if treatments == nil {
+		treatments = []model.AppliedTreatment{}
+	}
 	c.JSON(http.StatusOK, treatments)
 }
 

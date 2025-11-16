@@ -14,8 +14,8 @@ func NewInventoryInstanceService(repo *repository.InventoryInstanceRepository) *
 	return &InventoryInstanceService{repo: repo}
 }
 
-func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context) ([]model.InventoryInstance, error) {
-	return s.repo.GetAll(ctx)
+func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {
+	return s.repo.GetAll(ctx, search, status)
 }
 
 func (s *InventoryInstanceService) CreateInventoryInstance(ctx context.Context, instance *model.InventoryInstance) error {

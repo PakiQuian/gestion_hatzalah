@@ -24,6 +24,9 @@ func (h *GlasgowComaScaleHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if scales == nil {
+		scales = []model.GlasgowComaScale{}
+	}
 	c.JSON(http.StatusOK, scales)
 }
 
@@ -72,7 +75,9 @@ func (h *GlasgowComaScaleHandler) GetByReportFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if scales == nil {
+		scales = []model.GlasgowComaScale{}
+	}
 	c.JSON(http.StatusOK, scales)
 }
 

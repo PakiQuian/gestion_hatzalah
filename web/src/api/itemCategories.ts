@@ -1,8 +1,12 @@
 import { apiClient } from "@/config/apiClient";
 import { ItemCategory, CreateItemCategoryRequest, UpdateItemCategoryRequest } from "@/types/itemCategory";
 
-export const getItemCategories = async (): Promise<ItemCategory[]> => {
-  const response = await apiClient.get("/item-categories");
+export const getItemCategories = async (search?: string): Promise<ItemCategory[]> => {
+  const params = new URLSearchParams();
+  if (search) {
+    params.append("search", search);
+  }
+  const response = await apiClient.get(`/item-categories?${params.toString()}`);
   return response.data;
 };
 

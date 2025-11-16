@@ -72,18 +72,16 @@ class _HomePageState extends State<HomePage> {
               padding: EdgeInsets.all(8.0),
               child: Icon(Icons.wifi_off, color: Colors.red, size: 20),
             ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Notificaciones',
-            onPressed: () {
-              // TODO: Show notifications
-            },
-          ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          await context.read<EmergencyProvider>().refresh();
+          final userProvider = context.read<UserProvider>();
+          final emergencyProvider = context.read<EmergencyProvider>();
+          final token = userProvider.accessToken;
+          if (token != null) {
+            await emergencyProvider.refresh(token);
+          }
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -337,51 +335,51 @@ class _HomePageState extends State<HomePage> {
   Widget _buildQuickActionsGrid(BuildContext context) {
     final actions = [
       {
-        'title': 'Inventario',
+        'title': 'Mi Inventario',
         'icon': Icons.inventory_2_outlined,
         'color': Colors.blue,
         'route': '/inventory',
       },
-      {
-        'title': 'Mi Calendario',
-        'icon': Icons.calendar_today_outlined,
-        'color': Colors.orange,
-        'route': '/calendar',
-      },
-      {
-        'title': 'Próximos Eventos',
-        'icon': Icons.event_outlined,
-        'color': Colors.green,
-        'route': '/events',
-      },
+      // {
+      //   'title': 'Mi Calendario',
+      //   'icon': Icons.calendar_today_outlined,
+      //   'color': Colors.orange,
+      //   'route': '/calendar',
+      // },
+      // {
+      //   'title': 'Próximos Eventos',
+      //   'icon': Icons.event_outlined,
+      //   'color': Colors.green,
+      //   'route': '/events',
+      // },
       {
         'title': 'Reportes',
         'icon': Icons.description_outlined,
-        'color': Colors.purple,
+        'color': Colors.orange,
         'route': '/reports',
       },
+      // {
+      //   'title': 'Mi Horario',
+      //   'icon': Icons.schedule_outlined,
+      //   'color': Colors.teal,
+      //   'route': '/schedule',
+      // },
       {
-        'title': 'Mi Horario',
-        'icon': Icons.schedule_outlined,
-        'color': Colors.teal,
-        'route': '/schedule',
-      },
-      {
-        'title': 'Equipo',
+        'title': 'Voluntarios',
         'icon': Icons.group_outlined,
-        'color': Colors.indigo,
-        'route': '/team',
+        'color': Colors.green,
+        'route': '/volunteers',
       },
-      {
-        'title': 'Capacitación',
-        'icon': Icons.school_outlined,
-        'color': Colors.amber,
-        'route': '/training',
-      },
+      // {
+      //   'title': 'Capacitación',
+      //   'icon': Icons.school_outlined,
+      //   'color': Colors.amber,
+      //   'route': '/training',
+      // },
       {
         'title': 'Perfil',
         'icon': Icons.person_outlined,
-        'color': Colors.blueGrey,
+        'color': Colors.purple,
         'route': '/profile',
       },
     ];

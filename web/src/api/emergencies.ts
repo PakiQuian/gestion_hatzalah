@@ -6,8 +6,12 @@ import {
   UpdateEmergencyRequest,
 } from "@/types/emergency";
 
-export const getEmergencies = async (): Promise<Emergency[]> => {
-  const response = await apiClient.get("/emergencies");
+export const getEmergencies = async (search?: string): Promise<Emergency[]> => {
+  const params = new URLSearchParams();
+  if (search) {
+    params.append("search", search);
+  }
+  const response = await apiClient.get(`/emergencies?${params.toString()}`);
   return response.data;
 };
 

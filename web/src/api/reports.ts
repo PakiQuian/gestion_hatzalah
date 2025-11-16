@@ -1,8 +1,15 @@
 import { apiClient } from "@/config/apiClient";
 import { Report } from "@/types/report";
 
-export const getReports = async (): Promise<Report[]> => {
-  const response = await apiClient.get("/reports");
+export const getReports = async (startDate?: string, endDate?: string): Promise<Report[]> => {
+  const params = new URLSearchParams();
+  if (startDate) {
+    params.append("startDate", startDate);
+  }
+  if (endDate) {
+    params.append("endDate", endDate);
+  }
+  const response = await apiClient.get(`/reports?${params.toString()}`);
   return response.data;
 };
 

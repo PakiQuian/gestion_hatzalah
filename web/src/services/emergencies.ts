@@ -15,8 +15,8 @@ import {
 } from "@/types/emergency";
 import { Volunteer } from "@/types/volunteer";
 
-export const getEmergencies = async (): Promise<Emergency[]> => {
-  return await apiGetEmergencies();
+export const getEmergencies = async (search?: string): Promise<Emergency[]> => {
+  return await apiGetEmergencies(search);
 };
 
 export const getEmergencyById = async (id: number): Promise<Emergency> => {

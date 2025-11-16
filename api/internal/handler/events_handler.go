@@ -24,6 +24,9 @@ func (h *EventsHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if events == nil {
+		events = []model.Event{}
+	}
 	c.JSON(http.StatusOK, events)
 }
 
@@ -72,7 +75,9 @@ func (h *EventsHandler) GetByEventTypeFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if events == nil {
+		events = []model.Event{}
+	}
 	c.JSON(http.StatusOK, events)
 }
 
@@ -88,7 +93,9 @@ func (h *EventsHandler) GetByLocation(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if events == nil {
+		events = []model.Event{}
+	}
 	c.JSON(http.StatusOK, events)
 }
 
@@ -98,7 +105,9 @@ func (h *EventsHandler) GetMandatoryEvents(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if events == nil {
+		events = []model.Event{}
+	}
 	c.JSON(http.StatusOK, events)
 }
 

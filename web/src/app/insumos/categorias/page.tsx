@@ -59,7 +59,8 @@ export default function CategoriasPage() {
   const fetchCategories = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await getItemCategories();
+      const searchQuery = query.trim() || undefined;
+      const data = await getItemCategories(searchQuery);
       setCategories(data);
       setError(null);
     } catch (err) {
@@ -70,10 +71,14 @@ export default function CategoriasPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [query]);
 
   React.useEffect(() => {
-    fetchCategories();
+    const timeoutId = setTimeout(() => {
+      fetchCategories();
+    }, 300); // Debounce search
+
+    return () => clearTimeout(timeoutId);
   }, [fetchCategories]);
 
   const handleDelete = async () => {
@@ -150,16 +155,8 @@ export default function CategoriasPage() {
     }
   };
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (categories || []).filter((c) => {
-      const matchesQuery = !q || c.name.toLowerCase().includes(q);
-      return matchesQuery;
-    });
-  }, [query, categories]);
-
-  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const pageItems = filtered.slice(
+  const pages = Math.max(1, Math.ceil(categories.length / rowsPerPage));
+  const pageItems = categories.slice(
     (page - 1) * rowsPerPage,
     page * rowsPerPage
   );
@@ -221,7 +218,7 @@ export default function CategoriasPage() {
 
         <div className="flex justify-between items-center pb-3">
           <p className="text-sm text-foreground/60">
-            Mostrando {pageItems.length} de {filtered.length} categorías
+            Mostrando {pageItems.length} de {categories.length} categorías
           </p>
         </div>
 

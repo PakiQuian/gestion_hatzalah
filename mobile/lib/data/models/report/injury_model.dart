@@ -7,7 +7,7 @@ class Injury {
 
   factory Injury.fromJson(Map<String, dynamic> json) {
     return Injury(
-      injuryType: (json['injury_type'] as String?) ?? '',
+      injuryType: (json['injuryType'] ?? json['injury_type'] as String?) ?? '',
       location: (json['location'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
     );
@@ -15,7 +15,7 @@ class Injury {
 
   Map<String, dynamic> toJson() {
     return {
-      'injury_type': injuryType,
+      'injuryType': injuryType,
       'location': location,
       'description': description,
     };

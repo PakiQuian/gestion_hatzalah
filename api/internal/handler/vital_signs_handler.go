@@ -24,6 +24,9 @@ func (h *VitalSignsHandler) List(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if vitalSigns == nil {
+		vitalSigns = []model.VitalSign{}
+	}
 	c.JSON(http.StatusOK, vitalSigns)
 }
 
@@ -72,7 +75,9 @@ func (h *VitalSignsHandler) GetByReportFK(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if vitalSigns == nil {
+		vitalSigns = []model.VitalSign{}
+	}
 	c.JSON(http.StatusOK, vitalSigns)
 }
 
@@ -111,7 +116,9 @@ func (h *VitalSignsHandler) GetByAVPUScale(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
+	if vitalSigns == nil {
+		vitalSigns = []model.VitalSign{}
+	}
 	c.JSON(http.StatusOK, vitalSigns)
 }
 

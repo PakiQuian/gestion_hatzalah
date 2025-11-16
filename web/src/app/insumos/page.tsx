@@ -20,12 +20,14 @@ import {
   Chip,
   Pagination,
   Divider,
+  Tooltip,
 } from "@heroui/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { FaSearch, FaStethoscope, FaPlus } from "react-icons/fa";
-import { getInventoryInstances } from "@/services/inventoryInstances";
+import { useSearchParams, useRouter } from "next/navigation";
+import { FaSearch, FaStethoscope, FaPlus, FaEye, FaEdit, FaTrash } from "react-icons/fa";
+import { getInventoryInstances, deleteInventoryInstance } from "@/services/inventoryInstances";
 import { InventoryInstance } from "@/types/inventoryInstance";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 export default function InsumosPage() {
   const [instances, setInstances] = React.useState<InventoryInstance[]>([]);
@@ -36,64 +38,85 @@ export default function InsumosPage() {
   const [page, setPage] = React.useState(1);
   const rowsPerPage = 10;
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
+  const [itemToDelete, setItemToDelete] = React.useState<number | null>(null);
 
   const created = searchParams.get("created") === "1";
 
   const fetchInstances = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await getInventoryInstances();
+      const searchQuery = query.trim() || undefined;
+      const status = statusFilter !== "all" ? statusFilter : undefined;
+      const data = await getInventoryInstances(searchQuery, status);
       setInstances(data);
       setError(null);
     } catch (err) {
       setError(
-        "No se pudieron cargar los insumos. Inténtalo de nuevo más tarde."
+        "No se pudieron cargar los insumos. Inténtalo de nuevo más tarde.",
       );
       console.error(err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [query, statusFilter]);
 
   React.useEffect(() => {
-    fetchInstances();
+    const timeoutId = setTimeout(() => {
+      fetchInstances();
+    }, 300); // Debounce search
+
+    return () => clearTimeout(timeoutId);
   }, [fetchInstances]);
 
-  const filtered = React.useMemo(() => {
-    let result = instances || [];
-
-    // Filtrar por búsqueda
-    if (query.trim()) {
-      const q = query.trim().toLowerCase();
-      result = result.filter(
-        (instance) =>
-          instance.item?.name.toLowerCase().includes(q) ||
-          instance.lotNumber.toLowerCase().includes(q) ||
-          instance.serialNumber.toLowerCase().includes(q) ||
-          instance.item?.itemCategory?.name.toLowerCase().includes(q)
-      );
-    }
-
-    // Filtrar por estado
-    if (statusFilter !== "all") {
-      result = result.filter((instance) => instance.status === statusFilter);
-    }
-
-    return result;
-  }, [query, statusFilter, instances]);
-
-  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const pageItems = filtered.slice(
+  const pages = Math.max(1, Math.ceil(instances.length / rowsPerPage));
+  const pageItems = instances.slice(
     (page - 1) * rowsPerPage,
-    page * rowsPerPage
+    page * rowsPerPage,
   );
 
   React.useEffect(() => {
     setPage(1);
   }, [query, statusFilter]);
 
+  const handleDelete = async () => {
+    if (itemToDelete === null) return;
+
+    try {
+      await deleteInventoryInstance(itemToDelete);
+      // Refetch after deletion
+      const searchQuery = query.trim() || undefined;
+      const status = statusFilter !== "all" ? statusFilter : undefined;
+      const data = await getInventoryInstances(searchQuery, status);
+      setInstances(data);
+      setIsDeleteOpen(false);
+      setItemToDelete(null);
+    } catch (err) {
+      setError("Error al eliminar el insumo.");
+      console.error(err);
+    }
+  };
+
+  const openDeleteModal = (id: number) => {
+    setItemToDelete(id);
+    setIsDeleteOpen(true);
+  };
+
   const getStatusChip = (status: string) => {
-    const statusMap: Record<string, { label: string; color: "default" | "primary" | "secondary" | "success" | "warning" | "danger" }> = {
+    const statusMap: Record<
+      string,
+      {
+        label: string;
+        color:
+          | "default"
+          | "primary"
+          | "secondary"
+          | "success"
+          | "warning"
+          | "danger";
+      }
+    > = {
       available: { label: "Disponible", color: "success" },
       in_use: { label: "En uso", color: "primary" },
       maintenance: { label: "En mantenimiento", color: "warning" },
@@ -137,12 +160,7 @@ export default function InsumosPage() {
             >
               Categorías
             </Button>
-            <Button
-              as={Link}
-              href="/insumos/items"
-              variant="flat"
-              radius="lg"
-            >
+            <Button as={Link} href="/insumos/items" variant="flat" radius="lg">
               Items
             </Button>
             <Button
@@ -178,7 +196,11 @@ export default function InsumosPage() {
             <Input
               value={query}
               onValueChange={setQuery}
-              startContent={<span className="text-foreground/60"><FaSearch /></span>}
+              startContent={
+                <span className="text-foreground/60">
+                  <FaSearch />
+                </span>
+              }
               placeholder="Buscar insumo..."
               aria-label="Buscar insumos"
               radius="lg"
@@ -205,26 +227,18 @@ export default function InsumosPage() {
 
         <Divider className="my-4" />
 
-        {filtered.length === 0 && !isLoading ? (
+        {instances.length === 0 && !isLoading ? (
           <EmptyState
             title="No hay insumos disponibles"
-            description={
-              instances.length === 0
-                ? "Crea tu primer insumo para comenzar a gestionar el inventario."
-                : "No se encontraron insumos con los filtros aplicados."
-            }
-            action={
-              instances.length === 0
-                ? { label: "Agregar insumo", href: "/insumos/inventario/crear" }
-                : undefined
-            }
+            description="Crea tu primer insumo para comenzar a gestionar el inventario."
+            action={{ label: "Agregar insumo", href: "/insumos/inventario/crear" }}
             icon={FaStethoscope}
           />
         ) : (
           <>
             <div className="flex justify-between items-center pb-3">
               <p className="text-sm text-foreground/60">
-                Mostrando {pageItems.length} de {filtered.length} insumos
+                Mostrando {pageItems.length} de {instances.length} insumos
               </p>
             </div>
 
@@ -238,6 +252,7 @@ export default function InsumosPage() {
                 <TableColumn>Estado</TableColumn>
                 <TableColumn>Ubicación</TableColumn>
                 <TableColumn>Vencimiento</TableColumn>
+                <TableColumn className="text-right">Acciones</TableColumn>
               </TableHeader>
               <TableBody
                 emptyContent={
@@ -247,9 +262,7 @@ export default function InsumosPage() {
               >
                 {pageItems.map((instance) => (
                   <TableRow key={String(instance.id)}>
-                    <TableCell className="font-medium">
-                      {instance.id}
-                    </TableCell>
+                    <TableCell className="font-medium">{instance.id}</TableCell>
                     <TableCell className="text-foreground font-medium">
                       {instance.item?.name || "Sin item"}
                     </TableCell>
@@ -266,8 +279,52 @@ export default function InsumosPage() {
                     </TableCell>
                     <TableCell className="text-foreground/70 text-sm">
                       {instance.expirationDate
-                        ? new Date(instance.expirationDate).toLocaleDateString("es-AR")
+                        ? new Date(instance.expirationDate).toLocaleDateString(
+                            "es-AR",
+                          )
                         : "-"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2 justify-end">
+                        <Tooltip content="Ver detalles">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() =>
+                              router.push(`/insumos/inventario/${instance.id}`)
+                            }
+                            isIconOnly
+                          >
+                            <FaEye />
+                          </Button>
+                        </Tooltip>
+                        <Tooltip content="Editar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            radius="lg"
+                            onPress={() =>
+                              router.push(`/insumos/inventario/${instance.id}/editar`)
+                            }
+                            isIconOnly
+                          >
+                            <FaEdit />
+                          </Button>
+                        </Tooltip>
+                        <Tooltip color="danger" content="Eliminar">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            color="danger"
+                            radius="lg"
+                            onPress={() => openDeleteModal(instance.id)}
+                            isIconOnly
+                          >
+                            <FaTrash />
+                          </Button>
+                        </Tooltip>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -286,6 +343,19 @@ export default function InsumosPage() {
           </>
         )}
       </SectionCard>
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setItemToDelete(null);
+          setIsDeleteOpen(isOpen);
+        }}
+        title="Eliminar insumo"
+        description="Esta acción es irreversible. ¿Deseas eliminar el insumo seleccionado?"
+        confirmColor="danger"
+        confirmLabel="Eliminar"
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

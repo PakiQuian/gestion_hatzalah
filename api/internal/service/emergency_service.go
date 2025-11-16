@@ -41,8 +41,8 @@ func (s *EmergencyService) BroadcastActiveEmergenciesUpdated(ctx context.Context
 	})
 }
 
-func (s *EmergencyService) ListEmergencies(ctx context.Context) ([]model.Emergency, error) {
-	return s.repo.GetAll(ctx)
+func (s *EmergencyService) ListEmergencies(ctx context.Context, search string) ([]model.Emergency, error) {
+	return s.repo.GetAll(ctx, search)
 }
 
 func (s *EmergencyService) CreateEmergency(ctx context.Context, emergency *model.Emergency) error {

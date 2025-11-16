@@ -1,8 +1,12 @@
 import { apiClient } from "@/config/apiClient";
 import { Volunteer, CreateVolunteerRequest, UpdateVolunteerRequest } from "@/types/volunteer";
 
-export const getVolunteers = async (): Promise<Volunteer[]> => {
-  const response = await apiClient.get("/volunteers");
+export const getVolunteers = async (search?: string): Promise<Volunteer[]> => {
+  const params = new URLSearchParams();
+  if (search) {
+    params.append("search", search);
+  }
+  const response = await apiClient.get(`/volunteers?${params.toString()}`);
   return response.data;
 };
 

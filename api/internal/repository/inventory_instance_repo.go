@@ -15,16 +15,34 @@ func NewInventoryInstanceRepository(db *bun.DB) *InventoryInstanceRepository {
 	return &InventoryInstanceRepository{db: db}
 }
 
-func (r *InventoryInstanceRepository) GetAll(ctx context.Context) ([]model.InventoryInstance, error) {
+func (r *InventoryInstanceRepository) GetAll(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {
 	var instances []model.InventoryInstance
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
-		Relation("ConsumptionLogs").
-		Scan(ctx)
+		Relation("Volunteer.User").
+		Relation("ConsumptionLogs")
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("LOWER(item.name) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(ii.lot_number) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(ii.serial_number) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(item__item_category.name) LIKE LOWER(?)", searchPattern)
+		})
+	}
+
+	if status != "" && status != "all" {
+		query = query.Where("ii.status = ?", status)
+	}
+
+	err := query.Scan(ctx)
 	return instances, err
 }
 
@@ -43,9 +61,11 @@ func (r *InventoryInstanceRepository) GetByID(ctx context.Context, id int64) (*m
 	err := r.db.NewSelect().
 		Model(&instance).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
+		Relation("Volunteer.User").
 		Relation("ConsumptionLogs").
 		Where("ii.id = ?", id).
 		Scan(ctx)
@@ -60,6 +80,7 @@ func (r *InventoryInstanceRepository) GetByItemFK(ctx context.Context, itemFK in
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -74,6 +95,7 @@ func (r *InventoryInstanceRepository) GetByHeadquarterFK(ctx context.Context, he
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -88,6 +110,7 @@ func (r *InventoryInstanceRepository) GetByInstitutionFK(ctx context.Context, in
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -102,6 +125,7 @@ func (r *InventoryInstanceRepository) GetByVolunteerFK(ctx context.Context, volu
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -116,6 +140,7 @@ func (r *InventoryInstanceRepository) GetByStatus(ctx context.Context, status st
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -130,6 +155,7 @@ func (r *InventoryInstanceRepository) GetExpiringSoon(ctx context.Context, days 
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
@@ -145,6 +171,7 @@ func (r *InventoryInstanceRepository) GetRequiringMaintenance(ctx context.Contex
 	err := r.db.NewSelect().
 		Model(&instances).
 		Relation("Item").
+		Relation("Item.ItemCategory").
 		Relation("Headquarter").
 		Relation("Institution").
 		Relation("Volunteer").
