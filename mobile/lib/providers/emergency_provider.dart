@@ -1,4 +1,7 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Project imports:
 import 'package:mobile/data/models/emergency_model.dart';
 import 'package:mobile/data/services/websocket_service.dart';
 
@@ -66,6 +69,19 @@ class EmergencyProvider with ChangeNotifier {
             .toList();
         _error = null;
         notifyListeners();
+      }
+    } else if (type == 'emergency_completed') {
+      // Handle emergency completion event
+      if (payload is Map<String, dynamic>) {
+        final emergencyId = payload['emergency_id'] as int?;
+        if (emergencyId != null) {
+          // Remove the completed emergency from the active list
+          _activeEmergencies.removeWhere(
+            (emergency) => emergency.id == emergencyId,
+          );
+          _error = null;
+          notifyListeners();
+        }
       }
     }
   }

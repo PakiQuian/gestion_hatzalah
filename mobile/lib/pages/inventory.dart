@@ -1,10 +1,17 @@
+// Dart imports:
 import 'dart:async';
+
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+// Project imports:
+import '../data/models/inventory_instance_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/user_provider.dart';
-import '../data/models/inventory_instance_model.dart';
 
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key});

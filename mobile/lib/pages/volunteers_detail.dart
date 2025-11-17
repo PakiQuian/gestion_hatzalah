@@ -1,8 +1,13 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
+
+// Project imports:
 import '../data/models/volunteer_model.dart';
-import '../data/services/volunteer_service.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/volunteer_service.dart';
 
 class VolunteersDetailPage extends StatefulWidget {
   final String volunteerId;
@@ -114,21 +119,23 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
       appBar: AppBar(
         title: const Text('Detalle del Voluntario'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildProfileCard(_volunteer!),
-            const SizedBox(height: 16),
-            _buildVolunteerInfoCard(_volunteer!),
-            if (_volunteer!.user != null) ...[
+      body: RefreshIndicator(
+        onRefresh: _loadVolunteer,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildProfileCard(_volunteer!),
               const SizedBox(height: 16),
-              _buildUserInfoCard(_volunteer!),
+              _buildVolunteerInfoCard(_volunteer!),
+              if (_volunteer!.user != null) ...[
+                const SizedBox(height: 16),
+                _buildUserInfoCard(_volunteer!),
+              ],
             ],
-            const SizedBox(height: 16),
-            _buildSystemInfoCard(_volunteer!),
-          ],
+          ),
         ),
       ),
     );
@@ -152,11 +159,11 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
           children: [
             CircleAvatar(
               radius: 40,
-              backgroundColor: Colors.indigo[100],
+              backgroundColor: Theme.of(context).colorScheme.primary,
               child: Text(
                 initials,
-                style: TextStyle(
-                  color: Colors.indigo[700],
+                style: const TextStyle(
+                  color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 32,
                 ),
@@ -204,7 +211,11 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
           children: [
             Row(
               children: [
-                Icon(Icons.badge, color: Colors.indigo[700]),
+                Icon(
+                  Icons.badge,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 28,
+                ),
                 const SizedBox(width: 8),
                 const Text(
                   'Información del Voluntario',
@@ -220,6 +231,23 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
               'Número de Voluntario',
               volunteer.volunteerNumber,
               Icons.confirmation_number,
+              valueWidget: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  volunteer.volunteerNumber,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             _buildInfoRow(
@@ -246,7 +274,11 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
           children: [
             Row(
               children: [
-                Icon(Icons.person, color: Colors.blue[700]),
+                Icon(
+                  Icons.person,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 28,
+                ),
                 const SizedBox(width: 8),
                 const Text(
                   'Información del Usuario',
@@ -281,50 +313,7 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
     );
   }
 
-  Widget _buildSystemInfoCard(Volunteer volunteer) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.info, color: Colors.grey[700]),
-                const SizedBox(width: 8),
-                const Text(
-                  'Información del Sistema',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            if (volunteer.createdAt != null) ...[
-              _buildInfoRow(
-                'Creado el',
-                _formatFullDate(volunteer.createdAt!),
-                Icons.add_circle_outline,
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (volunteer.updatedAt != null)
-              _buildInfoRow(
-                'Última Actualización',
-                _formatFullDate(volunteer.updatedAt!),
-                Icons.update,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value, IconData icon) {
+  Widget _buildInfoRow(String label, String value, IconData icon, {Widget? valueWidget}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -338,17 +327,18 @@ class _VolunteersDetailPageState extends State<VolunteersDetailPage> {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[700],
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              valueWidget ??
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 16,
+                    ),
+                  ),
             ],
           ),
         ),

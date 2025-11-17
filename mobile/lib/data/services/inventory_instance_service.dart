@@ -1,4 +1,7 @@
+// Flutter imports:
 import 'package:flutter/cupertino.dart';
+
+// Project imports:
 import '../api/inventory_instance_api.dart';
 import '../models/inventory_instance_model.dart';
 import 'auth_service.dart';

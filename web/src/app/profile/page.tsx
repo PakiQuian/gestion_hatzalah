@@ -78,8 +78,9 @@ export default function ProfilePage() {
 
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Error al actualizar el perfil");
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
+      setError(apiError.response?.data?.error || "Error al actualizar el perfil");
     } finally {
       setIsLoading(false);
     }

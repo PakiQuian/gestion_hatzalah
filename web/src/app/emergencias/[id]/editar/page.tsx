@@ -8,7 +8,6 @@ import {
   Button,
   Input,
   Spinner,
-  Divider,
   Select,
   SelectItem,
   Chip,
@@ -22,13 +21,22 @@ import {
   addVolunteerToEmergency,
   removeVolunteerFromEmergency,
 } from "@/api/volunteersXEmergency";
-import { Emergency } from "@/types/emergency";
+import { Emergency, UpdateEmergencyRequest } from "@/types/emergency";
 import { Volunteer } from "@/types/volunteer";
+import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   toDatetimeLocalString,
   fromDatetimeLocalString,
   formatArgentinaDateTime,
 } from "@/utils/dateHelpers";
+
+interface ApiError {
+  response?: {
+    data?: {
+      error?: string;
+    };
+  };
+}
 
 export default function EditarEmergenciaPage() {
   const params = useParams();
@@ -98,14 +106,14 @@ export default function EditarEmergenciaPage() {
           setVolunteers(allVolunteers);
 
           const assignedIds = new Set<number>(
-            (assignedData || []).map((vxe: any) => vxe.volunteerFK as number)
+            (assignedData || []).map((vxe: VolunteersXEmergency) => vxe.volunteerFK)
           );
           setAssignedVolunteers(assignedIds);
           setInitialVolunteers(new Set(assignedIds));
         } catch (err) {
           console.error("Error loading volunteers:", err);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError("Error al cargar la emergencia");
         console.error(err);
       } finally {
@@ -149,7 +157,7 @@ export default function EditarEmergenciaPage() {
     setError(null);
 
     try {
-      const updateData: any = {
+      const updateData: UpdateEmergencyRequest = {
         address,
         callReason,
         patientName,
@@ -188,9 +196,10 @@ export default function EditarEmergenciaPage() {
       }
 
       router.push(`/emergencias/${emergency.id}?updated=1`);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as ApiError;
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al actualizar la emergencia. Inténtalo de nuevo."
       );
       setSubmitting(false);

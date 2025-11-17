@@ -59,7 +59,7 @@ export default function ItemDetallePage() {
             ? String(itemData.maintenanceIntervalDays)
             : ""
         );
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError("Error al cargar el item");
         console.error(err);
       } finally {
@@ -92,9 +92,10 @@ export default function ItemDetallePage() {
         maintenanceIntervalDays: requiresMaintenance ? parseInt(maintenanceIntervalDays) : 0,
       });
       router.push("/insumos/items?updated=1");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al actualizar el item. Inténtalo de nuevo."
       );
       setSubmitting(false);
@@ -181,7 +182,7 @@ export default function ItemDetallePage() {
             radius="lg"
           >
             {categories.map((category) => (
-              <SelectItem key={String(category.id)} value={String(category.id)}>
+              <SelectItem key={String(category.id)}>
                 {category.name}
               </SelectItem>
             ))}
@@ -190,14 +191,12 @@ export default function ItemDetallePage() {
             <Switch
               isSelected={isTraceable}
               onValueChange={setIsTraceable}
-              radius="lg"
             >
               Rastreable
             </Switch>
             <Switch
               isSelected={requiresMaintenance}
               onValueChange={setRequiresMaintenance}
-              radius="lg"
             >
               Requiere mantenimiento
             </Switch>

@@ -71,21 +71,113 @@ export default function NuevaEmergenciaPage() {
     if (error) setError(null);
   };
 
-  const isValid =
-    patientName.trim().length > 1 &&
-    patientLastName.trim().length > 1 &&
-    patientAge.trim().length > 0 &&
-    parseInt(patientAge) > 0 &&
-    patientDNI.trim().length > 0 &&
-    patientSex.trim().length > 0 &&
-    patientPhone.trim().length > 0 &&
-    address.trim().length > 3 &&
-    callReason.trim().length > 3 &&
-    !!dateTime;
+  // Individual field validations
+  const [touched, setTouched] = React.useState({
+    patientName: false,
+    patientLastName: false,
+    patientAge: false,
+    patientDNI: false,
+    patientSex: false,
+    patientPhone: false,
+    address: false,
+    callReason: false,
+    dateTime: false,
+  });
+
+  const validations = {
+    patientName: patientName.trim().length > 1,
+    patientLastName: patientLastName.trim().length > 1,
+    patientAge: patientAge.trim().length > 0 && parseInt(patientAge) > 0,
+    patientDNI: patientDNI.trim().length > 0,
+    patientSex: patientSex.trim().length > 0,
+    patientPhone: patientPhone.trim().length > 0,
+    address: address.trim().length > 3,
+    callReason: callReason.trim().length > 3,
+    dateTime: !!dateTime,
+  };
+
+  const isValid = Object.values(validations).every((v) => v);
+
+  const getErrorMessage = (field: keyof typeof validations) => {
+    if (!touched[field]) return undefined;
+    switch (field) {
+      case "patientName":
+        return !validations.patientName
+          ? "El nombre debe tener al menos 2 caracteres"
+          : undefined;
+      case "patientLastName":
+        return !validations.patientLastName
+          ? "El apellido debe tener al menos 2 caracteres"
+          : undefined;
+      case "patientAge":
+        return !validations.patientAge
+          ? "La edad debe ser mayor a 0"
+          : undefined;
+      case "patientDNI":
+        return !validations.patientDNI ? "El DNI es requerido" : undefined;
+      case "patientSex":
+        return !validations.patientSex ? "Debe seleccionar el sexo" : undefined;
+      case "patientPhone":
+        return !validations.patientPhone
+          ? "El teléfono es requerido"
+          : undefined;
+      case "address":
+        return !validations.address
+          ? "La dirección debe tener al menos 4 caracteres"
+          : undefined;
+      case "callReason":
+        return !validations.callReason
+          ? "El motivo debe tener al menos 4 caracteres"
+          : undefined;
+      case "dateTime":
+        return !validations.dateTime
+          ? "La fecha y hora son requeridas"
+          : undefined;
+    }
+  };
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!isValid) return;
+
+    // Mark all fields as touched to show validation errors
+    if (!isValid) {
+      setTouched({
+        patientName: true,
+        patientLastName: true,
+        patientAge: true,
+        patientDNI: true,
+        patientSex: true,
+        patientPhone: true,
+        address: true,
+        callReason: true,
+        dateTime: true,
+      });
+
+      // Show error message with specific invalid fields
+      const invalidFields = Object.entries(validations)
+        .filter(([, isValid]) => !isValid)
+        .map(([field]) => {
+          const fieldNames: Record<string, string> = {
+            patientName: "Nombre",
+            patientLastName: "Apellido",
+            patientAge: "Edad",
+            patientDNI: "DNI",
+            patientSex: "Sexo",
+            patientPhone: "Teléfono",
+            address: "Dirección",
+            callReason: "Motivo de llamada",
+            dateTime: "Fecha y hora",
+          };
+          return fieldNames[field];
+        });
+
+      setError(
+        `Por favor completa los siguientes campos correctamente: ${invalidFields.join(
+          ", "
+        )}`
+      );
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -106,9 +198,10 @@ export default function NuevaEmergenciaPage() {
         volunteerIds: Array.from(selectedVolunteers),
       });
       router.push("/emergencias?created=1");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al crear la emergencia. Inténtalo de nuevo."
       );
       setSubmitting(false);
@@ -151,6 +244,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="Juan"
                 value={patientName}
                 onValueChange={setPatientName}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, patientName: true }))
+                }
+                isInvalid={touched.patientName && !validations.patientName}
+                errorMessage={getErrorMessage("patientName")}
                 isRequired
                 radius="lg"
               />
@@ -159,6 +257,13 @@ export default function NuevaEmergenciaPage() {
                 placeholder="Pérez"
                 value={patientLastName}
                 onValueChange={setPatientLastName}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, patientLastName: true }))
+                }
+                isInvalid={
+                  touched.patientLastName && !validations.patientLastName
+                }
+                errorMessage={getErrorMessage("patientLastName")}
                 isRequired
                 radius="lg"
               />
@@ -168,6 +273,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="25"
                 value={patientAge}
                 onValueChange={setPatientAge}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, patientAge: true }))
+                }
+                isInvalid={touched.patientAge && !validations.patientAge}
+                errorMessage={getErrorMessage("patientAge")}
                 isRequired
                 radius="lg"
                 min="0"
@@ -178,6 +288,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="12345678"
                 value={patientDNI}
                 onValueChange={setPatientDNI}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, patientDNI: true }))
+                }
+                isInvalid={touched.patientDNI && !validations.patientDNI}
+                errorMessage={getErrorMessage("patientDNI")}
                 isRequired
                 radius="lg"
               />
@@ -188,7 +303,10 @@ export default function NuevaEmergenciaPage() {
                 onSelectionChange={(keys) => {
                   const value = Array.from(keys)[0] as string;
                   setPatientSex(value);
+                  setTouched((prev) => ({ ...prev, patientSex: true }));
                 }}
+                isInvalid={touched.patientSex && !validations.patientSex}
+                errorMessage={getErrorMessage("patientSex")}
                 isRequired
                 radius="lg"
               >
@@ -202,6 +320,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="1234567890"
                 value={patientPhone}
                 onValueChange={setPatientPhone}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, patientPhone: true }))
+                }
+                isInvalid={touched.patientPhone && !validations.patientPhone}
+                errorMessage={getErrorMessage("patientPhone")}
                 isRequired
                 radius="lg"
               />
@@ -219,6 +342,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="Av. Corrientes 1234, CABA"
                 value={address}
                 onValueChange={setAddress}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, address: true }))
+                }
+                isInvalid={touched.address && !validations.address}
+                errorMessage={getErrorMessage("address")}
                 isRequired
                 radius="lg"
                 className="md:col-span-2"
@@ -228,6 +356,11 @@ export default function NuevaEmergenciaPage() {
                 placeholder="Descripción breve del motivo"
                 value={callReason}
                 onValueChange={setCallReason}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, callReason: true }))
+                }
+                isInvalid={touched.callReason && !validations.callReason}
+                errorMessage={getErrorMessage("callReason")}
                 isRequired
                 radius="lg"
                 className="md:col-span-2"
@@ -238,12 +371,51 @@ export default function NuevaEmergenciaPage() {
                 placeholder="Seleccionar fecha y hora"
                 value={dateTime}
                 onValueChange={setDateTime}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, dateTime: true }))
+                }
+                isInvalid={touched.dateTime && !validations.dateTime}
+                errorMessage={getErrorMessage("dateTime")}
                 isRequired
                 radius="lg"
               />
             </div>
 
             <Divider />
+
+            {!isValid && (
+              <Card className="bg-warning-50 border border-warning-200">
+                <CardBody className="py-3">
+                  <p className="text-sm text-warning-700 font-medium">
+                    ⚠️ Completa los siguientes campos para habilitar el botón de
+                    crear:
+                  </p>
+                  <ul className="mt-2 text-sm text-warning-600 list-disc list-inside">
+                    {!validations.patientName && (
+                      <li>Nombre del paciente (mínimo 2 caracteres)</li>
+                    )}
+                    {!validations.patientLastName && (
+                      <li>Apellido del paciente (mínimo 2 caracteres)</li>
+                    )}
+                    {!validations.patientAge && (
+                      <li>Edad del paciente (mayor a 0)</li>
+                    )}
+                    {!validations.patientDNI && <li>DNI del paciente</li>}
+                    {!validations.patientSex && <li>Sexo del paciente</li>}
+                    {!validations.patientPhone && (
+                      <li>Teléfono del paciente</li>
+                    )}
+                    {!validations.address && (
+                      <li>Dirección (mínimo 4 caracteres)</li>
+                    )}
+                    {!validations.callReason && (
+                      <li>Motivo de llamada (mínimo 4 caracteres)</li>
+                    )}
+                    {!validations.dateTime && <li>Fecha y hora</li>}
+                  </ul>
+                </CardBody>
+              </Card>
+            )}
 
             <div className="flex items-center justify-between">
               <Button variant="light" radius="lg" onPress={() => router.back()}>

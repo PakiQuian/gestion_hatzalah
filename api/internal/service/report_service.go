@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/websocket"
 )
 
 type ReportService struct {
 	repo             *repository.ReportRepository
 	emergencyService *EmergencyService
 	uow              repository.UnitOfWork
+	hub              *websocket.Hub
 }
 
 func NewReportService(repo *repository.ReportRepository, emergencyService *EmergencyService, uow repository.UnitOfWork) *ReportService {
@@ -19,6 +21,10 @@ func NewReportService(repo *repository.ReportRepository, emergencyService *Emerg
 		emergencyService: emergencyService,
 		uow:              uow,
 	}
+}
+
+func (s *ReportService) SetHub(hub *websocket.Hub) {
+	s.hub = hub
 }
 
 func (s *ReportService) ListReports(ctx context.Context, startDate string, endDate string) ([]model.Report, error) {
@@ -126,6 +132,13 @@ func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *m
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
+	// Broadcast emergency_completed event via WebSocket
+	if s.hub != nil {
+		s.hub.Broadcast("emergency_completed", map[string]interface{}{
+			"emergency_id": emergencyID,
+		})
+	}
+
 	return nil
 }
 
@@ -163,4 +176,8 @@ func (s *ReportService) UpdateReport(ctx context.Context, report *model.Report) 
 
 func (s *ReportService) DeleteReport(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *ReportService) ListReportsByUserID(ctx context.Context, userID int64, startDate string, endDate string) ([]model.Report, error) {
+	return s.repo.GetByUserID(ctx, userID, startDate, endDate)
 }

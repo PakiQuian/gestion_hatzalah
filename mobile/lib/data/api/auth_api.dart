@@ -1,92 +1,130 @@
-import 'dart:convert';
+// Flutter imports:
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+
+// Package imports:
+import 'package:dio/dio.dart';
+
+// Project imports:
 import '../models/user_model.dart';
+import 'api_client.dart';
 import 'api_config.dart';
 
 class AuthApi {
   /// Login with email and password
   /// Returns LoginResponse with accessToken, refreshToken, and user
   Future<LoginResponse> login(String email, String password) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/login');
-    final response = await http.post(
-      url,
-      headers: ApiConfig.headers,
-      body: json.encode({'email': email, 'password': password}),
-    );
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      if (kDebugMode) {
-        debugPrint('Login response: ${response.body}');
-      }
-      return LoginResponse.fromJson(data);
-    } else {
-      if (kDebugMode) {
-        debugPrint(
-          'Login failed with status ${response.statusCode}: ${response.body}',
-        );
-      }
-      try {
-        final error = json.decode(response.body);
-        throw Exception(error['error'] ?? 'Login failed');
-      } catch (e) {
+    final dio = ApiClient.I.dio;
+    try {
+      final response = await dio.post(
+        '/login',
+        data: {'email': email, 'password': password},
+        options: Options(headers: ApiConfig.headers),
+      );
+      if (response.statusCode == 200) {
+        final data = response.data;
+        if (kDebugMode) {
+          debugPrint('Login response: ${response.data}');
+        }
+        return LoginResponse.fromJson(data);
+      } else {
+        final body = response.data;
         throw Exception(
-          'Login failed: ${response.statusCode} - ${response.body}',
+          body is Map<String, dynamic>
+              ? (body['error'] ?? 'Login failed')
+              : 'Login failed',
         );
       }
+    } on DioException catch (e) {
+      final res = e.response;
+      if (res != null) {
+        try {
+          final body = res.data;
+          throw Exception(
+            body is Map<String, dynamic>
+                ? (body['error'] ?? 'Login failed')
+                : 'Login failed',
+          );
+        } catch (_) {
+          throw Exception('Login failed: ${res.statusCode}');
+        }
+      }
+      rethrow;
     }
   }
 
   /// Refresh access token using refresh token
   Future<RefreshResponse> refreshToken(String refreshToken) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/refresh');
-    final response = await http.post(
-      url,
-      headers: ApiConfig.headers,
-      body: json.encode({'refreshToken': refreshToken}),
-    );
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      return RefreshResponse.fromJson(data);
-    } else {
-      // Include status code in exception for error detection
-      final error = json.decode(response.body);
-      throw Exception('${response.statusCode}: ${error['error'] ?? 'Token refresh failed'}');
+    final dio = ApiClient.I.dio;
+    try {
+      final response = await dio.post(
+        '/refresh',
+        data: {'refreshToken': refreshToken},
+        options: Options(headers: ApiConfig.headers),
+      );
+      if (response.statusCode == 200) {
+        return RefreshResponse.fromJson(response.data);
+      } else {
+        final body = response.data;
+        throw Exception(
+          '${response.statusCode}: ${body is Map<String, dynamic> ? (body['error'] ?? 'Token refresh failed') : 'Token refresh failed'}',
+        );
+      }
+    } on DioException catch (e) {
+      final res = e.response;
+      if (res != null) {
+        final body = res.data;
+        throw Exception(
+          '${res.statusCode}: ${body is Map<String, dynamic> ? (body['error'] ?? 'Token refresh failed') : 'Token refresh failed'}',
+        );
+      }
+      rethrow;
     }
   }
 
   /// Get user profile
   Future<User> getProfile(String accessToken) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/profile');
-    final response = await http.get(
-      url,
-      headers: ApiConfig.getAuthHeaders(accessToken),
-    );
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body) as Map<String, dynamic>;
-      // The profile endpoint now returns the full user object
-      return User.fromJson(data);
-    } else {
-      // Include status code in exception for error detection
-      final error = json.decode(response.body);
-      throw Exception('${response.statusCode}: ${error['error'] ?? 'Failed to get profile'}');
+    final dio = ApiClient.I.dio;
+    try {
+      final response = await dio.get(
+        '/profile',
+        options: Options(headers: ApiConfig.getAuthHeaders(accessToken)),
+      );
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        return User.fromJson(data);
+      } else {
+        final body = response.data;
+        throw Exception(
+          '${response.statusCode}: ${body is Map<String, dynamic> ? (body['error'] ?? 'Failed to get profile') : 'Failed to get profile'}',
+        );
+      }
+    } on DioException catch (e) {
+      final res = e.response;
+      if (res != null) {
+        final body = res.data;
+        throw Exception(
+          '${res.statusCode}: ${body is Map<String, dynamic> ? (body['error'] ?? 'Failed to get profile') : 'Failed to get profile'}',
+        );
+      }
+      rethrow;
     }
   }
 
   /// Logout - invalidates the access token
   Future<void> logout(String accessToken) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/logout');
-    final response = await http.post(
-      url,
-      headers: ApiConfig.getAuthHeaders(accessToken),
+    final dio = ApiClient.I.dio;
+    final response = await dio.post(
+      '/logout',
+      options: Options(headers: ApiConfig.getAuthHeaders(accessToken)),
     );
 
     if (response.statusCode != 200) {
-      final error = json.decode(response.body);
-      throw Exception(error['error'] ?? 'Logout failed');
+      final body = response.data;
+      throw Exception(
+        body is Map<String, dynamic>
+            ? (body['error'] ?? 'Logout failed')
+            : 'Logout failed',
+      );
     }
   }
 }

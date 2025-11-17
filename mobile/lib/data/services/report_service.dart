@@ -1,5 +1,7 @@
+// Flutter imports:
 import 'package:flutter/cupertino.dart';
 
+// Project imports:
 import '../api/report_api.dart';
 import '../models/report_model.dart';
 
@@ -7,12 +9,22 @@ class ReportService {
   final ReportApi _reportApi = ReportApi();
 
   /// Get all reports
-  Future<List<Report>> getAllReports({String? token}) async {
+  Future<List<Report>> getAllReports({String? token, String? startDate, String? endDate}) async {
     try {
-      return await _reportApi.getReports(token: token);
+      return await _reportApi.getReports(token: token, startDate: startDate, endDate: endDate);
     } catch (e) {
       debugPrint('Error fetching reports: $e');
       throw Exception('Error fetching reports: $e');
+    }
+  }
+
+  /// Get reports for the authenticated user (from emergencies where their volunteer was assigned)
+  Future<List<Report>> getMyReports({String? token, String? startDate, String? endDate}) async {
+    try {
+      return await _reportApi.getMyReports(token: token, startDate: startDate, endDate: endDate);
+    } catch (e) {
+      debugPrint('Error fetching my reports: $e');
+      throw Exception('Error fetching my reports: $e');
     }
   }
 

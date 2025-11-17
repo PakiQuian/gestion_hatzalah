@@ -1,9 +1,14 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:mobile/providers/user_provider.dart';
-import 'package:mobile/providers/emergency_provider.dart';
+
+// Project imports:
 import 'package:mobile/data/models/emergency_model.dart';
+import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/providers/user_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});

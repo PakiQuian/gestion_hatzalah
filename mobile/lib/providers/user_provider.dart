@@ -1,21 +1,45 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Project imports:
 import 'package:mobile/data/models/user_model.dart';
 import 'package:mobile/data/services/auth_service.dart';
+import 'package:mobile/data/api/api_client.dart';
 
 class UserProvider with ChangeNotifier {
   User? _user;
   String? _accessToken;
+  String? _refreshToken;
   bool _isLoading = false;
   bool _isInitialized = false;
 
   final AuthService _authService;
 
-  UserProvider(this._authService);
+  UserProvider(this._authService) {
+    // Configure ApiClient hooks to mirror token changes and logout
+    ApiClient.I.configure(
+      onLogout: () async {
+        await clearUser();
+      },
+      onTokenRefreshed: (access, refresh) async {
+        // Update in-memory tokens so UI can react promptly
+        _accessToken = access;
+        _refreshToken = refresh;
+        notifyListeners();
+      },
+    );
+  }
 
   User? get user => _user;
+
   String? get accessToken => _accessToken;
+
+  String? get refreshToken => _refreshToken;
+
   bool get isLoading => _isLoading;
+
   bool get isInitialized => _isInitialized;
+
   bool get isAuthenticated => _user != null && _accessToken != null;
 
   /// Initialize and load user from stored tokens
@@ -26,39 +50,34 @@ class UserProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      // Check if user is logged in (has tokens stored)
       final isLoggedIn = await _authService.isLoggedIn();
-      
+
       if (isLoggedIn) {
-        // Get access token (no expiration check - handled reactively)
+        // Load tokens into memory (no expiration check)
         _accessToken = await _authService.getAccessToken();
-        
+        _refreshToken = await _authService.getStoredRefreshToken();
+
         if (_accessToken != null) {
           try {
-            // Load user profile (will auto-refresh token on 401)
-            // If refresh token is also expired, this will throw and clear tokens
             _user = await _authService.getMyProfile();
-            // Update access token after profile load (in case it was refreshed)
+            // Refresh may have updated tokens
             _accessToken = await _authService.getAccessToken();
+            _refreshToken = await _authService.getStoredRefreshToken();
             debugPrint("User loaded successfully from stored tokens.");
           } catch (e) {
-            // If profile load fails (e.g., both tokens expired), clear everything
             debugPrint("Failed to load user profile: $e");
             await _authService.clearTokens();
             await clearUser();
             rethrow; // Re-throw to trigger redirect
           }
         } else {
-          // No access token, clear user
           await clearUser();
         }
       } else {
-        // No tokens, ensure user is cleared
         await clearUser();
       }
     } catch (e) {
       debugPrint("Initialization failed: $e");
-      // Ensure tokens and user are cleared
       await _authService.clearTokens();
       await clearUser();
     } finally {
@@ -74,10 +93,11 @@ class UserProvider with ChangeNotifier {
     notifyListeners();
     try {
       final result = await _authService.login(email, password);
-      
+
       _accessToken = result.accessToken;
+      _refreshToken = result.refreshToken;
       _user = result.user;
-      
+
       debugPrint("Login successful.");
     } catch (e) {
       debugPrint("Login failed: $e");
@@ -115,6 +135,7 @@ class UserProvider with ChangeNotifier {
   Future<void> clearUser() async {
     _user = null;
     _accessToken = null;
+    _refreshToken = null;
     notifyListeners();
   }
 

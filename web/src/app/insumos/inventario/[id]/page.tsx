@@ -4,7 +4,7 @@ import React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import { Button, Chip, Spinner, Divider, Card, CardBody } from "@heroui/react";
+import { Button, Chip, Spinner, Card, CardBody } from "@heroui/react";
 import { getInventoryInstanceById } from "@/services/inventoryInstances";
 import { InventoryInstance } from "@/types/inventoryInstance";
 import {
@@ -44,7 +44,7 @@ export default function InventarioDetallePage() {
       try {
         const data = await getInventoryInstanceById(parseInt(id));
         setInstance(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError("Error al cargar el insumo");
         console.error(err);
       } finally {

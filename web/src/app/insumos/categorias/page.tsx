@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Button,
   Card,
@@ -39,7 +38,6 @@ export default function CategoriasPage() {
   const [query, setQuery] = React.useState("");
   const [page, setPage] = React.useState(1);
   const rowsPerPage = 5;
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedKeys, setSelectedKeys] = React.useState<Set<string> | "all">(
     new Set()
@@ -144,9 +142,10 @@ export default function CategoriasPage() {
       setCategoryName("");
       setIsEditing(false);
       setEditingId(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al guardar la categoría. Inténtalo de nuevo."
       );
       console.error("Error al guardar categoría:", err);

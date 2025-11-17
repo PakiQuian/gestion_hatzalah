@@ -36,7 +36,7 @@ export default function VoluntarioDetallePage() {
         setVolunteerNumber(data.volunteerNumber);
         // Convertir la fecha ISO a formato YYYY-MM-DD para el input
         setEntryDate(data.entryDate.split("T")[0]);
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError("Error al cargar el voluntario");
         console.error(err);
       } finally {
@@ -68,9 +68,10 @@ export default function VoluntarioDetallePage() {
       });
 
       router.push("/voluntarios?updated=1");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al actualizar el voluntario. Inténtalo de nuevo."
       );
       setSubmitting(false);

@@ -72,6 +72,7 @@ func main() {
 	hub := websocket.NewHub()
 	go hub.Run()
 	emergencyService.SetHub(hub)
+	reportService.SetHub(hub)
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(db)
@@ -116,6 +117,7 @@ func main() {
 
 	r.POST("/login", authHandler.Login)
 	r.POST("/refresh", authHandler.Refresh)
+	r.POST("/users", userHandler.Create)
 
 	r.GET("/ws/emergencies", wsHandler.HandleWebSocket)
 
@@ -126,7 +128,6 @@ func main() {
 
 	// User endpoints
 	r.GET("/users", userHandler.List)
-	r.POST("/users", userHandler.Create)
 	r.GET("/users/:id", userHandler.GetByID)
 	r.PUT("/users/:id", userHandler.Update)
 	r.DELETE("/users/:id", userHandler.Delete)
@@ -248,6 +249,7 @@ func main() {
 
 	// Report endpoints
 	r.GET("/reports", reportHandler.List)
+	r.GET("/reports/my", reportHandler.ListMyReports)
 	r.POST("/reports", reportHandler.Create)
 	r.GET("/reports/:id", reportHandler.GetByID)
 	r.PUT("/reports/:id", reportHandler.Update)

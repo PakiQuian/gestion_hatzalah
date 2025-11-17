@@ -23,6 +23,7 @@ import { Item } from "@/types/item";
 import { Headquarters } from "@/types/headquarters";
 import { Institution } from "@/types/institution";
 import { Volunteer } from "@/types/volunteer";
+import { CreateInventoryInstanceRequest } from "@/types/inventoryInstance";
 
 export default function CrearInventarioPage() {
   const router = useRouter();
@@ -160,7 +161,7 @@ export default function CrearInventarioPage() {
         return;
       }
 
-      const data: any = {
+      const data: CreateInventoryInstanceRequest = {
         itemFK: parseInt(itemFK),
         lotNumber: lotNumber.trim(),
         serialNumber: serialNumber.trim(),
@@ -194,7 +195,7 @@ export default function CrearInventarioPage() {
       }
 
       // Limpiar el objeto para no enviar campos undefined
-      const cleanData: any = {
+      const cleanData: CreateInventoryInstanceRequest = {
         itemFK: data.itemFK,
         lotNumber: data.lotNumber,
         serialNumber: data.serialNumber,

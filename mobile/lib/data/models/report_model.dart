@@ -1,4 +1,7 @@
+// Flutter imports:
 import 'package:flutter/cupertino.dart';
+
+// Project imports:
 import 'package:mobile/data/models/report/apgar_model.dart';
 import 'package:mobile/data/models/report/glasgow_model.dart';
 import 'package:mobile/data/models/report/injury_model.dart';
@@ -8,6 +11,7 @@ import 'package:mobile/data/models/report/vital_sign_model.dart';
 class Report {
   int? id;
   String? reportNumber;
+  int? emergencyFK; // Foreign key to Emergency
 
   // Paso 1: Información General
   String? generalImpression;
@@ -56,6 +60,7 @@ class Report {
     try {
       report.id = json['id'] as int?;
       report.reportNumber = json['reportNumber'] as String?;
+      report.emergencyFK = json['emergencyFK'] as int? ?? json['emergency_fk'] as int?;
       report.generalImpression = json['generalImpression'] as String?;
       report.mainComplaint = json['mainComplaint'] as String?;
       report.allergies = json['allergies'] as String?;

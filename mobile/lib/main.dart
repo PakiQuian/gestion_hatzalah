@@ -1,23 +1,34 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mobile/pages/volunteers.dart';
 import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
+
+// Project imports:
 import 'package:mobile/data/services/auth_service.dart';
-import 'package:mobile/data/services/websocket_service.dart';
+import 'package:mobile/data/services/emergency_service.dart';
 import 'package:mobile/data/services/inventory_instance_service.dart';
+import 'package:mobile/data/services/report_service.dart';
 import 'package:mobile/data/services/volunteer_service.dart';
-import 'package:mobile/providers/user_provider.dart';
-import 'package:mobile/providers/emergency_provider.dart';
-import 'package:mobile/providers/inventory_provider.dart';
-import 'package:mobile/pages/login.dart';
-import 'package:mobile/pages/home.dart';
+import 'package:mobile/data/services/websocket_service.dart';
 import 'package:mobile/pages/emergency_detail.dart';
-import 'package:mobile/pages/profile.dart';
+import 'package:mobile/pages/emergency_info.dart';
+import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/inventory.dart';
 import 'package:mobile/pages/inventory_detail.dart';
+import 'package:mobile/pages/login.dart';
+import 'package:mobile/pages/profile.dart';
+import 'package:mobile/pages/report_detail.dart';
+import 'package:mobile/pages/reports.dart';
+import 'package:mobile/pages/volunteers.dart';
 import 'package:mobile/pages/volunteers_detail.dart';
+import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/providers/inventory_provider.dart';
+import 'package:mobile/providers/reports_provider.dart';
+import 'package:mobile/providers/user_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,16 +39,34 @@ void main() async {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => UserProvider(AuthService())),
-          ChangeNotifierProvider(create: (_) => EmergencyProvider(WebSocketService())),
+          ChangeNotifierProvider(
+            create: (_) => EmergencyProvider(WebSocketService()),
+          ),
           ChangeNotifierProxyProvider<UserProvider, InventoryProvider>(
             create: (_) => InventoryProvider(
               InventoryInstanceService(AuthService()),
               VolunteerService(AuthService()),
             ),
-            update: (_, userProvider, previous) => previous ?? InventoryProvider(
-              InventoryInstanceService(AuthService()),
-              VolunteerService(AuthService()),
+            update: (_, userProvider, previous) =>
+                previous ??
+                InventoryProvider(
+                  InventoryInstanceService(AuthService()),
+                  VolunteerService(AuthService()),
+                ),
+          ),
+          ChangeNotifierProxyProvider<UserProvider, ReportsProvider>(
+            create: (_) => ReportsProvider(
+              ReportService(),
+              EmergencyService(),
+              AuthService(),
             ),
+            update: (_, userProvider, previous) =>
+                previous ??
+                ReportsProvider(
+                  ReportService(),
+                  EmergencyService(),
+                  AuthService(),
+                ),
           ),
         ],
         child: const MyApp(),
@@ -93,18 +122,20 @@ class MyApp extends StatelessWidget {
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
                   child: const VolunteersPage(),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(1.0, 0.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeInOut;
-                    var tween = Tween(begin: begin, end: end).chain(
-                      CurveTween(curve: curve),
-                    );
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                 ),
               ),
               GoRoute(
@@ -114,18 +145,20 @@ class MyApp extends StatelessWidget {
                   return CustomTransitionPage(
                     key: state.pageKey,
                     child: VolunteersDetailPage(volunteerId: id),
-                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                      const begin = Offset(1.0, 0.0);
-                      const end = Offset.zero;
-                      const curve = Curves.easeInOut;
-                      var tween = Tween(begin: begin, end: end).chain(
-                        CurveTween(curve: curve),
-                      );
-                      return SlideTransition(
-                        position: animation.drive(tween),
-                        child: child,
-                      );
-                    },
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
                   );
                 },
               ),
@@ -134,21 +167,23 @@ class MyApp extends StatelessWidget {
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
                   child: const ProfilePage(),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    // Slide from right
-                    const begin = Offset(1.0, 0.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeInOut;
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        // Slide from right
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
 
-                    var tween = Tween(begin: begin, end: end).chain(
-                      CurveTween(curve: curve),
-                    );
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
 
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                 ),
               ),
               GoRoute(
@@ -157,22 +192,51 @@ class MyApp extends StatelessWidget {
                   final id = state.pathParameters['id']!;
                   return CustomTransitionPage(
                     key: state.pageKey,
+                    child: EmergencyInfoPage(emergencyId: id),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          // Slide from right
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/emergency/:id/report',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
                     child: EmergencyDetailPage(emergencyId: id),
-                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                      // Slide from right
-                      const begin = Offset(1.0, 0.0);
-                      const end = Offset.zero;
-                      const curve = Curves.easeInOut;
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          // Slide from right
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
 
-                      var tween = Tween(begin: begin, end: end).chain(
-                        CurveTween(curve: curve),
-                      );
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
 
-                      return SlideTransition(
-                        position: animation.drive(tween),
-                        child: child,
-                      );
-                    },
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
                   );
                 },
               ),
@@ -181,18 +245,20 @@ class MyApp extends StatelessWidget {
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
                   child: const InventoryPage(),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(1.0, 0.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeInOut;
-                    var tween = Tween(begin: begin, end: end).chain(
-                      CurveTween(curve: curve),
-                    );
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                 ),
               ),
               GoRoute(
@@ -202,18 +268,65 @@ class MyApp extends StatelessWidget {
                   return CustomTransitionPage(
                     key: state.pageKey,
                     child: InventoryDetailPage(instanceId: id),
-                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                      const begin = Offset(1.0, 0.0);
-                      const end = Offset.zero;
-                      const curve = Curves.easeInOut;
-                      var tween = Tween(begin: begin, end: end).chain(
-                        CurveTween(curve: curve),
-                      );
-                      return SlideTransition(
-                        position: animation.drive(tween),
-                        child: child,
-                      );
-                    },
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/reports',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const ReportsPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
+                ),
+              ),
+              GoRoute(
+                path: '/reports/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: ReportDetailPage(reportId: id),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
                   );
                 },
               ),

@@ -27,11 +27,11 @@ func (r *ReportRepository) GetAll(ctx context.Context, startDate string, endDate
 		Relation("ApgarScores")
 
 	if startDate != "" {
-		query = query.Where("r.created_at >= ?", startDate)
+		query = query.Where("DATE(r.created_at) >= ?", startDate)
 	}
 
 	if endDate != "" {
-		query = query.Where("r.created_at <= ?", endDate)
+		query = query.Where("DATE(r.created_at) <= ?", endDate)
 	}
 
 	err := query.Scan(ctx)
@@ -125,4 +125,32 @@ func (r *ReportRepository) GetByEmergencyFK(ctx context.Context, emergencyFK int
 		return nil, err
 	}
 	return &report, nil
+}
+
+// GetByUserID returns reports from emergencies where the user's volunteer was assigned
+func (r *ReportRepository) GetByUserID(ctx context.Context, userID int64, startDate string, endDate string) ([]model.Report, error) {
+	reports := make([]model.Report, 0)
+	query := r.db.NewSelect().
+		Model(&reports).
+		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
+		Join("JOIN emergencies e ON r.emergency_fk = e.id").
+		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
+		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
+		Where("v.user_fk = ?", userID)
+
+	if startDate != "" {
+		query = query.Where("DATE(r.created_at) >= ?", startDate)
+	}
+
+	if endDate != "" {
+		query = query.Where("DATE(r.created_at) <= ?", endDate)
+	}
+
+	err := query.Scan(ctx)
+	return reports, err
 }

@@ -1,4 +1,7 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Project imports:
 import 'package:mobile/data/models/report/apgar_model.dart';
 import 'package:mobile/data/models/report/glasgow_model.dart';
 import 'package:mobile/data/models/report/injury_model.dart';

@@ -1,18 +1,23 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+// Project imports:
+import 'package:mobile/pages/report_steps/apgar_step.dart';
+import 'package:mobile/pages/report_steps/general_info_step.dart';
+import 'package:mobile/pages/report_steps/glasgow_step.dart';
+import 'package:mobile/pages/report_steps/injuries_step.dart';
+import 'package:mobile/pages/report_steps/observations_step.dart';
+import 'package:mobile/pages/report_steps/patient_history_step.dart';
+import 'package:mobile/pages/report_steps/refusal_step.dart';
+import 'package:mobile/pages/report_steps/transfer_info_step.dart';
+import 'package:mobile/pages/report_steps/treatments_step.dart';
+import 'package:mobile/pages/report_steps/vital_signs_step.dart';
 import 'package:mobile/providers/report_provider.dart';
 import 'package:mobile/providers/user_provider.dart';
-import 'package:mobile/pages/report_steps/general_info_step.dart';
-import 'package:mobile/pages/report_steps/patient_history_step.dart';
-import 'package:mobile/pages/report_steps/vital_signs_step.dart';
-import 'package:mobile/pages/report_steps/injuries_step.dart';
-import 'package:mobile/pages/report_steps/treatments_step.dart';
-import 'package:mobile/pages/report_steps/glasgow_step.dart';
-import 'package:mobile/pages/report_steps/apgar_step.dart';
-import 'package:mobile/pages/report_steps/transfer_info_step.dart';
-import 'package:mobile/pages/report_steps/refusal_step.dart';
-import 'package:mobile/pages/report_steps/observations_step.dart';
 
 class EmergencyDetailPage extends StatelessWidget {
   final String emergencyId;
@@ -24,7 +29,7 @@ class EmergencyDetailPage extends StatelessWidget {
     // Get token from UserProvider
     final userProvider = context.read<UserProvider>();
     final token = userProvider.accessToken;
-    
+
     return ChangeNotifierProvider(
       create: (_) {
         final provider = ReportProvider();
@@ -48,7 +53,8 @@ class _EmergencyDetailContent extends StatefulWidget {
   const _EmergencyDetailContent({required this.emergencyId});
 
   @override
-  State<_EmergencyDetailContent> createState() => _EmergencyDetailContentState();
+  State<_EmergencyDetailContent> createState() =>
+      _EmergencyDetailContentState();
 }
 
 class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
@@ -116,7 +122,7 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
           },
         ),
         title: Text(
-          '${reportProvider.currentStep + 1} de ${reportProvider.totalSteps}',
+          'Reporte ${reportProvider.currentStep + 1} de ${reportProvider.totalSteps}',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
@@ -223,15 +229,9 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
       Navigator.of(context).pop(); // Close loading dialog
 
       if (success) {
-        showDialog(
-          context: context,
-          builder: (context) => _SuccessDialog(),
-        );
+        showDialog(context: context, builder: (context) => _SuccessDialog());
       } else {
-        showDialog(
-          context: context,
-          builder: (context) => _ErrorDialog(),
-        );
+        showDialog(context: context, builder: (context) => _ErrorDialog());
       }
     }
   }
@@ -244,10 +244,7 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation, secondaryAnimation) => _ExitDialog(),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return FadeTransition(
-          opacity: animation,
-          child: child,
-        );
+        return FadeTransition(opacity: animation, child: child);
       },
     );
   }
@@ -262,9 +259,7 @@ class _LoadingDialog extends StatelessWidget {
     final dialogWidth = (screenWidth * 0.85).clamp(280.0, 400.0);
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         width: dialogWidth,
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
@@ -300,9 +295,7 @@ class _SuccessDialog extends StatelessWidget {
     final dialogWidth = (screenWidth * 0.85).clamp(320.0, 450.0);
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         width: dialogWidth,
         padding: const EdgeInsets.all(32),
@@ -325,10 +318,7 @@ class _SuccessDialog extends StatelessWidget {
             const SizedBox(height: 24),
             const Text(
               '¡Éxito!',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
@@ -359,10 +349,7 @@ class _SuccessDialog extends StatelessWidget {
                 ),
                 child: const Text(
                   'Aceptar',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -382,9 +369,7 @@ class _ErrorDialog extends StatelessWidget {
     final dialogWidth = (screenWidth * 0.85).clamp(320.0, 450.0);
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         width: dialogWidth,
         padding: const EdgeInsets.all(32),
@@ -407,10 +392,7 @@ class _ErrorDialog extends StatelessWidget {
             const SizedBox(height: 24),
             const Text(
               'Error',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
@@ -438,10 +420,7 @@ class _ErrorDialog extends StatelessWidget {
                 ),
                 child: const Text(
                   'Aceptar',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -459,9 +438,7 @@ class _ExitDialog extends StatelessWidget {
     final dialogWidth = (screenWidth * 0.85).clamp(320.0, 450.0);
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         width: dialogWidth,
         padding: const EdgeInsets.all(32),
@@ -484,10 +461,7 @@ class _ExitDialog extends StatelessWidget {
             const SizedBox(height: 24),
             const Text(
               '¿Salir del reporte?',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
@@ -510,10 +484,7 @@ class _ExitDialog extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      side: BorderSide(
-                        color: Colors.grey[300]!,
-                        width: 1.5,
-                      ),
+                      side: BorderSide(color: Colors.grey[300]!, width: 1.5),
                     ),
                     child: Text(
                       'Cancelar',
@@ -620,7 +591,8 @@ class _SlideTransitionSwitcherState extends State<_SlideTransitionSwitcher> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPrevious = _previousChild != null &&
+    final hasPrevious =
+        _previousChild != null &&
         _previousKey != null &&
         _previousKey != widget.child.key;
 

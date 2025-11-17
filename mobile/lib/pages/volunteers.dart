@@ -1,11 +1,18 @@
+// Dart imports:
 import 'dart:async';
+
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../providers/user_provider.dart';
+
+// Project imports:
 import '../data/models/volunteer_model.dart';
-import '../data/services/volunteer_service.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/volunteer_service.dart';
+import '../providers/user_provider.dart';
 
 class VolunteersPage extends StatefulWidget {
   const VolunteersPage({super.key});
@@ -21,7 +28,6 @@ class _VolunteersPageState extends State<VolunteersPage> {
   bool _isSearchingLoading = false;
   
   final VolunteerService _volunteerService = VolunteerService(AuthService());
-  List<Volunteer> _allVolunteers = [];
   List<Volunteer> _filteredVolunteers = [];
   bool _isLoading = false;
   String? _error;
@@ -62,7 +68,6 @@ class _VolunteersPageState extends State<VolunteersPage> {
       
       if (mounted) {
         setState(() {
-          _allVolunteers = volunteers;
           _filteredVolunteers = filtered;
           _isLoading = false;
         });
@@ -304,13 +309,13 @@ class _VolunteersPageState extends State<VolunteersPage> {
                 children: [
                   CircleAvatar(
                     radius: 24,
-                    backgroundColor: Colors.indigo[100],
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                     child: Text(
                       user != null
                           ? '${user.name[0]}${user.lastname[0]}'.toUpperCase()
                           : volunteer.volunteerNumber[0].toUpperCase(),
-                      style: TextStyle(
-                        color: Colors.indigo[700],
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),

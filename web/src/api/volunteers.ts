@@ -1,5 +1,15 @@
 import { apiClient } from "@/config/apiClient";
 import { Volunteer, CreateVolunteerRequest, UpdateVolunteerRequest } from "@/types/volunteer";
+import { User } from "@/types/user";
+
+interface ApiError {
+  response?: {
+    status?: number;
+    data?: {
+      error?: string;
+    };
+  };
+}
 
 export const getVolunteers = async (search?: string): Promise<Volunteer[]> => {
   const params = new URLSearchParams();
@@ -19,9 +29,10 @@ export const getVolunteerByUserFK = async (userFK: number): Promise<Volunteer | 
   try {
     const response = await apiClient.get(`/volunteers/user/${userFK}`);
     return response.data;
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Return null if volunteer not found (404) or other errors
-    if (error.response?.status === 404) {
+    const apiError = error as ApiError;
+    if (apiError.response?.status === 404) {
       return null;
     }
     throw error;
@@ -41,7 +52,7 @@ export const createVolunteer = async (
 
 export const createFullVolunteer = async (
   data: CreateVolunteerRequest
-): Promise<{ user: any; volunteer: any }> => {
+): Promise<{ user: User; volunteer: Volunteer }> => {
   const response = await apiClient.post("/volunteers/full", data);
   return response.data;
 };

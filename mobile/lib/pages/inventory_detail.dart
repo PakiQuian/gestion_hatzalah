@@ -1,10 +1,13 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
+
+// Project imports:
 import '../data/models/inventory_instance_model.dart';
-import '../data/services/inventory_instance_service.dart';
 import '../data/services/auth_service.dart';
-import '../providers/user_provider.dart';
+import '../data/services/inventory_instance_service.dart';
 
 class InventoryDetailPage extends StatefulWidget {
   final String instanceId;
@@ -116,28 +119,30 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
       appBar: AppBar(
         title: const Text('Detalle del Insumo'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildStatusCard(_instance!),
-            const SizedBox(height: 16),
-            _buildItemInfoCard(_instance!),
-            const SizedBox(height: 16),
-            _buildIdentificationCard(_instance!),
-            if (_instance!.expirationDate != null) ...[
+      body: RefreshIndicator(
+        onRefresh: _loadInstance,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildStatusCard(_instance!),
               const SizedBox(height: 16),
-              _buildExpirationCard(_instance!),
-            ],
-            if (_instance!.lastMaintenance != null ||
-                _instance!.nextMaintenance != null) ...[
+              _buildItemInfoCard(_instance!),
               const SizedBox(height: 16),
-              _buildMaintenanceCard(_instance!),
+              _buildIdentificationCard(_instance!),
+              if (_instance!.expirationDate != null) ...[
+                const SizedBox(height: 16),
+                _buildExpirationCard(_instance!),
+              ],
+              if (_instance!.lastMaintenance != null ||
+                  _instance!.nextMaintenance != null) ...[
+                const SizedBox(height: 16),
+                _buildMaintenanceCard(_instance!),
+              ],
             ],
-            const SizedBox(height: 16),
-            _buildSystemInfoCard(_instance!),
-          ],
+          ),
         ),
       ),
     );
@@ -157,7 +162,7 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.1),
+                color: statusColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -423,46 +428,6 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
                 Icons.schedule,
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSystemInfoCard(InventoryInstance instance) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.info, color: Colors.grey[700]),
-                const SizedBox(width: 8),
-                const Text(
-                  'Información del Sistema',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            _buildInfoRow(
-              'Creado el',
-              _formatFullDate(instance.createdAt),
-              Icons.add_circle_outline,
-            ),
-            const SizedBox(height: 12),
-            _buildInfoRow(
-              'Última Actualización',
-              _formatFullDate(instance.updatedAt),
-              Icons.update,
-            ),
           ],
         ),
       ),

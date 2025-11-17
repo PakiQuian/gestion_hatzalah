@@ -32,7 +32,7 @@ export default function EmptyState({
           <Button
             color="primary"
             radius="lg"
-            as={action.href ? ("a" as any) : undefined}
+            as={action.href ? ("a" as const) : undefined}
             href={action.href}
             onPress={action.onPress}
           >

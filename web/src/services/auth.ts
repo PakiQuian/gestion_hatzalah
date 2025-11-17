@@ -2,6 +2,17 @@ import axios from 'axios';
 import { User } from '@/types/user';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+// Ensure /api prefix is always present
+// If API_URL is already /api or ends with /api, use it as is
+// Otherwise, append /api to it
+let BASE_URL: string;
+if (API_URL === '/api' || API_URL.endsWith('/api')) {
+  BASE_URL = API_URL;
+} else if (API_URL.endsWith('/')) {
+  BASE_URL = `${API_URL}api`;
+} else {
+  BASE_URL = `${API_URL}/api`;
+}
 
 export interface LoginRequest {
   email: string;
@@ -21,7 +32,7 @@ export interface RefreshResponse {
 
 // Use plain axios for auth endpoints (not the intercepted client)
 export const login = async (email: string, password: string): Promise<LoginResponse> => {
-  const response = await axios.post<LoginResponse>(`${API_URL}/login`, {
+  const response = await axios.post<LoginResponse>(`${BASE_URL}/login`, {
     email,
     password,
   });
@@ -29,7 +40,7 @@ export const login = async (email: string, password: string): Promise<LoginRespo
 };
 
 export const refreshToken = async (refreshToken: string): Promise<RefreshResponse> => {
-  const response = await axios.post<RefreshResponse>(`${API_URL}/refresh`, {
+  const response = await axios.post<RefreshResponse>(`${BASE_URL}/refresh`, {
     refreshToken,
   });
   return response.data;
@@ -37,7 +48,7 @@ export const refreshToken = async (refreshToken: string): Promise<RefreshRespons
 
 export const logout = async (accessToken: string): Promise<void> => {
   await axios.post(
-    `${API_URL}/logout`,
+    `${BASE_URL}/logout`,
     {},
     {
       headers: {

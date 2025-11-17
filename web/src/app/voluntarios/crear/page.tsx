@@ -47,9 +47,10 @@ export default function NuevoVoluntarioPage() {
         },
       });
       router.push("/voluntarios?created=1");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al crear el voluntario. Inténtalo de nuevo."
       );
       setSubmitting(false);

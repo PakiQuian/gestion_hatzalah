@@ -72,9 +72,10 @@ export default function CrearItemPage() {
         maintenanceIntervalDays: requiresMaintenance ? parseInt(maintenanceIntervalDays) : 0,
       });
       router.push("/insumos/items?created=1");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiError = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error ||
+        apiError.response?.data?.error ||
           "Error al crear el item. Inténtalo de nuevo."
       );
       setSubmitting(false);
@@ -143,7 +144,7 @@ export default function CrearItemPage() {
                     radius="lg"
                   >
                     {categories.map((category) => (
-                      <SelectItem key={String(category.id)} value={String(category.id)}>
+                      <SelectItem key={String(category.id)}>
                         {category.name}
                       </SelectItem>
                     ))}
@@ -153,14 +154,12 @@ export default function CrearItemPage() {
                   <Switch
                     isSelected={isTraceable}
                     onValueChange={setIsTraceable}
-                    radius="lg"
                   >
                     Rastreable
                   </Switch>
                   <Switch
                     isSelected={requiresMaintenance}
                     onValueChange={setRequiresMaintenance}
-                    radius="lg"
                   >
                     Requiere mantenimiento
                   </Switch>

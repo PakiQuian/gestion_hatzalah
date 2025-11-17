@@ -10,12 +10,7 @@ export default {
     extend: {},
   },
   plugins: [
-    heroui({
-      themes: {
-        light: "light",
-        dark: "dark",
-      },
-    }),
+    heroui(),
   ],
 } satisfies Config;
 

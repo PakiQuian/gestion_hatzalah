@@ -1,11 +1,16 @@
+// Flutter imports:
 import 'package:flutter/material.dart';
+
+// Package imports:
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../providers/user_provider.dart';
-import '../providers/emergency_provider.dart';
-import '../data/services/volunteer_service.dart';
-import '../data/services/auth_service.dart';
+
+// Project imports:
 import '../data/models/volunteer_model.dart';
+import '../data/services/auth_service.dart';
+import '../data/services/volunteer_service.dart';
+import '../providers/emergency_provider.dart';
+import '../providers/user_provider.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});

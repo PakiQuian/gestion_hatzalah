@@ -34,10 +34,17 @@ class User {
     }
 
     // Try different field name variations
-    final idValue = json['id'] ?? json['ID'] ?? json['user_id'] ?? json['userId'];
-    final emailValue = json['email'] ?? json['Email'] ?? json['Mail'] ?? json['mail'];
-    final nameValue = json['name'] ?? json['Name'] ?? json['firstName'] ?? json['first_name'];
-    final lastnameValue = json['lastName'] ?? json['Lastname'] ?? json['lastname'] ?? json['last_name'];
+    final idValue =
+        json['id'] ?? json['ID'] ?? json['user_id'] ?? json['userId'];
+    final emailValue =
+        json['email'] ?? json['Email'] ?? json['Mail'] ?? json['mail'];
+    final nameValue =
+        json['name'] ?? json['Name'] ?? json['firstName'] ?? json['first_name'];
+    final lastnameValue =
+        json['lastName'] ??
+        json['Lastname'] ??
+        json['lastname'] ??
+        json['last_name'];
 
     return User(
       id: parseId(idValue),
@@ -65,11 +72,6 @@ class User {
   }
 
   Map<String, dynamic> toCreateJson() {
-    return {
-      'mail': mail,
-      'name': name,
-      'lastname': lastname,
-    };
+    return {'mail': mail, 'name': name, 'lastname': lastname};
   }
 }
-

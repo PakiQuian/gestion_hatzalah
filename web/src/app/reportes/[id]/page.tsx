@@ -15,6 +15,7 @@ import PageHeader from "@/components/PageHeader";
 import { getReportById } from "@/services/reports";
 import { Report } from "@/types/report";
 import { formatArgentinaDateTime } from "@/utils/dateHelpers";
+import { exportReportToPDF } from "@/utils/pdfExport";
 import { FaArrowLeft, FaFilePdf } from "react-icons/fa";
 
 export default function ReporteDetallePage() {
@@ -46,9 +47,10 @@ export default function ReporteDetallePage() {
         const data = await getReportById(id);
         console.log("Report data received:", data);
         setReport(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Error loading report:", err);
-        if (err.response?.status === 404) {
+        const apiError = err as { response?: { status?: number } };
+        if (apiError.response?.status === 404) {
           setError("Reporte no encontrado. Verifique que el ID sea correcto.");
         } else {
           setError(
@@ -64,8 +66,9 @@ export default function ReporteDetallePage() {
   }, [params.id]);
 
   const handleExportPDF = () => {
-    // Implementación futura para exportar a PDF
-    alert("Funcionalidad de exportación a PDF en desarrollo");
+    if (report) {
+      exportReportToPDF(report);
+    }
   };
 
   if (loading) {

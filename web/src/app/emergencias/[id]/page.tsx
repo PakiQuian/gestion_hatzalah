@@ -8,6 +8,7 @@ import { Button, Chip, Spinner, Divider, Card, CardBody } from "@heroui/react";
 import { getEmergencyById } from "@/services/emergencies";
 import { getVolunteersByEmergency } from "@/api/volunteersXEmergency";
 import { Emergency } from "@/types/emergency";
+import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   formatArgentinaDateTime,
   formatArgentinaDateTimeFull,
@@ -32,7 +33,7 @@ export default function EmergenciaDetallePage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [emergency, setEmergency] = React.useState<Emergency | null>(null);
-  const [volunteers, setVolunteers] = React.useState<any[]>([]);
+  const [volunteers, setVolunteers] = React.useState<VolunteersXEmergency[]>([]);
 
   React.useEffect(() => {
     const fetchEmergency = async () => {
@@ -48,7 +49,7 @@ export default function EmergenciaDetallePage() {
           console.error("Error loading volunteers:", err);
           setVolunteers([]);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setError("Error al cargar la emergencia");
         console.error(err);
       } finally {
@@ -262,7 +263,7 @@ export default function EmergenciaDetallePage() {
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {volunteers.map((vxe: any) => {
+            {volunteers.map((vxe: VolunteersXEmergency) => {
               const volunteer = vxe.volunteer;
               const userName = volunteer?.user
                 ? `${volunteer.user.lastName}, ${volunteer.user.name}`

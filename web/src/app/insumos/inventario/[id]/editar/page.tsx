@@ -23,7 +23,7 @@ import { getItems } from "@/services/items";
 import { getHeadquarters } from "@/services/headquarters";
 import { getInstitutions } from "@/services/institutions";
 import { getVolunteers } from "@/services/volunteers";
-import { InventoryInstance } from "@/types/inventoryInstance";
+import { InventoryInstance, CreateInventoryInstanceRequest } from "@/types/inventoryInstance";
 import { Item } from "@/types/item";
 import { Headquarters } from "@/types/headquarters";
 import { Institution } from "@/types/institution";
@@ -118,9 +118,10 @@ export default function EditarInventarioPage() {
           setLocationType("volunteer");
           setVolunteerFK(String(instanceData.volunteerFK));
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const apiError = err as { response?: { data?: { error?: string } } };
         setError(
-          err.response?.data?.error ||
+          apiError.response?.data?.error ||
             "Error al cargar la instancia de inventario. Inténtalo de nuevo."
         );
         console.error(err);
@@ -167,7 +168,7 @@ export default function EditarInventarioPage() {
         return;
       }
 
-      const data: any = {
+      const data: CreateInventoryInstanceRequest = {
         itemFK: parseInt(itemFK),
         lotNumber: lotNumber.trim(),
         serialNumber: serialNumber.trim(),
@@ -201,7 +202,7 @@ export default function EditarInventarioPage() {
       }
 
       // Limpiar el objeto para no enviar campos undefined
-      const cleanData: any = {
+      const cleanData: CreateInventoryInstanceRequest = {
         itemFK: data.itemFK,
         lotNumber: data.lotNumber,
         serialNumber: data.serialNumber,
@@ -217,11 +218,12 @@ export default function EditarInventarioPage() {
 
       await updateInventoryInstance(instance.id, cleanData);
       router.push(`/insumos/inventario/${instance.id}?updated=1`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error completo:", err);
+      const apiError = err as { response?: { data?: { error?: string } }; message?: string };
       const errorMessage =
-        err.response?.data?.error ||
-        err.message ||
+        apiError.response?.data?.error ||
+        apiError.message ||
         "Error al actualizar la instancia de inventario. Inténtalo de nuevo.";
       setError(errorMessage);
       setSubmitting(false);

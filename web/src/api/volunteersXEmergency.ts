@@ -1,4 +1,5 @@
 import { apiClient } from "@/config/apiClient";
+import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 
 export const addVolunteerToEmergency = async (
   volunteerFK: number,
@@ -19,7 +20,7 @@ export const removeVolunteerFromEmergency = async (
   );
 };
 
-export const getVolunteersByEmergency = async (emergencyFK: number) => {
+export const getVolunteersByEmergency = async (emergencyFK: number): Promise<VolunteersXEmergency[]> => {
   const response = await apiClient.get(
     `/volunteers-x-emergency/emergency/${emergencyFK}`
   );

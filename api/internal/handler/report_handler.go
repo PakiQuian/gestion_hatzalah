@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
 
@@ -148,4 +149,31 @@ func (h *ReportHandler) Delete(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+// ListMyReports returns reports from emergencies where the authenticated user's volunteer was assigned
+func (h *ReportHandler) ListMyReports(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
+	startDate := c.Query("startDate")
+	endDate := c.Query("endDate")
+	reports, err := h.service.ListReportsByUserID(context.Background(), userIDInt64, startDate, endDate)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if reports == nil {
+		reports = []model.Report{}
+	}
+	c.JSON(http.StatusOK, reports)
 }

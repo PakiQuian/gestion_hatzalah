@@ -2,10 +2,21 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/authStore';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+// Ensure /api prefix is always present
+// If API_URL is already /api or ends with /api, use it as is
+// Otherwise, append /api to it
+let BASE_URL: string;
+if (API_URL === '/api' || API_URL.endsWith('/api')) {
+  BASE_URL = API_URL;
+} else if (API_URL.endsWith('/')) {
+  BASE_URL = `${API_URL}api`;
+} else {
+  BASE_URL = `${API_URL}/api`;
+}
 
 // Create axios instance
 export const apiClient = axios.create({
-  baseURL: API_URL,
+  baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -85,7 +96,7 @@ apiClient.interceptors.response.use(
 
       try {
         // Call refresh endpoint
-        const response = await axios.post(`${API_URL}/refresh`, {
+        const response = await axios.post(`${BASE_URL}/refresh`, {
           refreshToken,
         });
 

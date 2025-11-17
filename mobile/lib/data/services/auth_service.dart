@@ -1,5 +1,10 @@
+// Flutter imports:
 import 'package:flutter/foundation.dart';
+
+// Package imports:
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+// Project imports:
 import '../api/auth_api.dart';
 import '../models/user_model.dart';
 

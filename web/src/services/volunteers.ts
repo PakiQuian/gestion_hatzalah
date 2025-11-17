@@ -7,6 +7,7 @@ import {
   updateVolunteer as apiUpdateVolunteer,
 } from "@/api/volunteers";
 import { Volunteer, CreateVolunteerRequest, UpdateVolunteerRequest } from "@/types/volunteer";
+import { User } from "@/types/user";
 
 export const getVolunteers = async (search?: string): Promise<Volunteer[]> => {
   return await apiGetVolunteers(search);
@@ -28,7 +29,7 @@ export const createVolunteer = async (
 
 export const createFullVolunteer = async (
   data: CreateVolunteerRequest
-): Promise<{ user: any; volunteer: any }> => {
+): Promise<{ user: User; volunteer: Volunteer }> => {
   return await apiCreateFullVolunteer(data);
 };
 
