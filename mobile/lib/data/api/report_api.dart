@@ -1,0 +1,201 @@
+// Flutter imports:
+import 'package:flutter/cupertino.dart';
+
+// Package imports:
+import 'package:dio/dio.dart';
+
+// Project imports:
+import '../models/report_model.dart';
+import 'api_client.dart';
+import 'api_config.dart';
+
+class ReportApi {
+  /// Get all reports
+  Future<List<Report>> getReports({
+    String? token,
+    String? startDate,
+    String? endDate,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final queryParams = <String, dynamic>{};
+    if (startDate != null) queryParams['startDate'] = startDate;
+    if (endDate != null) queryParams['endDate'] = endDate;
+    final response = await dio.get(
+      '/reports',
+      queryParameters: queryParams,
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = response.data;
+      return data.map((json) => Report.fromJson(json)).toList();
+    } else {
+      throw Exception('Failed to load reports: ${response.statusCode}');
+    }
+  }
+
+  /// Get reports for the authenticated user (from emergencies where their volunteer was assigned)
+  Future<List<Report>> getMyReports({
+    String? token,
+    String? startDate,
+    String? endDate,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final queryParams = <String, dynamic>{};
+    if (startDate != null) queryParams['startDate'] = startDate;
+    if (endDate != null) queryParams['endDate'] = endDate;
+    final response = await dio.get(
+      '/reports/my',
+      queryParameters: queryParams,
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = response.data;
+      return data.map((json) => Report.fromJson(json)).toList();
+    } else {
+      throw Exception('Failed to load my reports: ${response.statusCode}');
+    }
+  }
+
+  /// Get report by ID
+  Future<Report> getReportById(int id, {String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.get(
+      '/reports/$id',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      return Report.fromJson(response.data);
+    } else {
+      throw Exception('Failed to load report: ${response.statusCode}');
+    }
+  }
+
+  /// Get report by report number
+  Future<Report> getReportByReportNumber(
+    String reportNumber, {
+    String? token,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+
+    final response = await dio.get(
+      '/reports/report-number/$reportNumber',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      return Report.fromJson(response.data);
+    } else {
+      throw Exception('Failed to load report: ${response.statusCode}');
+    }
+  }
+
+  /// Get report by emergency ID
+  Future<Report> getReportByEmergencyId(
+    int emergencyId, {
+    String? token,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+
+    final response = await dio.get(
+      '/reports/emergency/$emergencyId',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      return Report.fromJson(response.data);
+    } else {
+      throw Exception('Failed to load report: ${response.statusCode}');
+    }
+  }
+
+  /// Create a new report
+  Future<Report> createReport(
+    Report report, {
+    String? token,
+    required int emergencyId,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.post(
+      '/reports',
+      queryParameters: {'emergencyId': emergencyId.toString()},
+      data: report.toJson(),
+      options: Options(headers: headers),
+    );
+
+    debugPrint(response.data?.toString());
+    debugPrint(response.statusCode.toString());
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      try {
+        final jsonResponse = response.data;
+        debugPrint('Decoded JSON: $jsonResponse');
+        return Report.fromJson(jsonResponse);
+      } catch (e, stackTrace) {
+        debugPrint('Error parsing report response: $e');
+        debugPrint('Stack trace: $stackTrace');
+        debugPrint('Response body: ${response.data}');
+        rethrow;
+      }
+    } else {
+      throw Exception(
+        'Failed to create report: ${response.statusCode} - ${response.data}',
+      );
+    }
+  }
+
+  /// Update an existing report
+  Future<Report> updateReport(int id, Report report, {String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.put(
+      '/reports/$id',
+      data: report.toJson(),
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      return Report.fromJson(response.data);
+    } else {
+      throw Exception('Failed to update report: ${response.statusCode}');
+    }
+  }
+
+  /// Delete a report
+  Future<void> deleteReport(int id, {String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.delete(
+      '/reports/$id',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to delete report: ${response.statusCode}');
+    }
+  }
+}

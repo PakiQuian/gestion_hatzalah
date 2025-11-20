@@ -1,0 +1,59 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Environment files (sensitive, use env_file in docker-compose)
+.env.local
+.env.*.local
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+Session.vim
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+
+# Documentation
+README.md
+*.md
+docs/
+
+# Migration scripts (not needed in container)
+migrate.bat
+#migrate.sh
+
+# Test files
+*_test.go
+*_test_test.go
+test/
+tests/
+
+# Build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+api
+bin/
+dist/
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+*.out
+
+# Coverage reports
+*.coverprofile
+coverage.html
+coverage.out
+
+# Go specific
+vendor/
+
