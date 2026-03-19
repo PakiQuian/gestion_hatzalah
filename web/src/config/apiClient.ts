@@ -1,24 +1,15 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '@/stores/authStore';
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { useAuthStore } from "@/stores/authStore";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-// Ensure /api prefix is always present
-// If API_URL is already /api or ends with /api, use it as is
-// Otherwise, append /api to it
-let BASE_URL: string;
-if (API_URL === '/api' || API_URL.endsWith('/api')) {
-  BASE_URL = API_URL;
-} else if (API_URL.endsWith('/')) {
-  BASE_URL = `${API_URL}api`;
-} else {
-  BASE_URL = `${API_URL}/api`;
-}
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+console.log(`API Client configured with base URL: ${BASE_URL}`);
 
 // Create axios instance
 export const apiClient = axios.create({
   baseURL: BASE_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
@@ -33,7 +24,7 @@ apiClient.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 // Response interceptor to handle token refresh
@@ -88,8 +79,8 @@ apiClient.interceptors.response.use(
       if (!refreshToken) {
         // No refresh token, logout
         useAuthStore.getState().clearAuth();
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
         }
         return Promise.reject(error);
       }
@@ -118,8 +109,8 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError as Error, null);
         useAuthStore.getState().clearAuth();
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
         }
         return Promise.reject(refreshError);
       } finally {
@@ -128,5 +119,5 @@ apiClient.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
