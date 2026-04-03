@@ -18,6 +18,7 @@ import { createEmergencyWithVolunteers } from "@/services/emergencies";
 import { getVolunteers } from "@/services/volunteers";
 import { fromDatetimeLocalString } from "@/utils/dateHelpers";
 import { Volunteer } from "@/types/volunteer";
+import { TRIAGE_LEVELS } from "@/constants/triage";
 
 export default function NuevaEmergenciaPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function NuevaEmergenciaPage() {
   const [address, setAddress] = React.useState("");
   const [callReason, setCallReason] = React.useState("");
   const [dateTime, setDateTime] = React.useState<string>("");
+  const [triageLevel, setTriageLevel] = React.useState(3);
 
   React.useEffect(() => {
     const fetchVolunteers = async () => {
@@ -82,6 +84,7 @@ export default function NuevaEmergenciaPage() {
     address: false,
     callReason: false,
     dateTime: false,
+    triageLevel: false,
   });
 
   const validations = {
@@ -94,6 +97,7 @@ export default function NuevaEmergenciaPage() {
     address: address.trim().length > 3,
     callReason: callReason.trim().length > 3,
     dateTime: !!dateTime,
+    triageLevel: triageLevel >= 1 && triageLevel <= 5,
   };
 
   const isValid = Object.values(validations).every((v) => v);
@@ -133,6 +137,10 @@ export default function NuevaEmergenciaPage() {
         return !validations.dateTime
           ? "La fecha y hora son requeridas"
           : undefined;
+      case "triageLevel":
+        return !validations.triageLevel
+          ? "Selecciona un nivel de triage"
+          : undefined;
     }
   };
 
@@ -151,6 +159,7 @@ export default function NuevaEmergenciaPage() {
         address: true,
         callReason: true,
         dateTime: true,
+        triageLevel: true,
       });
 
       // Show error message with specific invalid fields
@@ -167,14 +176,15 @@ export default function NuevaEmergenciaPage() {
             address: "Dirección",
             callReason: "Motivo de llamada",
             dateTime: "Fecha y hora",
+            triageLevel: "Triage",
           };
           return fieldNames[field];
         });
 
       setError(
         `Por favor completa los siguientes campos correctamente: ${invalidFields.join(
-          ", "
-        )}`
+          ", ",
+        )}`,
       );
       return;
     }
@@ -194,6 +204,7 @@ export default function NuevaEmergenciaPage() {
           address,
           callReason,
           dateTime: fromDatetimeLocalString(dateTime),
+          triageLevel,
         },
         volunteerIds: Array.from(selectedVolunteers),
       });
@@ -202,7 +213,7 @@ export default function NuevaEmergenciaPage() {
       const apiError = err as { response?: { data?: { error?: string } } };
       setError(
         apiError.response?.data?.error ||
-          "Error al crear la emergencia. Inténtalo de nuevo."
+          "Error al crear la emergencia. Inténtalo de nuevo.",
       );
       setSubmitting(false);
     }
@@ -332,6 +343,64 @@ export default function NuevaEmergenciaPage() {
           </CardBody>
         </Card>
 
+        {/* Triage — selector visual por colores */}
+        <Card className="border border-foreground/10">
+          <CardBody className="space-y-6">
+            <h3 className="text-lg font-semibold">Clasificación de triage</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 px-3 pb-4">
+              {TRIAGE_LEVELS.map((t) => {
+                const selected = triageLevel === t.level;
+                return (
+                  <button
+                    key={t.level}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={`Nivel ${t.level}, ${t.type}, color ${t.colorName}, tiempo objetivo ${t.waitTime}`}
+                    onClick={() => {
+                      setTriageLevel(t.level);
+                      setTouched((prev) => ({ ...prev, triageLevel: true }));
+                    }}
+                    className={[
+                      "rounded-xl border-2 p-4 text-left transition-all duration-200",
+                      "outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                      t.picker.idle,
+                      selected ? t.picker.selected : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full shrink-0 ${t.picker.dot}`}
+                        aria-hidden
+                      />
+                      <span className="text-2xl font-black tabular-nums leading-none text-foreground">
+                        {t.level}
+                      </span>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-foreground/50">
+                        {t.colorName}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-foreground mt-3 leading-snug">
+                      {t.type}
+                    </p>
+                    <p className="text-xs text-foreground/65 mt-1.5 leading-relaxed">
+                      {t.waitTime}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {touched.triageLevel && !validations.triageLevel && (
+              <p className="text-sm text-danger font-medium">
+                {getErrorMessage("triageLevel")}
+              </p>
+            )}
+          </CardBody>
+        </Card>
+
         {/* Datos de la Emergencia */}
         <Card className="border border-foreground/10">
           <CardBody className="space-y-6">
@@ -412,6 +481,7 @@ export default function NuevaEmergenciaPage() {
                       <li>Motivo de llamada (mínimo 4 caracteres)</li>
                     )}
                     {!validations.dateTime && <li>Fecha y hora</li>}
+                    {!validations.triageLevel && <li>Nivel de triage</li>}
                   </ul>
                 </CardBody>
               </Card>

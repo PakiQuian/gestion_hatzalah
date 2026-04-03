@@ -28,6 +28,11 @@ import { FaSearch, FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
 import { getEmergencies, deleteEmergency } from "@/services/emergencies";
 import { Emergency } from "@/types/emergency";
+import {
+  getTriageByLevel,
+  getTriageShortLabel,
+  normalizeTriageLevel,
+} from "@/constants/triage";
 
 export default function EmergenciasPage() {
   const [mounted, setMounted] = React.useState(false);
@@ -121,6 +126,24 @@ export default function EmergenciasPage() {
     return "pending";
   };
 
+  const getTriageChip = (e: Emergency) => {
+    const level = normalizeTriageLevel(e.triageLevel);
+    const t = getTriageByLevel(level);
+    const title = `${t.type} (${t.colorName}) — ${t.waitTime}`;
+    if (t.chipColor) {
+      return (
+        <Chip color={t.chipColor} variant="flat" size="sm" title={title}>
+          {getTriageShortLabel(level)}
+        </Chip>
+      );
+    }
+    return (
+      <Chip variant="flat" size="sm" classNames={t.chipClassNames} title={title}>
+        {getTriageShortLabel(level)}
+      </Chip>
+    );
+  };
+
   const getStatusChip = (status: string) => {
     switch (status) {
       case "pending":
@@ -157,8 +180,7 @@ export default function EmergenciasPage() {
   };
 
   const filtered = React.useMemo(() => {
-    // Status filtering is done on frontend since it's computed from multiple fields
-    return emergencies.filter((e) => {
+    const arr = emergencies.filter((e) => {
       const status = getEmergencyStatus(e);
       const matchesFilter =
         activeFilter === "all" ||
@@ -170,6 +192,15 @@ export default function EmergenciasPage() {
 
       return matchesFilter;
     });
+    arr.sort((a, b) => {
+      const ta = normalizeTriageLevel(a.triageLevel);
+      const tb = normalizeTriageLevel(b.triageLevel);
+      if (ta !== tb) return ta - tb;
+      return (
+        new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime()
+      );
+    });
+    return arr;
   }, [emergencies, activeFilter]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
@@ -280,7 +311,7 @@ export default function EmergenciasPage() {
                 }
               >
                 <TableHeader>
-                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
                   <TableColumn>Dirección</TableColumn>
@@ -300,7 +331,10 @@ export default function EmergenciasPage() {
                       className="[&>td]:!text-current"
                     >
                       <TableCell>
-                        {getStatusChip(getEmergencyStatus(e))}
+                        <div className="flex flex-wrap gap-1 items-center">
+                          {getTriageChip(e)}
+                          {getStatusChip(getEmergencyStatus(e))}
+                        </div>
                       </TableCell>
                       <TableCell className="font-medium">
                         {e.patientLastName}, {e.patientName}
@@ -399,7 +433,7 @@ export default function EmergenciasPage() {
                 }
               >
                 <TableHeader>
-                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
                   <TableColumn>Dirección</TableColumn>
@@ -419,7 +453,10 @@ export default function EmergenciasPage() {
                       className="[&>td]:!text-current"
                     >
                       <TableCell>
-                        {getStatusChip(getEmergencyStatus(e))}
+                        <div className="flex flex-wrap gap-1 items-center">
+                          {getTriageChip(e)}
+                          {getStatusChip(getEmergencyStatus(e))}
+                        </div>
                       </TableCell>
                       <TableCell className="font-medium">
                         {e.patientLastName}, {e.patientName}
@@ -521,7 +558,7 @@ export default function EmergenciasPage() {
                 }
               >
                 <TableHeader>
-                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
                   <TableColumn>Dirección</TableColumn>
@@ -543,7 +580,10 @@ export default function EmergenciasPage() {
                       className="[&>td]:!text-current"
                     >
                       <TableCell>
-                        {getStatusChip(getEmergencyStatus(e))}
+                        <div className="flex flex-wrap gap-1 items-center">
+                          {getTriageChip(e)}
+                          {getStatusChip(getEmergencyStatus(e))}
+                        </div>
                       </TableCell>
                       <TableCell className="font-medium">
                         {e.patientLastName}, {e.patientName}
@@ -645,7 +685,7 @@ export default function EmergenciasPage() {
                 }
               >
                 <TableHeader>
-                  <TableColumn>Estado</TableColumn>
+                  <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
                   <TableColumn>Dirección</TableColumn>
@@ -665,7 +705,10 @@ export default function EmergenciasPage() {
                       className="[&>td]:!text-current"
                     >
                       <TableCell>
-                        {getStatusChip(getEmergencyStatus(e))}
+                        <div className="flex flex-wrap gap-1 items-center">
+                          {getTriageChip(e)}
+                          {getStatusChip(getEmergencyStatus(e))}
+                        </div>
                       </TableCell>
                       <TableCell className="font-medium">
                         {e.patientLastName}, {e.patientName}

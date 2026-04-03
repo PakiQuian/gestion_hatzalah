@@ -3,6 +3,7 @@ export type Emergency = {
   address: string;
   dateTime: string;
   reportFK?: number;
+  triageLevel: number;
   patientName: string;
   patientLastName: string;
   patientAge: number;
@@ -21,6 +22,7 @@ export type CreateEmergencyRequest = {
   address: string;
   dateTime: string;
   reportFK?: number;
+  triageLevel: number;
   patientName: string;
   patientLastName: string;
   patientAge: number;
@@ -38,6 +40,7 @@ export type CreateEmergencyWithVolunteersRequest = {
 export type UpdateEmergencyRequest = {
   address?: string;
   callReason?: string;
+  triageLevel?: number;
   arrivalDateTime?: string;
   endServiceDateTime?: string;
   patientName?: string;

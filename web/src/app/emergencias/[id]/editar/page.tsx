@@ -23,6 +23,7 @@ import {
 } from "@/api/volunteersXEmergency";
 import { Emergency, UpdateEmergencyRequest } from "@/types/emergency";
 import { Volunteer } from "@/types/volunteer";
+import { TRIAGE_LEVELS, getTriageSelectLabel, normalizeTriageLevel } from "@/constants/triage";
 import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   toDatetimeLocalString,
@@ -66,6 +67,7 @@ export default function EditarEmergenciaPage() {
   // Campos editables de la emergencia
   const [address, setAddress] = React.useState("");
   const [callReason, setCallReason] = React.useState("");
+  const [triageLevel, setTriageLevel] = React.useState(3);
   const [arrivalDateTime, setArrivalDateTime] = React.useState<string>("");
   const [endServiceDateTime, setEndServiceDateTime] =
     React.useState<string>("");
@@ -87,6 +89,7 @@ export default function EditarEmergenciaPage() {
         // Datos de la emergencia
         setAddress(data.address);
         setCallReason(data.callReason);
+        setTriageLevel(normalizeTriageLevel(data.triageLevel));
 
         // Convertir las fechas ISO a formato datetime-local
         if (data.arrivalDateTime) {
@@ -160,6 +163,7 @@ export default function EditarEmergenciaPage() {
       const updateData: UpdateEmergencyRequest = {
         address,
         callReason,
+        triageLevel,
         patientName,
         patientLastName,
         patientAge: parseInt(patientAge),
@@ -325,6 +329,28 @@ export default function EditarEmergenciaPage() {
         {/* Detalles de la Emergencia */}
         <SectionCard title="Detalles de la Emergencia">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Triage"
+              placeholder="Seleccionar nivel"
+              selectedKeys={[String(triageLevel)]}
+              onSelectionChange={(keys) => {
+                const value = Array.from(keys)[0] as string;
+                if (value) setTriageLevel(Number(value));
+              }}
+              isRequired
+              radius="lg"
+              className="md:col-span-2"
+              description="Clasificación de urgencia"
+            >
+              {TRIAGE_LEVELS.map((t) => (
+                <SelectItem
+                  key={String(t.level)}
+                  textValue={getTriageSelectLabel(t)}
+                >
+                  {getTriageSelectLabel(t)}
+                </SelectItem>
+              ))}
+            </Select>
             <Input
               label="Dirección"
               value={address}

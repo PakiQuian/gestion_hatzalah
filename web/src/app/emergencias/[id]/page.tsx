@@ -8,6 +8,11 @@ import { Button, Chip, Spinner, Divider, Card, CardBody } from "@heroui/react";
 import { getEmergencyById } from "@/services/emergencies";
 import { getVolunteersByEmergency } from "@/api/volunteersXEmergency";
 import { Emergency } from "@/types/emergency";
+import {
+  getTriageByLevel,
+  getTriageShortLabel,
+  normalizeTriageLevel,
+} from "@/constants/triage";
 import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   formatArgentinaDateTime,
@@ -64,6 +69,29 @@ export default function EmergenciaDetallePage() {
     if (emergency.endServiceDateTime) return "finished";
     if (emergency.arrivalDateTime) return "inProgress";
     return "pending";
+  };
+
+  const getTriageChip = (e: Emergency) => {
+    const level = normalizeTriageLevel(e.triageLevel);
+    const t = getTriageByLevel(level);
+    const title = `${t.type} (${t.colorName}) — ${t.waitTime}`;
+    if (t.chipColor) {
+      return (
+        <Chip color={t.chipColor} variant="flat" size="lg" title={title}>
+          {getTriageShortLabel(level)}
+        </Chip>
+      );
+    }
+    return (
+      <Chip
+        variant="flat"
+        size="lg"
+        classNames={t.chipClassNames}
+        title={title}
+      >
+        {getTriageShortLabel(level)}
+      </Chip>
+    );
   };
 
   const getStatusChip = (status: string) => {
@@ -148,7 +176,8 @@ export default function EmergenciaDetallePage() {
           { label: "Detalle" },
         ]}
         actions={
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-wrap gap-2 items-center">
+            {getTriageChip(emergency)}
             {getStatusChip(getEmergencyStatus(emergency))}
             <Button
               color="primary"
@@ -200,6 +229,25 @@ export default function EmergenciaDetallePage() {
           </span>
         </div>
         <div className="space-y-6">
+          <div className="space-y-2">
+            <p className="text-sm text-foreground/60">Triage</p>
+            {(() => {
+              const t = getTriageByLevel(
+                normalizeTriageLevel(emergency.triageLevel)
+              );
+              return (
+                <>
+                  <p className="text-lg font-semibold">
+                    Nivel {t.level} — {t.type} ({t.colorName})
+                  </p>
+                  <p className="text-sm text-foreground/70">
+                    Tiempo objetivo: {t.waitTime}
+                  </p>
+                </>
+              );
+            })()}
+          </div>
+          <Divider />
           <div className="space-y-1">
             <p className="text-sm text-foreground/60">Dirección</p>
             <p className="text-lg font-semibold">{emergency.address}</p>
