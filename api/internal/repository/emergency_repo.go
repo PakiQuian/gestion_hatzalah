@@ -110,6 +110,7 @@ func (r *EmergencyRepository) GetActive(ctx context.Context) ([]model.Emergency,
 		Model(&emergencies).
 		Relation("Report").
 		Where("e.active = ?", true).
+		Order("e.triage_level ASC", "e.datetime ASC").
 		Scan(ctx)
 	return emergencies, err
 }
@@ -122,6 +123,7 @@ func (r *EmergencyRepository) GetActiveByUserID(ctx context.Context, userID int6
 		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
 		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
 		Where("v.user_fk = ? AND e.active = ?", userID, true).
+		Order("e.triage_level ASC", "e.datetime ASC").
 		Scan(ctx)
 	return emergencies, err
 }
