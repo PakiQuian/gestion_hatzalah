@@ -120,3 +120,19 @@ func (h *InventoryInstanceHandler) Delete(c *gin.Context) {
 
 	c.JSON(http.StatusNoContent, nil)
 }
+
+func (h *InventoryInstanceHandler) GetExpiringSoon(c *gin.Context) {
+	days, err := strconv.Atoi(c.DefaultQuery("days", strconv.Itoa(service.ExpiryAlertDays)))
+	if err != nil {
+		days = service.ExpiryAlertDays
+	}
+	instances, err := h.service.GetExpiringSoon(context.Background(), days)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if instances == nil {
+		instances = []model.InventoryInstance{}
+	}
+	c.JSON(http.StatusOK, instances)
+}

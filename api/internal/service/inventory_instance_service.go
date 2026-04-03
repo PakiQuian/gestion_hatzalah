@@ -4,14 +4,33 @@ import (
 	"context"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/websocket"
 )
+
+const ExpiryAlertDays = 30
 
 type InventoryInstanceService struct {
 	repo *repository.InventoryInstanceRepository
+	hub  *websocket.Hub
 }
 
 func NewInventoryInstanceService(repo *repository.InventoryInstanceRepository) *InventoryInstanceService {
 	return &InventoryInstanceService{repo: repo}
+}
+
+func (s *InventoryInstanceService) SetHub(hub *websocket.Hub) {
+	s.hub = hub
+}
+
+func (s *InventoryInstanceService) BroadcastExpiringSoon(ctx context.Context) {
+	if s.hub == nil {
+		return
+	}
+	instances, err := s.repo.GetExpiringSoon(ctx, ExpiryAlertDays)
+	if err != nil || len(instances) == 0 {
+		return
+	}
+	s.hub.Broadcast("expiring_items", instances)
 }
 
 func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {
