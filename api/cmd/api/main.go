@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"time"
+
 	"gestion-hatzalah/internal/app"
 	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/handler"
@@ -73,6 +76,24 @@ func main() {
 	go hub.Run()
 	emergencyService.SetHub(hub)
 	reportService.SetHub(hub)
+	inventoryInstanceService.SetHub(hub)
+
+	// Batch job: broadcast expiring items every day at 3am
+	go func() {
+		for {
+			now := time.Now()
+			next3AM := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, now.Location())
+			if !now.Before(next3AM) {
+				next3AM = next3AM.Add(24 * time.Hour)
+			}
+			time.Sleep(time.Until(next3AM))
+			inventoryInstanceService.BroadcastExpiringSoon(context.Background())
+			ticker := time.NewTicker(24 * time.Hour)
+			for range ticker.C {
+				inventoryInstanceService.BroadcastExpiringSoon(context.Background())
+			}
+		}
+	}()
 
 	// Initialize handlers
 	authHandler := handler.NewAuthHandler(db)
@@ -94,7 +115,7 @@ func main() {
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
 	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService, emergencyService)
-	wsHandler := handler.NewWebSocketHandler(hub, emergencyService)
+	wsHandler := handler.NewWebSocketHandler(hub, emergencyService, inventoryInstanceService)
 
 	// Set Gin mode based on debug
 	if !cfg.Debug {
@@ -243,6 +264,7 @@ func main() {
 	// Inventory Instance endpoints
 	r.GET("/inventory-instances", inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", inventoryInstanceHandler.Create)
+	r.GET("/inventory-instances/expiring-soon", inventoryInstanceHandler.GetExpiringSoon)
 	r.GET("/inventory-instances/:id", inventoryInstanceHandler.GetByID)
 	r.PUT("/inventory-instances/:id", inventoryInstanceHandler.Update)
 	r.DELETE("/inventory-instances/:id", inventoryInstanceHandler.Delete)

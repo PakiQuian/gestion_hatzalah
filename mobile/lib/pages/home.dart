@@ -19,7 +19,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String? _lastToken;
-
   @override
   void initState() {
     super.initState();
@@ -396,7 +395,7 @@ class _HomePageState extends State<HomePage> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.5,
+        childAspectRatio: 1.3,
       ),
       itemCount: actions.length,
       itemBuilder: (context, index) {

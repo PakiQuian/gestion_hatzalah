@@ -42,6 +42,8 @@ func (r *InventoryInstanceRepository) GetAll(ctx context.Context, search string,
 		query = query.Where("ii.status = ?", status)
 	}
 
+	query = query.OrderExpr("(ii.expiration_date IS NULL) ASC, ii.expiration_date ASC")
+
 	err := query.Scan(ctx)
 	return instances, err
 }
@@ -162,6 +164,7 @@ func (r *InventoryInstanceRepository) GetExpiringSoon(ctx context.Context, days 
 		Relation("ConsumptionLogs").
 		Where("ii.expiration_date <= NOW() + INTERVAL ? DAY", days).
 		Where("ii.expiration_date IS NOT NULL").
+		Order("ii.expiration_date ASC").
 		Scan(ctx)
 	return instances, err
 }

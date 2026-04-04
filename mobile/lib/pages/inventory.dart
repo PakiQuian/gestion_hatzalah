@@ -13,6 +13,8 @@ import '../data/models/inventory_instance_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/user_provider.dart';
 
+const int kExpiryAlertDays = 30;
+
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key});
 
@@ -251,16 +253,19 @@ class _InventoryPageState extends State<InventoryPage> {
     final statusColor = _getStatusColor(instance.status);
     final statusLabel = _getStatusLabel(instance.status);
     final isExpiringSoon = instance.expirationDate != null &&
-        instance.expirationDate!.difference(DateTime.now()).inDays <= 30 &&
+        instance.expirationDate!.difference(DateTime.now()).inDays <= kExpiryAlertDays &&
         instance.expirationDate!.difference(DateTime.now()).inDays > 0;
     final isExpired = instance.expirationDate != null &&
         instance.expirationDate!.isBefore(DateTime.now());
+    final isAlerted = isExpiringSoon || isExpired;
 
     return Card(
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 12),
+      color: isAlerted ? Colors.red.shade50 : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
+        side: isAlerted ? BorderSide(color: Colors.red.shade200) : BorderSide.none,
       ),
       child: InkWell(
         onTap: () {
@@ -350,32 +355,18 @@ class _InventoryPageState extends State<InventoryPage> {
                 Row(
                   children: [
                     Icon(
-                      isExpired
-                          ? Icons.warning
-                          : isExpiringSoon
-                              ? Icons.warning_amber
-                              : Icons.calendar_today,
+                      isAlerted ? Icons.warning : Icons.calendar_today,
                       size: 16,
-                      color: isExpired
-                          ? Colors.red
-                          : isExpiringSoon
-                              ? Colors.orange
-                              : Colors.grey[600],
+                      color: isAlerted ? Colors.red : Colors.grey[600],
                     ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         'Vence: ${_formatDate(instance.expirationDate!)}',
                         style: TextStyle(
-                          color: isExpired
-                              ? Colors.red
-                              : isExpiringSoon
-                                  ? Colors.orange
-                                  : Colors.grey[700],
+                          color: isAlerted ? Colors.red : Colors.grey[700],
                           fontSize: 14,
-                          fontWeight: isExpired || isExpiringSoon
-                              ? FontWeight.w600
-                              : FontWeight.normal,
+                          fontWeight: isAlerted ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),
                     ),

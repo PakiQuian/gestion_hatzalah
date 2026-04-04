@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 // Project imports:
 import 'package:mobile/data/models/emergency_model.dart';
+import 'package:mobile/data/models/inventory_instance_model.dart';
 import 'package:mobile/data/services/websocket_service.dart';
 
 class EmergencyProvider with ChangeNotifier {
   final WebSocketService _webSocketService;
   List<Emergency> _activeEmergencies = [];
+  List<InventoryInstance> _expiringItems = [];
   bool _isLoading = false;
   bool _isConnected = false;
   String? _error;
@@ -16,6 +18,7 @@ class EmergencyProvider with ChangeNotifier {
   EmergencyProvider(this._webSocketService);
 
   List<Emergency> get activeEmergencies => _activeEmergencies;
+  List<InventoryInstance> get expiringItems => _expiringItems;
   bool get isLoading => _isLoading;
   bool get isConnected => _isConnected;
   String? get error => _error;
@@ -82,6 +85,14 @@ class EmergencyProvider with ChangeNotifier {
           _error = null;
           notifyListeners();
         }
+      }
+    } else if (type == 'expiring_items') {
+      if (payload is List) {
+        _expiringItems = payload
+            .map((json) => InventoryInstance.fromJson(json as Map<String, dynamic>))
+            .toList();
+        _error = null;
+        notifyListeners();
       }
     }
   }

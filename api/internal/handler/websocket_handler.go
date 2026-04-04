@@ -14,8 +14,9 @@ import (
 )
 
 type WebSocketHandler struct {
-	hub              *ws.Hub
-	emergencyService *service.EmergencyService
+	hub                      *ws.Hub
+	emergencyService         *service.EmergencyService
+	inventoryInstanceService *service.InventoryInstanceService
 }
 
 var upgrader = websocket.Upgrader{
@@ -26,10 +27,11 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-func NewWebSocketHandler(hub *ws.Hub, emergencyService *service.EmergencyService) *WebSocketHandler {
+func NewWebSocketHandler(hub *ws.Hub, emergencyService *service.EmergencyService, inventoryInstanceService *service.InventoryInstanceService) *WebSocketHandler {
 	return &WebSocketHandler{
-		hub:              hub,
-		emergencyService: emergencyService,
+		hub:                      hub,
+		emergencyService:         emergencyService,
+		inventoryInstanceService: inventoryInstanceService,
 	}
 }
 
@@ -78,6 +80,18 @@ func (h *WebSocketHandler) HandleWebSocket(c *gin.Context) {
 		msg := ws.Message{
 			Type:    "active_emergencies",
 			Payload: activeEmergencies,
+		}
+		data, err := json.Marshal(msg)
+		if err == nil {
+			client.Send(data)
+		}
+	}
+
+	expiring, err := h.inventoryInstanceService.GetExpiringSoon(c.Request.Context(), service.ExpiryAlertDays)
+	if err == nil && len(expiring) > 0 {
+		msg := ws.Message{
+			Type:    "expiring_items",
+			Payload: expiring,
 		}
 		data, err := json.Marshal(msg)
 		if err == nil {
