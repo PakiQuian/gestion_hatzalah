@@ -239,18 +239,11 @@ class _InventoryPageState extends State<InventoryPage> {
       );
     }
 
-    final sortedInstances = List<InventoryInstance>.from(instances)
-      ..sort((a, b) {
-        if (a.expirationDate == null) return 1;
-        if (b.expirationDate == null) return -1;
-        return a.expirationDate!.compareTo(b.expirationDate!);
-      });
-
     return ListView.builder(
       padding: const EdgeInsets.all(16.0),
-      itemCount: sortedInstances.length,
+      itemCount: instances.length,
       itemBuilder: (context, index) {
-        final instance = sortedInstances[index];
+        final instance = instances[index];
         return _buildInventoryCard(context, instance);
       },
     );
