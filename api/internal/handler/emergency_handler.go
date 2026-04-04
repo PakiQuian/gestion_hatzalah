@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -40,6 +41,10 @@ func (h *EmergencyHandler) Create(c *gin.Context) {
 	}
 
 	if err := h.service.CreateEmergency(context.Background(), &emergency); err != nil {
+		if errors.Is(err, service.ErrInvalidTriageLevel) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -65,6 +70,10 @@ func (h *EmergencyHandler) CreateWithVolunteers(c *gin.Context) {
 	}
 
 	if err := h.service.CreateEmergencyWithVolunteers(context.Background(), &req.Emergency, req.VolunteerIDs); err != nil {
+		if errors.Is(err, service.ErrInvalidTriageLevel) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -173,6 +182,10 @@ func (h *EmergencyHandler) Update(c *gin.Context) {
 	emergency.ReportFK = existingEmergency.ReportFK
 	emergency.DateTime = existingEmergency.DateTime
 	emergency.CreatedAt = existingEmergency.CreatedAt
+
+	if emergency.TriageLevel < 1 || emergency.TriageLevel > 5 {
+		emergency.TriageLevel = existingEmergency.TriageLevel
+	}
 
 	if err := h.service.UpdateEmergency(context.Background(), &emergency); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

@@ -22,6 +22,7 @@ type Emergency struct {
 	PatientPhone    string `bun:",notnull" json:"patientPhone"`
 
 	// Emergency service details
+	TriageLevel        int        `bun:"triage_level,notnull" json:"triageLevel"`
 	CallReason         string     `bun:",notnull" json:"callReason"`
 	ArrivalDateTime    *time.Time `bun:"column:arrival_datetime,nullzero" json:"arrivalDateTime,omitempty"`
 	EndServiceDateTime *time.Time `bun:"column:end_service_datetime,nullzero" json:"endServiceDateTime,omitempty"`

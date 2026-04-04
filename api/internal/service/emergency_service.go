@@ -2,11 +2,21 @@ package service
 
 import (
 	"context"
+	"errors"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/websocket"
 	"time"
 )
+
+var ErrInvalidTriageLevel = errors.New("triageLevel must be an integer from 1 to 5")
+
+func validateTriageLevel(n int) error {
+	if n < 1 || n > 5 {
+		return ErrInvalidTriageLevel
+	}
+	return nil
+}
 
 type EmergencyService struct {
 	repo       *repository.EmergencyRepository
@@ -46,6 +56,9 @@ func (s *EmergencyService) ListEmergencies(ctx context.Context, search string) (
 }
 
 func (s *EmergencyService) CreateEmergency(ctx context.Context, emergency *model.Emergency) error {
+	if err := validateTriageLevel(emergency.TriageLevel); err != nil {
+		return err
+	}
 	err := s.repo.Create(ctx, emergency)
 	if err == nil {
 		s.BroadcastActiveEmergenciesUpdated(ctx)
@@ -54,6 +67,9 @@ func (s *EmergencyService) CreateEmergency(ctx context.Context, emergency *model
 }
 
 func (s *EmergencyService) CreateEmergencyWithVolunteers(ctx context.Context, emergency *model.Emergency, volunteerIDs []int64) error {
+	if err := validateTriageLevel(emergency.TriageLevel); err != nil {
+		return err
+	}
 	// Validar que no haya más de 10 voluntarios
 	if len(volunteerIDs) > 10 {
 		return repository.ErrTooManyVolunteers
@@ -116,6 +132,9 @@ func (s *EmergencyService) GetEmergenciesByDateRange(ctx context.Context, startD
 }
 
 func (s *EmergencyService) UpdateEmergency(ctx context.Context, emergency *model.Emergency) error {
+	if err := validateTriageLevel(emergency.TriageLevel); err != nil {
+		return err
+	}
 	err := s.repo.Update(ctx, emergency)
 	if err == nil {
 		s.BroadcastActiveEmergenciesUpdated(ctx)

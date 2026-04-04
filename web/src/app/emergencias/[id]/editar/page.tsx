@@ -23,6 +23,7 @@ import {
 } from "@/api/volunteersXEmergency";
 import { Emergency, UpdateEmergencyRequest } from "@/types/emergency";
 import { Volunteer } from "@/types/volunteer";
+import { TRIAGE_LEVELS, normalizeTriageLevel } from "@/constants/triage";
 import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   toDatetimeLocalString,
@@ -66,6 +67,8 @@ export default function EditarEmergenciaPage() {
   // Campos editables de la emergencia
   const [address, setAddress] = React.useState("");
   const [callReason, setCallReason] = React.useState("");
+  const [triageLevel, setTriageLevel] = React.useState(3);
+  const [triageFieldTouched, setTriageFieldTouched] = React.useState(false);
   const [arrivalDateTime, setArrivalDateTime] = React.useState<string>("");
   const [endServiceDateTime, setEndServiceDateTime] =
     React.useState<string>("");
@@ -87,6 +90,7 @@ export default function EditarEmergenciaPage() {
         // Datos de la emergencia
         setAddress(data.address);
         setCallReason(data.callReason);
+        setTriageLevel(normalizeTriageLevel(data.triageLevel));
 
         // Convertir las fechas ISO a formato datetime-local
         if (data.arrivalDateTime) {
@@ -124,6 +128,8 @@ export default function EditarEmergenciaPage() {
     fetchEmergency();
   }, [id]);
 
+  const triageValid = triageLevel >= 1 && triageLevel <= 5;
+
   const isValid =
     patientName.trim().length > 1 &&
     patientLastName.trim().length > 1 &&
@@ -133,7 +139,8 @@ export default function EditarEmergenciaPage() {
     patientSex.trim().length > 0 &&
     patientPhone.trim().length > 0 &&
     address.trim().length > 3 &&
-    callReason.trim().length > 3;
+    callReason.trim().length > 3 &&
+    triageValid;
 
   const handleVolunteerToggle = (volunteerId: number) => {
     const newAssigned = new Set(assignedVolunteers);
@@ -160,6 +167,7 @@ export default function EditarEmergenciaPage() {
       const updateData: UpdateEmergencyRequest = {
         address,
         callReason,
+        triageLevel,
         patientName,
         patientLastName,
         patientAge: parseInt(patientAge),
@@ -321,6 +329,64 @@ export default function EditarEmergenciaPage() {
             />
           </div>
         </SectionCard>
+
+        {/* Triage — selector visual por colores (misma UI que crear) */}
+        <Card className="border border-foreground/10">
+          <CardBody className="space-y-6">
+            <h3 className="text-lg font-semibold">Clasificación de triage</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 px-3 pb-4">
+              {TRIAGE_LEVELS.map((t) => {
+                const selected = triageLevel === t.level;
+                return (
+                  <button
+                    key={t.level}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={`Nivel ${t.level}, ${t.type}, color ${t.colorName}, tiempo objetivo ${t.waitTime}`}
+                    onClick={() => {
+                      setTriageLevel(t.level);
+                      setTriageFieldTouched(true);
+                    }}
+                    className={[
+                      "rounded-xl border-2 p-4 text-left transition-all duration-200",
+                      "outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                      t.picker.idle,
+                      selected ? t.picker.selected : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full shrink-0 ${t.picker.dot}`}
+                        aria-hidden
+                      />
+                      <span className="text-2xl font-black tabular-nums leading-none text-foreground">
+                        {t.level}
+                      </span>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-foreground/50">
+                        {t.colorName}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-foreground mt-3 leading-snug">
+                      {t.type}
+                    </p>
+                    <p className="text-xs text-foreground/65 mt-1.5 leading-relaxed">
+                      {t.waitTime}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {triageFieldTouched && !triageValid && (
+              <p className="text-sm text-danger font-medium">
+                Selecciona un nivel de triage
+              </p>
+            )}
+          </CardBody>
+        </Card>
 
         {/* Detalles de la Emergencia */}
         <SectionCard title="Detalles de la Emergencia">
