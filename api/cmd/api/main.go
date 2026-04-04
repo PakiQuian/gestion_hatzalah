@@ -8,6 +8,7 @@ import (
 	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/handler"
 	"gestion-hatzalah/internal/logger"
+	"gestion-hatzalah/internal/mailer"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
 	"gestion-hatzalah/internal/websocket"
@@ -28,6 +29,15 @@ func main() {
 	db := app.ConnectDB(cfg.DB.DSN, cfg.Debug)
 
 	auth.InitJWT(cfg.JWT.Secret)
+
+	// Initialize mailer (inject into services as triggers are added)
+	mailClient := mailer.NewSMTPMailer(
+		cfg.Mail.Host,
+		cfg.Mail.Port,
+		cfg.Mail.From,
+		cfg.Mail.Password,
+	)
+	_ = mailClient
 
 	// Initialize Unit of Work
 	uow := repository.NewUnitOfWork(db)

@@ -16,6 +16,12 @@ type Config struct {
 	JWT struct {
 		Secret string
 	}
+	Mail struct {
+		Host     string
+		Port     string
+		From     string
+		Password string
+	}
 	Debug bool
 }
 
@@ -33,6 +39,10 @@ func LoadConfig() *Config {
 		cfg.Server.Port = "8080"
 	}
 	cfg.JWT.Secret = viper.GetString("JWT_SECRET")
+	cfg.Mail.Host = viper.GetString("MAIL_HOST")
+	cfg.Mail.Port = viper.GetString("MAIL_PORT")
+	cfg.Mail.From = viper.GetString("MAIL_FROM")
+	cfg.Mail.Password = viper.GetString("MAIL_PASSWORD")
 	cfg.Debug = viper.GetBool("DEBUG")
 	return &cfg
 }
