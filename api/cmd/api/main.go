@@ -59,6 +59,7 @@ func main() {
 	itemRepo := repository.NewItemRepository(db)
 	reportRepo := repository.NewReportRepository(db)
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
+	itemRequestRepo := repository.NewItemRequestRepository(db)
 	volunteerRepo := repository.NewVolunteerRepository(db)
 	volunteersXEmergencyRepo := repository.NewVolunteersXEmergencyRepository(db)
 
@@ -80,6 +81,7 @@ func main() {
 	itemService := service.NewItemService(itemRepo)
 	reportService := service.NewReportService(reportRepo, emergencyService, uow)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
+	itemRequestService := service.NewItemRequestService(itemRequestRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 
 	hub := websocket.NewHub()
@@ -123,6 +125,7 @@ func main() {
 	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
+	itemRequestHandler := handler.NewItemRequestHandler(itemRequestService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
 	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService, emergencyService)
 	wsHandler := handler.NewWebSocketHandler(hub, emergencyService, inventoryInstanceService)
@@ -255,6 +258,15 @@ func main() {
 	r.DELETE("/institutions/:id", institutionHandler.Delete)
 	r.GET("/institutions/name/:name", institutionHandler.GetByName)
 	r.GET("/institutions/address/:address", institutionHandler.GetByAddress)
+
+	// Item Request endpoints
+	r.GET("/item-requests", itemRequestHandler.List)
+	r.POST("/item-requests", itemRequestHandler.Create)
+	r.GET("/item-requests/pending", itemRequestHandler.GetPending)
+	r.GET("/item-requests/volunteer/:volunteerFK", itemRequestHandler.GetByVolunteerFK)
+	r.GET("/item-requests/:id", itemRequestHandler.GetByID)
+	r.PATCH("/item-requests/:id/ready", itemRequestHandler.MarkAsReady)
+	r.DELETE("/item-requests/:id", itemRequestHandler.Delete)
 
 	// Item Category endpoints
 	r.GET("/item-categories", itemCategoryHandler.List)
