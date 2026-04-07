@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../data/models/item_request_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/item_request_provider.dart';
+import '../providers/user_provider.dart';
 
 class ItemRequestsPage extends StatefulWidget {
   const ItemRequestsPage({super.key});
@@ -25,8 +26,15 @@ class _ItemRequestsPageState extends State<ItemRequestsPage> {
   }
 
   Future<void> _load() async {
+    final userProvider = context.read<UserProvider>();
     final inventoryProvider = context.read<InventoryProvider>();
     final provider = context.read<ItemRequestProvider>();
+
+    // Load volunteer if not already loaded
+    if (inventoryProvider.currentVolunteer == null && userProvider.user != null) {
+      await inventoryProvider.loadVolunteer(userProvider.user!.id);
+    }
+
     final volunteer = inventoryProvider.currentVolunteer;
     if (volunteer != null) {
       await provider.loadRequests(volunteer.id);

@@ -9,8 +9,9 @@ import 'package:provider/provider.dart';
 // Project imports:
 import '../data/models/headquarters_model.dart';
 import '../data/models/item_model.dart';
-import '../providers/item_request_provider.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/item_request_provider.dart';
+import '../providers/user_provider.dart';
 
 class CreateItemRequestPage extends StatefulWidget {
   const CreateItemRequestPage({super.key});
@@ -29,9 +30,21 @@ class _CreateItemRequestPageState extends State<CreateItemRequestPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _init());
+  }
+
+  Future<void> _init() async {
+    final userProvider = context.read<UserProvider>();
+    final inventoryProvider = context.read<InventoryProvider>();
+
+    // Load volunteer if not already loaded
+    if (inventoryProvider.currentVolunteer == null && userProvider.user != null) {
+      await inventoryProvider.loadVolunteer(userProvider.user!.id);
+    }
+
+    if (mounted) {
       context.read<ItemRequestProvider>().loadFormData();
-    });
+    }
   }
 
   @override
