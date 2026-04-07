@@ -23,9 +23,9 @@ import {
   DropdownItem,
 } from "@heroui/react";
 import {
-  FaHome,
   FaUsers,
   FaAmbulance,
+  FaCalendarAlt,
   FaChartBar,
   FaUserMd,
   FaSun,
@@ -53,9 +53,9 @@ export default function AppNavbar() {
   }
 
   const menuItems = [
-    { href: "/", label: "Inicio", icon: FaHome },
     { href: "/voluntarios", label: "Voluntarios", icon: FaUsers },
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
+    { href: "/eventos", label: "Eventos", icon: FaCalendarAlt },
     { href: "/insumos", label: "Insumos", icon: FaBoxes },
     { href: "/reportes", label: "Reportes", icon: FaChartBar },
   ];

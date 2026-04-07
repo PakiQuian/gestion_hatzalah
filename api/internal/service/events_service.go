@@ -14,8 +14,8 @@ func NewEventsService(repo *repository.EventsRepository) *EventsService {
 	return &EventsService{repo: repo}
 }
 
-func (s *EventsService) ListEvents(ctx context.Context) ([]model.Event, error) {
-	return s.repo.GetAll(ctx)
+func (s *EventsService) ListEvents(ctx context.Context, name *string, eventTypeID *string, mandatory *string) ([]model.Event, error) {
+	return s.repo.GetAll(ctx, name, eventTypeID, mandatory)
 }
 
 func (s *EventsService) CreateEvent(ctx context.Context, event *model.Event) error {

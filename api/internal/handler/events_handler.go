@@ -7,6 +7,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,7 +20,25 @@ func NewEventsHandler(service *service.EventsService) *EventsHandler {
 }
 
 func (h *EventsHandler) List(c *gin.Context) {
-	events, err := h.service.ListEvents(context.Background())
+	nameQuery := c.Query("name")
+	eventTypeQuery := c.Query("event_type")
+	mandatoryQuery := c.Query("mandatory")
+
+	var name *string
+	var eventTypeID *string
+	var mandatory *string
+
+	if nameQuery != "" {
+		name = &nameQuery
+	}
+	if eventTypeQuery != "" {
+		eventTypeID = &eventTypeQuery
+	}
+	if mandatoryQuery != "" {
+		mandatory = &mandatoryQuery
+	}
+
+	events, err := h.service.ListEvents(context.Background(), name, eventTypeID, mandatory)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
