@@ -165,6 +165,14 @@ export default function InsumosPage() {
             </Button>
             <Button
               as={Link}
+              href="/insumos/pedidos"
+              variant="flat"
+              radius="lg"
+            >
+              Pedidos
+            </Button>
+            <Button
+              as={Link}
               href="/insumos/inventario/crear"
               color="primary"
               radius="lg"

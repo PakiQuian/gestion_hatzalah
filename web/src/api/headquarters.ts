@@ -6,3 +6,15 @@ export const getHeadquarters = async (): Promise<Headquarters[]> => {
   return response.data;
 };
 
+export const createHeadquarters = async (data: {
+  name: string;
+  address: string;
+}): Promise<Headquarters> => {
+  const response = await apiClient.post("/headquarters", data);
+  return response.data;
+};
+
+export const deleteHeadquarters = async (id: number): Promise<void> => {
+  await apiClient.delete(`/headquarters/${id}`);
+};
+

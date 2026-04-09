@@ -33,6 +33,7 @@ import {
   FaSignOutAlt,
   FaUser,
   FaBoxes,
+  FaBuilding,
 } from "react-icons/fa";
 
 export default function AppNavbar() {
@@ -57,6 +58,7 @@ export default function AppNavbar() {
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
     { href: "/eventos", label: "Eventos", icon: FaCalendarAlt },
     { href: "/insumos", label: "Insumos", icon: FaBoxes },
+    { href: "/sedes", label: "Sedes", icon: FaBuilding },
     { href: "/reportes", label: "Reportes", icon: FaChartBar },
   ];
 
