@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"gestion-hatzalah/internal/logger"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
 	"github.com/gin-gonic/gin"
@@ -37,7 +38,9 @@ func (h *EventAttenderHandler) Create(c *gin.Context) {
 		return
 	}
 
+	logger.Info("CreateEventAttender: UserFK=%d, EventFK=%d", eventAttender.UserFK, eventAttender.EventFK)
 	if err := h.service.CreateEventAttender(context.Background(), &eventAttender); err != nil {
+		logger.Error("CreateEventAttender failed: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

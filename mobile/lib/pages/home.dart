@@ -350,12 +350,12 @@ class _HomePageState extends State<HomePage> {
       //   'color': Colors.orange,
       //   'route': '/calendar',
       // },
-      // {
-      //   'title': 'Próximos Eventos',
-      //   'icon': Icons.event_outlined,
-      //   'color': Colors.green,
-      //   'route': '/events',
-      // },
+      {
+        'title': 'Próximos Eventos',
+        'icon': Icons.event_outlined,
+        'color': Colors.green,
+        'route': '/events',
+      },
       {
         'title': 'Reportes',
         'icon': Icons.description_outlined,
