@@ -385,6 +385,7 @@ export default function EventsPage() {
                               {new Date(event.eventDateTime).toLocaleTimeString("es-AR", {
                                 hour: "2-digit",
                                 minute: "2-digit",
+                                timeZone: "America/Argentina/Buenos_Aires",
                               })}
                             </div>
                           </button>

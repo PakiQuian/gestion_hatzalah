@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     environment:
       # Override DATABASE_DSN to use Docker service name 'mysql' instead of localhost
-      DATABASE_DSN: ${DB_USER}:${DB_PASSWORD}@tcp(mysql:3306)/${DB_NAME}?charset=utf8mb4&parseTime=True&loc=Local
+      DATABASE_DSN: ${DB_USER}:${DB_PASSWORD}@tcp(mysql:3306)/${DB_NAME}?charset=utf8mb4&parseTime=True&loc=UTC
       PORT: ${PORT:-8080}
     depends_on:
       mysql:
