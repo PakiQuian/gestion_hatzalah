@@ -15,11 +15,11 @@ export function toDatetimeLocalString(isoString: string): string {
  * Asume que el usuario está ingresando hora local de Argentina (GMT-3)
  */
 export function fromDatetimeLocalString(datetimeLocal: string): string {
-  // El input datetime-local ya está en hora local, solo agregamos el offset de Argentina
-  const date = new Date(datetimeLocal);
-  const offset = -3 * 60; // -180 minutos
-  const utcDate = new Date(date.getTime() - offset * 60 * 1000);
-  return utcDate.toISOString();
+  if (!datetimeLocal) return "";
+  // Interpreta el valor del input como hora Argentina (UTC-3) de forma explícita,
+  // sin depender del timezone del entorno (evita doble offset en browsers locales).
+  const normalized = datetimeLocal.length === 16 ? `${datetimeLocal}:00` : datetimeLocal;
+  return new Date(`${normalized}-03:00`).toISOString();
 }
 
 /**
@@ -67,10 +67,10 @@ export function toDateKey(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  // Usar timezone Argentina para que eventos cerca de medianoche queden en el día correcto
+  return date.toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
 }
 
 export function toDisplayDateTime(value: string): string {
@@ -79,10 +79,12 @@ export function toDisplayDateTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
+  // Convertir a Argentina (UTC-3) de forma explícita, independiente del timezone del entorno
+  const argDate = new Date(date.getTime() - 3 * 60 * 60 * 1000);
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${pad(argDate.getUTCDate())}/${pad(argDate.getUTCMonth() + 1)}/${argDate.getUTCFullYear()} ${pad(
+    argDate.getUTCHours(),
+  )}:${pad(argDate.getUTCMinutes())}:${pad(argDate.getUTCSeconds())}`;
 }
 
 export function fromDisplayDateTime(value: string): string {
@@ -93,14 +95,10 @@ export function fromDisplayDateTime(value: string): string {
   if (!match) return "";
 
   const [, dd, mm, yyyy, hh, min, ss] = match;
-  const date = new Date(
-    Number(yyyy),
-    Number(mm) - 1,
-    Number(dd),
-    Number(hh),
-    Number(min),
-    Number(ss ?? "0"),
-  );
+  // Construir ISO string con offset Argentina (UTC-3) explícito para evitar
+  // diferencias entre SSR (UTC) y browser local
+  const isoWithOffset = `${yyyy}-${mm}-${dd}T${hh}:${min}:${ss ?? "00"}-03:00`;
+  const date = new Date(isoWithOffset);
 
   if (Number.isNaN(date.getTime())) return "";
 

@@ -278,12 +278,13 @@ class _EventsPageState extends State<EventsPage> {
   }
 
   String _formatDateTime(DateTime dt) {
+    final local = dt.toLocal();
     final months = [
       'ene', 'feb', 'mar', 'abr', 'may', 'jun',
       'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
     ];
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}  $hour:$minute';
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.day} ${months[local.month - 1]} ${local.year}  $hour:$minute';
   }
 }
