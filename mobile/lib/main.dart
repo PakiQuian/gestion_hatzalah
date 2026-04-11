@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 // Project imports:
 import 'package:mobile/data/services/auth_service.dart';
 import 'package:mobile/data/services/emergency_service.dart';
+import 'package:mobile/data/services/event_service.dart';
 import 'package:mobile/data/services/headquarters_service.dart';
 import 'package:mobile/data/services/inventory_instance_service.dart';
 import 'package:mobile/data/services/item_request_service.dart';
@@ -20,6 +21,7 @@ import 'package:mobile/data/services/websocket_service.dart';
 import 'package:mobile/pages/create_item_request.dart';
 import 'package:mobile/pages/emergency_detail.dart';
 import 'package:mobile/pages/emergency_info.dart';
+import 'package:mobile/pages/events.dart';
 import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/inventory.dart';
 import 'package:mobile/pages/inventory_detail.dart';
@@ -31,6 +33,7 @@ import 'package:mobile/pages/reports.dart';
 import 'package:mobile/pages/volunteers.dart';
 import 'package:mobile/pages/volunteers_detail.dart';
 import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/providers/event_provider.dart';
 import 'package:mobile/providers/inventory_provider.dart';
 import 'package:mobile/providers/item_request_provider.dart';
 import 'package:mobile/providers/reports_provider.dart';
@@ -66,6 +69,14 @@ void main() async {
               HeadquartersService(AuthService()),
               ItemService(AuthService()),
             ),
+          ),
+          ChangeNotifierProxyProvider<UserProvider, EventProvider>(
+            create: (_) => EventProvider(EventService(AuthService())),
+            update: (_, userProvider, previous) {
+              final provider = previous ?? EventProvider(EventService(AuthService()));
+              provider.setUserId(userProvider.user?.id);
+              return provider;
+            },
           ),
           ChangeNotifierProxyProvider<UserProvider, ReportsProvider>(
             create: (_) => ReportsProvider(
@@ -350,6 +361,25 @@ class MyApp extends StatelessWidget {
                           begin: begin,
                           end: end,
                         ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
+                ),
+              ),
+              GoRoute(
+                path: '/events',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const EventsPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(begin: begin, end: end)
+                            .chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
