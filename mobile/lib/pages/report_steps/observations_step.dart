@@ -80,7 +80,7 @@ class _ObservationsStepState extends State<ObservationsStep> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '¡Último paso!',
+                  'Siguiente: firma',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -89,7 +89,7 @@ class _ObservationsStepState extends State<ObservationsStep> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Presiona "Finalizar" para enviar el reporte completo.',
+                  'En el siguiente paso el paciente o un familiar firmará en pantalla. Luego podrás finalizar el envío.',
                   style: TextStyle(fontSize: 14, color: Colors.green[800]),
                   textAlign: TextAlign.center,
                 ),

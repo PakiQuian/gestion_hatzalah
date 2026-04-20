@@ -19,6 +19,8 @@ export type Report = {
   ambulancePresent: string;
   refusalOfCare: string;
   generalObservations: string;
+  /** Present when a patient/family signature file was stored for this report. */
+  signatureImagePath?: string | null;
   createdAt: string;
   updatedAt: string;
   vitalSigns?: VitalSign[];

@@ -1,6 +1,9 @@
 // Flutter imports:
 import 'package:flutter/material.dart';
 
+// Package imports:
+import 'package:signature/signature.dart';
+
 // Project imports:
 import 'package:mobile/data/models/report/apgar_model.dart';
 import 'package:mobile/data/models/report/glasgow_model.dart';
@@ -11,17 +14,38 @@ import 'package:mobile/data/models/report_model.dart';
 import 'package:mobile/data/services/report_service.dart';
 
 class ReportProvider extends ChangeNotifier {
+  ReportProvider() {
+    signatureController = SignatureController(
+      penStrokeWidth: 3,
+      penColor: Colors.deepPurple,
+      exportBackgroundColor: Colors.white,
+    );
+  }
+
   final ReportService _reportService = ReportService();
   Report _reportData = Report();
   int _currentStep = 0;
   String? _token;
   int? _emergencyId;
 
+  late final SignatureController signatureController;
+
   Report get reportData => _reportData;
   int get currentStep => _currentStep;
 
-  // Total de pasos en el proceso
-  int get totalSteps => 10;
+  // Total de pasos en el proceso (incluye firma al final)
+  int get totalSteps => 11;
+
+  void clearSignatureCanvas() {
+    signatureController.clear();
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    signatureController.dispose();
+    super.dispose();
+  }
 
   // Set token for API calls
   void setToken(String? token) {
@@ -128,6 +152,7 @@ class ReportProvider extends ChangeNotifier {
   void resetReport() {
     _reportData = Report();
     _currentStep = 0;
+    signatureController.clear();
     notifyListeners();
   }
 
@@ -139,21 +164,38 @@ class ReportProvider extends ChangeNotifier {
         throw Exception('Emergency ID is required');
       }
 
+      if (signatureController.isEmpty) {
+        debugPrint('Error: Patient/family signature is required');
+        throw Exception('La firma del paciente o familiar es obligatoria');
+      }
+
       // Generate report number if not exists
       if (_reportData.reportNumber == null || _reportData.reportNumber!.isEmpty) {
         _reportData.reportNumber = _generateReportNumber();
       }
-      
-      // Create report via API and link to emergency
-      await _reportService.createReport(
-        _reportData, 
+
+      final created = await _reportService.createReport(
+        _reportData,
         token: _token,
         emergencyId: _emergencyId!,
       );
-      
-      // Reset the report after successful submission
+
+      final reportId = created.id;
+      if (reportId == null) {
+        throw Exception('El servidor no devolvió el id del reporte');
+      }
+
+      final png = await signatureController.toPngBytes();
+      if (png != null && png.isNotEmpty) {
+        await _reportService.uploadReportSignature(
+          reportId,
+          png,
+          token: _token,
+        );
+      }
+
       resetReport();
-      
+
       return true;
     } catch (e) {
       debugPrint('Error submitting report: $e');

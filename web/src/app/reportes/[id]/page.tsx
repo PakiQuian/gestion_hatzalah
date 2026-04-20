@@ -12,6 +12,7 @@ import {
   Spinner,
 } from "@heroui/react";
 import PageHeader from "@/components/PageHeader";
+import { apiClient } from "@/config/apiClient";
 import { getReportById } from "@/services/reports";
 import { Report } from "@/types/report";
 import { formatArgentinaDateTime } from "@/utils/dateHelpers";
@@ -24,6 +25,10 @@ export default function ReporteDetallePage() {
   const [loading, setLoading] = React.useState(true);
   const [report, setReport] = React.useState<Report | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [signatureObjectUrl, setSignatureObjectUrl] = React.useState<
+    string | null
+  >(null);
+  const signatureUrlRef = React.useRef<string | null>(null);
 
   // Helper function to convert "0"/"1" to "No"/"Sí"
   const formatBooleanField = (value: string): string => {
@@ -65,9 +70,47 @@ export default function ReporteDetallePage() {
     fetchReport();
   }, [params.id]);
 
+  React.useEffect(() => {
+    const prev = signatureUrlRef.current;
+    if (prev) {
+      URL.revokeObjectURL(prev);
+      signatureUrlRef.current = null;
+    }
+    setSignatureObjectUrl(null);
+
+    if (!report?.id || !report.signatureImagePath) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiClient.get<Blob>(
+          `/reports/${report.id}/signature`,
+          { responseType: "blob" },
+        );
+        if (cancelled) return;
+        const u = URL.createObjectURL(res.data);
+        signatureUrlRef.current = u;
+        setSignatureObjectUrl(u);
+      } catch {
+        if (!cancelled) setSignatureObjectUrl(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      const u = signatureUrlRef.current;
+      if (u) {
+        URL.revokeObjectURL(u);
+        signatureUrlRef.current = null;
+      }
+    };
+  }, [report?.id, report?.signatureImagePath]);
+
   const handleExportPDF = () => {
     if (report) {
-      exportReportToPDF(report);
+      void exportReportToPDF(report);
     }
   };
 
@@ -273,6 +316,23 @@ export default function ReporteDetallePage() {
               </p>
             </CardBody>
           </Card>
+
+          {signatureObjectUrl && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">Firma de validación</h3>
+              </CardHeader>
+              <CardBody>
+                {/* Blob URL from authenticated API; next/image is not applicable. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={signatureObjectUrl}
+                  alt="Firma del paciente o familiar"
+                  className="max-h-64 w-auto rounded-md border border-foreground/10 bg-white object-contain"
+                />
+              </CardBody>
+            </Card>
+          )}
 
           {/* Signos Vitales */}
           {report.vitalSigns && report.vitalSigns.length > 0 && (

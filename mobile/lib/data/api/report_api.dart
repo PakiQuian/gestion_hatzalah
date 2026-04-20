@@ -1,3 +1,6 @@
+// Dart imports:
+import 'dart:typed_data';
+
 // Flutter imports:
 import 'package:flutter/cupertino.dart';
 
@@ -181,6 +184,70 @@ class ReportApi {
     } else {
       throw Exception('Failed to update report: ${response.statusCode}');
     }
+  }
+
+  /// Upload patient/family signature image (PNG) for an existing report.
+  Future<void> uploadReportSignature(
+    int reportId,
+    Uint8List pngBytes, {
+    String? token,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    headers.remove('Content-Type');
+
+    final formData = FormData.fromMap({
+      'signature': MultipartFile.fromBytes(
+        pngBytes,
+        filename: 'signature.png',
+      ),
+    });
+
+    final response = await dio.post<Map<String, dynamic>>(
+      '/reports/$reportId/signature',
+      data: formData,
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to upload signature: ${response.statusCode} - ${response.data}',
+      );
+    }
+  }
+
+  /// Fetch signature image bytes (404 if none).
+  Future<Uint8List?> getReportSignatureBytes(int reportId, {String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    try {
+      final response = await dio.get(
+        '/reports/$reportId/signature',
+        options: Options(
+          headers: headers,
+          responseType: ResponseType.bytes,
+        ),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data;
+        if (data is Uint8List) {
+          return data;
+        }
+        if (data is List<int>) {
+          return Uint8List.fromList(data);
+        }
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return null;
+      }
+      rethrow;
+    }
+    return null;
   }
 
   /// Delete a report

@@ -107,6 +107,15 @@ func (r *ReportRepository) Delete(ctx context.Context, id int64) error {
 	return err
 }
 
+func (r *ReportRepository) SetSignatureImagePath(ctx context.Context, id int64, relativePath string) error {
+	if relativePath == "" {
+		_, err := r.db.NewUpdate().Model((*model.Report)(nil)).Set("signature_image_path = NULL").Where("id = ?", id).Exec(ctx)
+		return err
+	}
+	_, err := r.db.NewUpdate().Model((*model.Report)(nil)).Set("signature_image_path = ?", relativePath).Where("id = ?", id).Exec(ctx)
+	return err
+}
+
 func (r *ReportRepository) ExistsByEmergencyFK(ctx context.Context, emergencyFK int64) (bool, error) {
 	exists, err := r.db.NewSelect().
 		Model((*model.Report)(nil)).

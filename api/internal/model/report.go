@@ -23,6 +23,7 @@ type Report struct {
 	AmbulancePresent    string    `bun:",notnull" json:"ambulancePresent"`
 	RefusalOfCare       string    `bun:",notnull" json:"refusalOfCare"`
 	GeneralObservations string    `bun:",notnull" json:"generalObservations"`
+	SignatureImagePath  *string   `bun:"signature_image_path" json:"signatureImagePath,omitempty"`
 	CreatedAt           time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
 	UpdatedAt           time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 

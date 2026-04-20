@@ -1,3 +1,6 @@
+// Dart imports:
+import 'dart:typed_data';
+
 // Flutter imports:
 import 'package:flutter/cupertino.dart';
 
@@ -61,6 +64,19 @@ class ReportService {
       return await _reportApi.getReportByEmergencyId(emergencyId, token: token);
     } catch (e) {
       throw Exception('Error fetching report by emergency ID: $e');
+    }
+  }
+
+  Future<void> uploadReportSignature(
+    int reportId,
+    Uint8List pngBytes, {
+    String? token,
+  }) async {
+    try {
+      await _reportApi.uploadReportSignature(reportId, pngBytes, token: token);
+    } catch (e) {
+      debugPrint('Error uploading signature: $e');
+      throw Exception('Error uploading signature: $e');
     }
   }
 

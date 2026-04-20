@@ -23,6 +23,7 @@ type Config struct {
 		Password string
 	}
 	Debug bool
+	SignaturesDir string
 }
 
 func LoadConfig() *Config {
@@ -44,5 +45,9 @@ func LoadConfig() *Config {
 	cfg.Mail.From = viper.GetString("MAIL_FROM")
 	cfg.Mail.Password = viper.GetString("MAIL_PASSWORD")
 	cfg.Debug = viper.GetBool("DEBUG")
+	cfg.SignaturesDir = viper.GetString("SIGNATURE_UPLOAD_DIR")
+	if cfg.SignaturesDir == "" {
+		cfg.SignaturesDir = "data/signatures"
+	}
 	return &cfg
 }

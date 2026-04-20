@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"time"
 
 	"gestion-hatzalah/internal/app"
@@ -79,7 +81,16 @@ func main() {
 	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
-	reportService := service.NewReportService(reportRepo, emergencyService, uow)
+	sigDir := cfg.SignaturesDir
+	if !filepath.IsAbs(sigDir) {
+		if abs, err := filepath.Abs(sigDir); err == nil {
+			sigDir = abs
+		}
+	}
+	if err := os.MkdirAll(sigDir, 0o750); err != nil {
+		logger.Error("Failed to create signatures directory %s: %v", sigDir, err)
+	}
+	reportService := service.NewReportService(reportRepo, emergencyService, uow, sigDir)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
@@ -295,6 +306,8 @@ func main() {
 	r.GET("/reports", reportHandler.List)
 	r.GET("/reports/my", reportHandler.ListMyReports)
 	r.POST("/reports", reportHandler.Create)
+	r.POST("/reports/:id/signature", reportHandler.UploadSignature)
+	r.GET("/reports/:id/signature", reportHandler.GetSignature)
 	r.GET("/reports/:id", reportHandler.GetByID)
 	r.PUT("/reports/:id", reportHandler.Update)
 	r.DELETE("/reports/:id", reportHandler.Delete)

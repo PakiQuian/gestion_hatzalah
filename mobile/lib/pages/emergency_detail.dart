@@ -13,6 +13,7 @@ import 'package:mobile/pages/report_steps/injuries_step.dart';
 import 'package:mobile/pages/report_steps/observations_step.dart';
 import 'package:mobile/pages/report_steps/patient_history_step.dart';
 import 'package:mobile/pages/report_steps/refusal_step.dart';
+import 'package:mobile/pages/report_steps/signature_step.dart';
 import 'package:mobile/pages/report_steps/transfer_info_step.dart';
 import 'package:mobile/pages/report_steps/treatments_step.dart';
 import 'package:mobile/pages/report_steps/vital_signs_step.dart';
@@ -97,6 +98,7 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
       const TransferInfoStep(),
       const RefusalStep(),
       const ObservationsStep(),
+      const SignatureStep(),
     ];
   }
 
