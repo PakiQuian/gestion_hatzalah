@@ -2,35 +2,63 @@ package service
 
 import (
 	"context"
+	"gestion-hatzalah/internal/logger"
+	"gestion-hatzalah/internal/mailer"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
-	"gestion-hatzalah/internal/websocket"
 )
 
 const ExpiryAlertDays = 30
 
 type InventoryInstanceService struct {
-	repo *repository.InventoryInstanceRepository
-	hub  *websocket.Hub
+	repo     *repository.InventoryInstanceRepository
+	mailer   mailer.Mailer
+	userRepo *repository.UserRepository
 }
 
-func NewInventoryInstanceService(repo *repository.InventoryInstanceRepository) *InventoryInstanceService {
-	return &InventoryInstanceService{repo: repo}
+func NewInventoryInstanceService(
+	repo *repository.InventoryInstanceRepository,
+	m mailer.Mailer,
+	userRepo *repository.UserRepository,
+) *InventoryInstanceService {
+	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo}
 }
 
-func (s *InventoryInstanceService) SetHub(hub *websocket.Hub) {
-	s.hub = hub
-}
-
-func (s *InventoryInstanceService) BroadcastExpiringSoon(ctx context.Context) {
-	if s.hub == nil {
+// NotifyAlerts queries expiring and maintenance-due items and sends a digest
+// email to every volunteer. Intended to be called from a daily scheduled job.
+func (s *InventoryInstanceService) NotifyAlerts(ctx context.Context) {
+	expiring, err := s.repo.GetExpiringSoon(ctx, ExpiryAlertDays)
+	if err != nil {
+		logger.Error("NotifyAlerts: GetExpiringSoon: %v", err)
 		return
 	}
-	instances, err := s.repo.GetExpiringSoon(ctx, ExpiryAlertDays)
-	if err != nil || len(instances) == 0 {
+	maintenance, err := s.repo.GetRequiringMaintenance(ctx)
+	if err != nil {
+		logger.Error("NotifyAlerts: GetRequiringMaintenance: %v", err)
 		return
 	}
-	s.hub.Broadcast("expiring_items", instances)
+
+	if len(expiring) == 0 && len(maintenance) == 0 {
+		return
+	}
+
+	emails, err := s.userRepo.GetVolunteerEmails(ctx)
+	if err != nil {
+		logger.Error("NotifyAlerts: GetVolunteerEmails: %v", err)
+		return
+	}
+	if len(emails) == 0 {
+		return
+	}
+
+	body := mailer.InventoryAlertsHTML(expiring, maintenance)
+	subject := "Hatzalah — Alertas de inventario"
+
+	for _, email := range emails {
+		if err := s.mailer.Send(email, subject, body); err != nil {
+			logger.Error("NotifyAlerts: send to %s: %v", email, err)
+		}
+	}
 }
 
 func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {

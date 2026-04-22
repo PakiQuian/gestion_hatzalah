@@ -76,7 +76,7 @@ func main() {
 	headquartersService := service.NewHeadquartersService(headquartersRepo)
 	injuriesService := service.NewInjuriesService(injuriesRepo)
 	institutionService := service.NewInstitutionService(institutionRepo)
-	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo)
+	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
 	sigDir := cfg.SignaturesDir
@@ -97,21 +97,20 @@ func main() {
 	go hub.Run()
 	emergencyService.SetHub(hub)
 	reportService.SetHub(hub)
-	inventoryInstanceService.SetHub(hub)
 
-	// Batch job: broadcast expiring items every day at 3am
+	// Daily job: send inventory alerts (expiring items + pending maintenance) at 8am.
 	go func() {
 		for {
 			now := time.Now()
-			next3AM := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, now.Location())
-			if !now.Before(next3AM) {
-				next3AM = next3AM.Add(24 * time.Hour)
+			next8AM := time.Date(now.Year(), now.Month(), now.Day(), 8, 0, 0, 0, now.Location())
+			if !now.Before(next8AM) {
+				next8AM = next8AM.Add(24 * time.Hour)
 			}
-			time.Sleep(time.Until(next3AM))
-			inventoryInstanceService.BroadcastExpiringSoon(context.Background())
+			time.Sleep(time.Until(next8AM))
+			inventoryInstanceService.NotifyAlerts(context.Background())
 			ticker := time.NewTicker(24 * time.Hour)
 			for range ticker.C {
-				inventoryInstanceService.BroadcastExpiringSoon(context.Background())
+				inventoryInstanceService.NotifyAlerts(context.Background())
 			}
 		}
 	}()
