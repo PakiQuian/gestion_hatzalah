@@ -1,3 +1,6 @@
+// Dart imports:
+import 'dart:typed_data';
+
 // Flutter imports:
 import 'package:flutter/material.dart';
 
@@ -7,6 +10,7 @@ import 'package:go_router/go_router.dart';
 // Project imports:
 import '../data/models/emergency_model.dart';
 import '../data/models/report_model.dart';
+import '../data/api/report_api.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/emergency_service.dart';
 import '../data/services/report_service.dart';
@@ -26,6 +30,7 @@ class ReportDetailPage extends StatefulWidget {
 class _ReportDetailPageState extends State<ReportDetailPage> {
   Report? _report;
   Emergency? _emergency;
+  Uint8List? _signatureImageBytes;
   bool _isLoading = true;
   String? _error;
 
@@ -39,6 +44,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _signatureImageBytes = null;
     });
 
     try {
@@ -52,6 +58,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
 
       // Get report
       final report = await reportService.getReportById(id, token: token);
+
+      Uint8List? signatureBytes;
+      if (report.signatureImagePath != null &&
+          report.signatureImagePath!.isNotEmpty) {
+        try {
+          signatureBytes = await ReportApi().getReportSignatureBytes(
+            id,
+            token: token,
+          );
+        } catch (e) {
+          debugPrint('Error loading signature: $e');
+        }
+      }
 
       // Get emergency for this report
       Emergency? emergency;
@@ -68,6 +87,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         setState(() {
           _report = report;
           _emergency = emergency;
+          _signatureImageBytes = signatureBytes;
           _isLoading = false;
         });
       }
@@ -183,8 +203,50 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                 const SizedBox(height: 16),
                 _buildObservationsCard(_report!),
               ],
+              if (_signatureImageBytes != null && _signatureImageBytes!.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _buildSignatureCard(),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSignatureCard() {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.draw, color: Colors.deepPurple[700]),
+                const SizedBox(width: 8),
+                const Text(
+                  'Firma de validación',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(
+                  _signatureImageBytes!,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

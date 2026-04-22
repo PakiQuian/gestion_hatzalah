@@ -1,25 +1,37 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/websocket"
 )
+
+const maxSignatureImageBytes = 2 << 20 // 2 MiB
+
+var ErrSignatureNotFound = errors.New("signature not found for this report")
 
 type ReportService struct {
 	repo             *repository.ReportRepository
 	emergencyService *EmergencyService
 	uow              repository.UnitOfWork
 	hub              *websocket.Hub
+	signaturesDir    string
 }
 
-func NewReportService(repo *repository.ReportRepository, emergencyService *EmergencyService, uow repository.UnitOfWork) *ReportService {
+func NewReportService(repo *repository.ReportRepository, emergencyService *EmergencyService, uow repository.UnitOfWork, signaturesDir string) *ReportService {
 	return &ReportService{
 		repo:             repo,
 		emergencyService: emergencyService,
 		uow:              uow,
+		signaturesDir:    signaturesDir,
 	}
 }
 
@@ -175,7 +187,89 @@ func (s *ReportService) UpdateReport(ctx context.Context, report *model.Report) 
 }
 
 func (s *ReportService) DeleteReport(ctx context.Context, id int64) error {
+	rep, err := s.repo.GetByID(ctx, id)
+	if err == nil && rep != nil && rep.SignatureImagePath != nil && *rep.SignatureImagePath != "" {
+		_ = os.Remove(filepath.Join(s.signaturesDir, *rep.SignatureImagePath))
+	}
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *ReportService) SaveSignatureImage(ctx context.Context, reportID int64, data []byte, declaredContentType string) error {
+	if len(data) == 0 {
+		return fmt.Errorf("empty signature file")
+	}
+	if len(data) > maxSignatureImageBytes {
+		return fmt.Errorf("signature file too large (max %d bytes)", maxSignatureImageBytes)
+	}
+	rep, err := s.repo.GetByID(ctx, reportID)
+	if err != nil {
+		return fmt.Errorf("report not found: %w", err)
+	}
+
+	ext, _ := signatureExtAndMIME(data, declaredContentType)
+	if ext == "" {
+		return fmt.Errorf("unsupported image type (use PNG or JPEG)")
+	}
+
+	filename := fmt.Sprintf("%d%s", reportID, ext)
+	fullPath := filepath.Join(s.signaturesDir, filename)
+
+	if rep.SignatureImagePath != nil && *rep.SignatureImagePath != "" && *rep.SignatureImagePath != filename {
+		_ = os.Remove(filepath.Join(s.signaturesDir, *rep.SignatureImagePath))
+	}
+
+	if err := os.MkdirAll(s.signaturesDir, 0o750); err != nil {
+		return fmt.Errorf("create signatures directory: %w", err)
+	}
+	if err := os.WriteFile(fullPath, data, 0o640); err != nil {
+		return fmt.Errorf("write signature file: %w", err)
+	}
+	return s.repo.SetSignatureImagePath(ctx, reportID, filename)
+}
+
+func (s *ReportService) ReadSignatureImage(ctx context.Context, reportID int64) ([]byte, string, error) {
+	rep, err := s.repo.GetByID(ctx, reportID)
+	if err != nil {
+		return nil, "", err
+	}
+	if rep.SignatureImagePath == nil || *rep.SignatureImagePath == "" {
+		return nil, "", ErrSignatureNotFound
+	}
+	fullPath := filepath.Join(s.signaturesDir, *rep.SignatureImagePath)
+	data, err := os.ReadFile(fullPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, "", ErrSignatureNotFound
+		}
+		return nil, "", err
+	}
+	_, mime := signatureExtAndMIME(data, "")
+	if mime == "" {
+		mime = "application/octet-stream"
+	}
+	return data, mime, nil
+}
+
+func signatureExtAndMIME(data []byte, declaredContentType string) (ext string, mime string) {
+	ct := strings.ToLower(strings.TrimSpace(strings.Split(declaredContentType, ";")[0]))
+	switch ct {
+	case "image/png":
+		if len(data) >= 8 && bytes.Equal(data[0:8], []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}) {
+			return ".png", "image/png"
+		}
+	case "image/jpeg", "image/jpg":
+		if len(data) >= 2 && data[0] == 0xFF && data[1] == 0xD8 {
+			return ".jpg", "image/jpeg"
+		}
+	}
+	// Sniff when header missing or wrong
+	if len(data) >= 8 && bytes.Equal(data[0:8], []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}) {
+		return ".png", "image/png"
+	}
+	if len(data) >= 2 && data[0] == 0xFF && data[1] == 0xD8 {
+		return ".jpg", "image/jpeg"
+	}
+	return "", ""
 }
 
 func (s *ReportService) ListReportsByUserID(ctx context.Context, userID int64, startDate string, endDate string) ([]model.Report, error) {

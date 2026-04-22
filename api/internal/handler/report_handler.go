@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -176,4 +178,70 @@ func (h *ReportHandler) ListMyReports(c *gin.Context) {
 		reports = []model.Report{}
 	}
 	c.JSON(http.StatusOK, reports)
+}
+
+const maxSignatureUploadBytes = 2<<20 + 1 // same cap as service + 1 byte to detect overflow
+
+// UploadSignature accepts multipart form field "signature" (PNG or JPEG).
+func (h *ReportHandler) UploadSignature(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	file, err := c.FormFile("signature")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "signature file is required (multipart field \"signature\")"})
+		return
+	}
+
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "could not read uploaded file"})
+		return
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(io.LimitReader(src, maxSignatureUploadBytes))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if len(data) >= maxSignatureUploadBytes {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "signature file too large"})
+		return
+	}
+
+	ct := file.Header.Get("Content-Type")
+	if err := h.service.SaveSignatureImage(context.Background(), id, data, ct); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// GetSignature returns the stored signature image for the report (authenticated).
+func (h *ReportHandler) GetSignature(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	data, mime, err := h.service.ReadSignatureImage(context.Background(), id)
+	if err != nil {
+		if errors.Is(err, service.ErrSignatureNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "signature not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.Header("Content-Disposition", "inline")
+	c.Data(http.StatusOK, mime, data)
 }

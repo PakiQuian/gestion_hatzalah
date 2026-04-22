@@ -50,6 +50,9 @@ class Report {
   // Paso 10: Observaciones Generales
   String? generalObservations;
 
+  /// Set when the API stored a signature file for this report (filename on server).
+  String? signatureImagePath;
+
   // Constructor
   Report();
 
@@ -96,6 +99,7 @@ class Report {
       }
 
       report.generalObservations = json['generalObservations'] as String?;
+      report.signatureImagePath = json['signatureImagePath'] as String?;
 
       // Parse nested arrays with error handling
       if (json['vitalSigns'] != null && json['vitalSigns'] is List) {
