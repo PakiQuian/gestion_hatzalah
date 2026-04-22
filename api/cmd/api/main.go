@@ -32,14 +32,12 @@ func main() {
 
 	auth.InitJWT(cfg.JWT.Secret)
 
-	// Initialize mailer (inject into services as triggers are added)
 	mailClient := mailer.NewSMTPMailer(
 		cfg.Mail.Host,
 		cfg.Mail.Port,
 		cfg.Mail.From,
 		cfg.Mail.Password,
 	)
-	_ = mailClient
 
 	// Initialize Unit of Work
 	uow := repository.NewUnitOfWork(db)
@@ -73,7 +71,7 @@ func main() {
 	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyService, uow)
 	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
 	eventTypeService := service.NewEventTypeService(eventTypeRepo)
-	eventsService := service.NewEventsService(eventsRepo)
+	eventsService := service.NewEventsService(eventsRepo, mailClient, userRepo)
 	glasgowComaScaleService := service.NewGlasgowComaScaleService(glasgowComaScaleRepo)
 	headquartersService := service.NewHeadquartersService(headquartersRepo)
 	injuriesService := service.NewInjuriesService(injuriesRepo)

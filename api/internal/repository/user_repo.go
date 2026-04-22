@@ -48,3 +48,14 @@ func (r *UserRepository) Delete(ctx context.Context, id int64) error {
 	_, err := r.db.NewDelete().Model((*model.User)(nil)).Where("id = ?", id).Exec(ctx)
 	return err
 }
+
+// GetVolunteerEmails returns the email addresses of all users that have a volunteer profile.
+func (r *UserRepository) GetVolunteerEmails(ctx context.Context) ([]string, error) {
+	var emails []string
+	err := r.db.NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("u.mail").
+		Join("INNER JOIN volunteers AS v ON v.user_fk = u.id").
+		Scan(ctx, &emails)
+	return emails, err
+}

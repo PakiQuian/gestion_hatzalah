@@ -2,16 +2,20 @@ package service
 
 import (
 	"context"
+	"gestion-hatzalah/internal/logger"
+	"gestion-hatzalah/internal/mailer"
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
 )
 
 type EventsService struct {
-	repo *repository.EventsRepository
+	repo     *repository.EventsRepository
+	mailer   mailer.Mailer
+	userRepo *repository.UserRepository
 }
 
-func NewEventsService(repo *repository.EventsRepository) *EventsService {
-	return &EventsService{repo: repo}
+func NewEventsService(repo *repository.EventsRepository, m mailer.Mailer, userRepo *repository.UserRepository) *EventsService {
+	return &EventsService{repo: repo, mailer: m, userRepo: userRepo}
 }
 
 func (s *EventsService) ListEvents(ctx context.Context, name *string, eventTypeID *string, mandatory *string) ([]model.Event, error) {
@@ -19,7 +23,11 @@ func (s *EventsService) ListEvents(ctx context.Context, name *string, eventTypeI
 }
 
 func (s *EventsService) CreateEvent(ctx context.Context, event *model.Event) error {
-	return s.repo.Create(ctx, event)
+	if err := s.repo.Create(ctx, event); err != nil {
+		return err
+	}
+	go s.notifyVolunteers(event)
+	return nil
 }
 
 func (s *EventsService) GetEventByID(ctx context.Context, id int64) (*model.Event, error) {
@@ -44,4 +52,24 @@ func (s *EventsService) UpdateEvent(ctx context.Context, event *model.Event) err
 
 func (s *EventsService) DeleteEvent(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *EventsService) notifyVolunteers(event *model.Event) {
+	emails, err := s.userRepo.GetVolunteerEmails(context.Background())
+	if err != nil {
+		logger.Error("notifyVolunteers: failed to fetch emails: %v", err)
+		return
+	}
+	if len(emails) == 0 {
+		return
+	}
+
+	subject := "Nuevo evento: " + event.Name
+	body := mailer.NewEventHTML(event.Name, event.EventDateTime, event.Location, event.IsMandatory)
+
+	for _, email := range emails {
+		if err := s.mailer.Send(email, subject, body); err != nil {
+			logger.Error("notifyVolunteers: failed to send to %s: %v", email, err)
+		}
+	}
 }
