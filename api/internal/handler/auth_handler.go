@@ -6,6 +6,7 @@ import (
 
 	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/model"
+	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/security"
 
 	"github.com/gin-gonic/gin"
@@ -13,11 +14,12 @@ import (
 )
 
 type AuthHandler struct {
-	db *bun.DB
+	db       *bun.DB
+	roleRepo *repository.RoleRepository
 }
 
-func NewAuthHandler(db *bun.DB) *AuthHandler {
-	return &AuthHandler{db: db}
+func NewAuthHandler(db *bun.DB, roleRepo *repository.RoleRepository) *AuthHandler {
+	return &AuthHandler{db: db, roleRepo: roleRepo}
 }
 
 type LoginRequest struct {
@@ -64,7 +66,12 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	accessToken, err := auth.GenerateAccessToken(user.ID, user.Mail)
+	roles, err := h.roleRepo.GetRoleNamesForUser(c.Request.Context(), user.ID)
+	if err != nil {
+		roles = []string{}
+	}
+
+	accessToken, err := auth.GenerateAccessToken(user.ID, user.Mail, roles)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate access token"})
 		return
@@ -141,7 +148,12 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 
 	auth.InvalidateToken(req.RefreshToken)
 
-	accessToken, err := auth.GenerateAccessToken(user.ID, user.Mail)
+	roles, err := h.roleRepo.GetRoleNamesForUser(c.Request.Context(), user.ID)
+	if err != nil {
+		roles = []string{}
+	}
+
+	accessToken, err := auth.GenerateAccessToken(user.ID, user.Mail, roles)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate access token"})
 		return

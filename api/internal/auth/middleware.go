@@ -10,6 +10,7 @@ import (
 const (
 	UserIDKey = "user_id"
 	EmailKey  = "email"
+	RolesKey  = "roles"
 )
 
 func JWTAuthMiddleware() gin.HandlerFunc {
@@ -45,6 +46,35 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 
 		c.Set(UserIDKey, claims.UserID)
 		c.Set(EmailKey, claims.Email)
+		c.Set(RolesKey, claims.Roles)
 		c.Next()
+	}
+}
+
+// RequireRole allows access if the user holds any of the given roles.
+// Admin role bypasses all checks.
+func RequireRole(roles ...string) gin.HandlerFunc {
+	allowed := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		allowed[r] = true
+	}
+	return func(c *gin.Context) {
+		val, exists := c.Get(RolesKey)
+		if !exists {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+		userRoles, ok := val.([]string)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+		for _, r := range userRoles {
+			if r == "admin" || allowed[r] {
+				c.Next()
+				return
+			}
+		}
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 	}
 }
