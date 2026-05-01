@@ -50,6 +50,15 @@ export const createVolunteer = async (
   return response.data;
 };
 
+export const createVolunteerRecord = async (data: {
+  userFK: number;
+  volunteerNumber: string;
+  entryDate: string;
+}): Promise<Volunteer> => {
+  const response = await apiClient.post("/volunteers", data);
+  return response.data;
+};
+
 export const createFullVolunteer = async (
   data: CreateVolunteerRequest
 ): Promise<{ user: User; volunteer: Volunteer }> => {

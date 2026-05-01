@@ -29,7 +29,7 @@ export default function LoginPage() {
 
     try {
       const response = await loginService(email, password);
-      setAuth(response.accessToken, response.refreshToken, response.user);
+      setAuth(response.accessToken, response.refreshToken, response.user, response.roles ?? []);
       router.push("/");
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { error?: string } } };

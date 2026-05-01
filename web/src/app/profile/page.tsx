@@ -20,7 +20,7 @@ import { FaUserMd, FaIdBadge } from "react-icons/fa";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, setAuth, accessToken, refreshToken } = useAuthStore();
+  const { user, roles, setAuth, accessToken, refreshToken } = useAuthStore();
 
   const [name, setName] = useState(user?.name || "");
   const [lastName, setLastName] = useState(user?.lastName || "");
@@ -73,7 +73,7 @@ export default function ProfilePage() {
 
       // Update user in store (keep the same tokens)
       if (accessToken && refreshToken) {
-        setAuth(accessToken, refreshToken, updatedUser);
+        setAuth(accessToken, refreshToken, updatedUser, roles);
       }
 
       setSuccess(true);

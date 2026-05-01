@@ -2,16 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Button,
   Card,
   CardBody,
+  Chip,
   Divider,
   Input,
   Pagination,
-  Tabs,
-  Tab,
+  Select,
+  SelectItem,
   Table,
   TableBody,
   TableCell,
@@ -23,111 +24,116 @@ import {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { useRouter } from "next/navigation";
 import { FaSearch, FaEdit, FaTrash } from "react-icons/fa";
 
-import { getVolunteers, deleteVolunteer } from "@/services/volunteers";
-import { Volunteer } from "@/types/volunteer";
+import { getUsers, deleteUser } from "@/services/users";
+import { getRoles } from "@/services/roles";
+import { UserWithRoles } from "@/types/user";
+import { Role } from "@/types/role";
 
-type VolunteerListItem = Volunteer;
+const ROLE_LABELS: Record<string, string> = {
+  admin: "Admin",
+  volunteer: "Voluntario",
+  inventory_admin: "Inv. Admin",
+  event_admin: "Eventos Admin",
+  emergency_admin: "Emerg. Admin",
+};
 
-export default function VoluntariosPage() {
-  const [volunteers, setVolunteers] = React.useState<VolunteerListItem[]>([]);
+const ROLE_COLORS: Record<
+  string,
+  "primary" | "success" | "warning" | "danger" | "secondary" | "default"
+> = {
+  admin: "danger",
+  volunteer: "primary",
+  inventory_admin: "warning",
+  event_admin: "success",
+  emergency_admin: "secondary",
+};
+
+export default function UsuariosPage() {
+  const router = useRouter();
+  const [users, setUsers] = React.useState<UserWithRoles[]>([]);
+  const [roles, setRoles] = React.useState<Role[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  const [selectedRole, setSelectedRole] = React.useState<string>("all");
   const [page, setPage] = React.useState(1);
-  const rowsPerPage = 5;
-  const router = useRouter();
+  const rowsPerPage = 10;
   const searchParams = useSearchParams();
-  const [selectedKeys, setSelectedKeys] = React.useState<Set<string> | "all">(
-    new Set()
-  );
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [itemToDelete, setItemToDelete] = React.useState<number | null>(null);
 
   const created = searchParams.get("created") === "1";
 
   React.useEffect(() => {
-    const fetchVolunteers = async () => {
-      try {
-        setIsLoading(true);
-        const searchQuery = query.trim() || undefined;
-        const data = await getVolunteers(searchQuery);
-        setVolunteers(data);
-        setError(null);
-      } catch (err) {
-        setError(
-          "No se pudieron cargar los voluntarios. Inténtalo de nuevo más tarde."
-        );
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    Promise.all([getUsers(), getRoles()])
+      .then(([usersData, rolesData]) => {
+        setUsers(usersData);
+        setRoles(rolesData);
+      })
+      .catch(() => setError("No se pudieron cargar los usuarios."))
+      .finally(() => setIsLoading(false));
+  }, []);
 
-    const timeoutId = setTimeout(() => {
-      fetchVolunteers();
-    }, 300); // Debounce search
+  const filtered = React.useMemo(() => {
+    let result = users;
 
-    return () => clearTimeout(timeoutId);
-  }, [query]);
-
-  const handleDelete = async () => {
-    const toDelete = new Set(
-      selectedKeys === "all"
-        ? volunteers.map((v) => v.id)
-        : Array.from(selectedKeys).map(Number)
-    );
-
-    if (itemToDelete !== null) {
-      toDelete.add(itemToDelete);
+    if (selectedRole !== "all") {
+      result = result.filter((u) =>
+        u.roles.some((r) => String(r.id) === selectedRole)
+      );
     }
 
-    if (toDelete.size === 0) return;
-
-    try {
-      await Promise.all(Array.from(toDelete).map((id) => deleteVolunteer(id)));
-      // Refetch after deletion
-      const searchQuery = query.trim() || undefined;
-      const data = await getVolunteers(searchQuery);
-      setVolunteers(data);
-      setSelectedKeys(new Set());
-      setIsDeleteOpen(false);
-      setItemToDelete(null);
-    } catch (err) {
-      setError("Error al eliminar voluntarios.");
-      console.error(err);
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      result = result.filter(
+        (u) =>
+          u.name.toLowerCase().includes(q) ||
+          u.lastName.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q)
+      );
     }
-  };
+
+    return result;
+  }, [users, selectedRole, query]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [query, selectedRole]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+  const pageItems = filtered.slice(
+    (page - 1) * rowsPerPage,
+    page * rowsPerPage
+  );
 
   const openDeleteModal = (id: number) => {
     setItemToDelete(id);
     setIsDeleteOpen(true);
   };
 
-  const pages = Math.max(1, Math.ceil(volunteers.length / rowsPerPage));
-  const pageItems = volunteers.slice(
-    (page - 1) * rowsPerPage,
-    page * rowsPerPage
-  );
-
-  React.useEffect(() => {
-    setPage(1);
-  }, [query]);
+  const handleDelete = async () => {
+    if (itemToDelete === null) return;
+    try {
+      await deleteUser(itemToDelete);
+      setUsers((prev) => prev.filter((u) => u.id !== itemToDelete));
+      setIsDeleteOpen(false);
+      setItemToDelete(null);
+    } catch {
+      setError("Error al eliminar el usuario.");
+    }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Voluntarios"
-        description="Registro y control inicial de los voluntarios."
+        title="Usuarios"
+        description="Gestión de usuarios y roles del sistema."
         actions={
-          <Button
-            as={Link}
-            href="/voluntarios/crear"
-            color="primary"
-            radius="lg"
-          >
-            Registrar voluntario
+          <Button as={Link} href="/usuarios/crear" color="primary" radius="lg">
+            Registrar usuario
           </Button>
         }
       />
@@ -141,7 +147,7 @@ export default function VoluntariosPage() {
       {created && (
         <Card className="bg-success-50 border border-success-200">
           <CardBody className="text-success-700">
-            Voluntario creado correctamente.
+            Usuario creado correctamente.
           </CardBody>
         </Card>
       )}
@@ -152,109 +158,128 @@ export default function VoluntariosPage() {
             <Input
               value={query}
               onValueChange={setQuery}
-              startContent={<span className="text-foreground/60"><FaSearch /></span>}
-              placeholder="Buscar por nombre, email o número..."
-              aria-label="Buscar voluntarios"
+              startContent={
+                <span className="text-foreground/60">
+                  <FaSearch />
+                </span>
+              }
+              placeholder="Buscar por nombre o email..."
+              aria-label="Buscar usuarios"
               radius="lg"
+              className="flex-1"
             />
+            <Select
+              aria-label="Filtrar por rol"
+              placeholder="Todos los roles"
+              selectedKeys={new Set([selectedRole])}
+              onSelectionChange={(keys) => {
+                const key = Array.from(keys)[0];
+                setSelectedRole(key ? String(key) : "all");
+              }}
+              radius="lg"
+              className="w-52"
+            >
+              <>
+                <SelectItem key="all">Todos los roles</SelectItem>
+                {roles.map((r) => (
+                  <SelectItem key={String(r.id)}>
+                    {ROLE_LABELS[r.name] ?? r.name}
+                  </SelectItem>
+                ))}
+              </>
+            </Select>
           </div>
         </div>
 
         <Divider className="my-4" />
 
-        <Tabs
-          aria-label="Vistas"
-          variant="underlined"
-          color="primary"
-          className="-mx-2"
-        >
-          <Tab key="todos" title={`Todos (${volunteers.length})`}>
-            <div className="flex justify-between items-center pb-3">
-              <p className="text-sm text-foreground/60">
-                Mostrando {pageItems.length} de {volunteers.length} voluntarios
-              </p>
-            </div>
+        <div className="flex justify-between items-center pb-3">
+          <p className="text-sm text-foreground/60">
+            Mostrando {pageItems.length} de {filtered.length} usuarios
+          </p>
+        </div>
 
-            <Table
-              aria-label="Listado de voluntarios"
-              removeWrapper
-              selectionMode="multiple"
-              selectedKeys={selectedKeys}
-              onSelectionChange={(k) =>
-                setSelectedKeys(k as Set<string> | "all")
-              }
-            >
-              <TableHeader>
-                <TableColumn>Número</TableColumn>
-                <TableColumn>Nombre</TableColumn>
-                <TableColumn>Email</TableColumn>
-                <TableColumn>Ingreso</TableColumn>
-                <TableColumn className="text-right">Acciones</TableColumn>
-              </TableHeader>
-              <TableBody
-                emptyContent={
-                  isLoading ? "Cargando..." : "No se encontraron voluntarios"
-                }
-                isLoading={isLoading}
-              >
-                {pageItems.map((v) => (
-                  <TableRow key={String(v.id)}>
-                    <TableCell className="font-medium">
-                      {v.volunteerNumber}
-                    </TableCell>
-                    <TableCell className="text-foreground">
-                      {v.user?.lastName || ""}, {v.user?.name || ""}
-                    </TableCell>
-                    <TableCell className="opacity-70">
-                      {v.user?.email || ""}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(v.entryDate).toLocaleDateString()}
-                    </TableCell>
+        <Table aria-label="Listado de usuarios" removeWrapper>
+          <TableHeader>
+            <TableColumn>Nombre</TableColumn>
+            <TableColumn>Email</TableColumn>
+            <TableColumn>Roles</TableColumn>
+            <TableColumn className="text-right">Acciones</TableColumn>
+          </TableHeader>
+          <TableBody
+            emptyContent={
+              isLoading ? "Cargando..." : "No se encontraron usuarios"
+            }
+            isLoading={isLoading}
+          >
+            {pageItems.map((u) => (
+              <TableRow key={String(u.id)}>
+                <TableCell className="font-medium">
+                  {u.lastName}, {u.name}
+                </TableCell>
+                <TableCell className="opacity-70">{u.email}</TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1">
+                    {u.roles.length === 0 ? (
+                      <span className="text-foreground/40 text-sm">
+                        Sin rol
+                      </span>
+                    ) : (
+                      u.roles.map((r) => (
+                        <Chip
+                          key={r.id}
+                          size="sm"
+                          color={ROLE_COLORS[r.name] ?? "default"}
+                          variant="flat"
+                          radius="sm"
+                        >
+                          {ROLE_LABELS[r.name] ?? r.name}
+                        </Chip>
+                      ))
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex gap-2 justify-end">
+                    <Tooltip content="Editar">
+                      <Button
+                        size="sm"
+                        variant="flat"
+                        radius="lg"
+                        onPress={() => router.push(`/usuarios/${u.id}/editar`)}
+                        isIconOnly
+                      >
+                        <FaEdit />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip color="danger" content="Eliminar">
+                      <Button
+                        size="sm"
+                        variant="flat"
+                        color="danger"
+                        radius="lg"
+                        onPress={() => openDeleteModal(u.id)}
+                        isIconOnly
+                      >
+                        <FaTrash />
+                      </Button>
+                    </Tooltip>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
 
-                    <TableCell>
-                      <div className="flex gap-2 justify-end">
-                        <Tooltip content="Editar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            radius="lg"
-                            onPress={() => router.push(`/voluntarios/${v.id}`)}
-                            isIconOnly
-                          >
-                            <FaEdit />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip color="danger" content="Eliminar">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            color="danger"
-                            radius="lg"
-                            onPress={() => openDeleteModal(v.id)}
-                            isIconOnly
-                          >
-                            <FaTrash />
-                          </Button>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-
-            <div className="flex justify-center pt-2">
-              <Pagination
-                total={pages}
-                page={page}
-                onChange={setPage}
-                showControls
-                className="justify-center"
-              />
-            </div>
-          </Tab>
-        </Tabs>
+        <div className="flex justify-center pt-2">
+          <Pagination
+            total={pages}
+            page={page}
+            onChange={setPage}
+            showControls
+            className="justify-center"
+          />
+        </div>
       </SectionCard>
 
       <ConfirmDialog
@@ -263,8 +288,8 @@ export default function VoluntariosPage() {
           if (!isOpen) setItemToDelete(null);
           setIsDeleteOpen(isOpen);
         }}
-        title="Eliminar voluntarios"
-        description="Esta acción es irreversible. ¿Deseas eliminar la selección?"
+        title="Eliminar usuario"
+        description="Esta acción eliminará al usuario y todos sus datos asociados. ¿Deseas continuar?"
         confirmColor="danger"
         confirmLabel="Eliminar"
         onConfirm={handleDelete}
