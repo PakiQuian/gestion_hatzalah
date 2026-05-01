@@ -1,5 +1,31 @@
 import { apiClient } from "@/config/apiClient";
-import { User } from "@/types/user";
+import { User, UserWithRoles } from "@/types/user";
+
+export type CreateUserWithRoleRequest = {
+  email: string;
+  password: string;
+  name: string;
+  lastName: string;
+  roleId: number;
+  volunteerNumber?: string;
+  entryDate?: string;
+};
+
+export const createUserWithRole = async (
+  data: CreateUserWithRoleRequest
+): Promise<User> => {
+  const response = await apiClient.post("/users/with-role", data);
+  return response.data;
+};
+
+export const getUsers = async (): Promise<UserWithRoles[]> => {
+  const response = await apiClient.get("/users");
+  return response.data;
+};
+
+export const deleteUser = async (id: number): Promise<void> => {
+  await apiClient.delete(`/users/${id}`);
+};
 
 export const updateUser = async (
   id: number,

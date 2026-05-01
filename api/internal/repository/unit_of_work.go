@@ -21,6 +21,7 @@ type Tx interface {
 	Commit() error
 	Rollback() error
 	Users() *UserRepository
+	Roles() *RoleRepository
 	Volunteers() *VolunteerRepository
 	Emergencies() *EmergencyRepository
 	VolunteersXEmergencies() *VolunteersXEmergencyRepository
@@ -69,6 +70,11 @@ func (tx *sqlTx) Rollback() error {
 // Users returns a UserRepository that uses the transaction.
 func (tx *sqlTx) Users() *UserRepository {
 	return NewUserRepository(tx.tx)
+}
+
+// Roles returns a RoleRepository that uses the transaction.
+func (tx *sqlTx) Roles() *RoleRepository {
+	return NewRoleRepository(tx.tx)
 }
 
 // Volunteers returns a VolunteerRepository that uses the transaction.

@@ -49,6 +49,47 @@ func (r *UserRepository) Delete(ctx context.Context, id int64) error {
 	return err
 }
 
+func (r *UserRepository) GetAllWithRoles(ctx context.Context) ([]model.UserWithRoles, error) {
+	var users []model.User
+	if err := r.db.NewSelect().Model(&users).Scan(ctx); err != nil {
+		return nil, err
+	}
+	if len(users) == 0 {
+		return []model.UserWithRoles{}, nil
+	}
+
+	userIDs := make([]int64, len(users))
+	for i, u := range users {
+		userIDs[i] = u.ID
+	}
+
+	var userRoles []model.UserRole
+	if err := r.db.NewSelect().
+		Model(&userRoles).
+		Relation("Role").
+		Where("ur.user_id IN (?)", bun.In(userIDs)).
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	rolesByUserID := make(map[int64][]model.Role)
+	for _, ur := range userRoles {
+		if ur.Role != nil {
+			rolesByUserID[ur.UserID] = append(rolesByUserID[ur.UserID], *ur.Role)
+		}
+	}
+
+	result := make([]model.UserWithRoles, len(users))
+	for i, u := range users {
+		roles := rolesByUserID[u.ID]
+		if roles == nil {
+			roles = []model.Role{}
+		}
+		result[i] = model.UserWithRoles{User: u, Roles: roles}
+	}
+	return result, nil
+}
+
 // GetVolunteerEmails returns the email addresses of all users that have a volunteer profile.
 func (r *UserRepository) GetVolunteerEmails(ctx context.Context) ([]string, error) {
 	var emails []string

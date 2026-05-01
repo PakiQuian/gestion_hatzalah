@@ -66,7 +66,7 @@ func main() {
 
 	// Initialize services
 	roleService := service.NewRoleService(roleRepo)
-	userService := service.NewUserService(userRepo)
+	userService := service.NewUserService(userRepo, uow)
 	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
 	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
 	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
@@ -179,6 +179,7 @@ func main() {
 
 	// User endpoints (admin only)
 	r.GET("/users", auth.RequireRole("admin"), userHandler.List)
+	r.POST("/users/with-role", auth.RequireRole("admin"), userHandler.CreateWithRole)
 	r.GET("/users/:id", auth.RequireRole("admin"), userHandler.GetByID)
 	r.PUT("/users/:id", auth.RequireRole("admin"), userHandler.Update)
 	r.DELETE("/users/:id", auth.RequireRole("admin"), userHandler.Delete)

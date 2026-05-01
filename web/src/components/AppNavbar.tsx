@@ -54,7 +54,7 @@ export default function AppNavbar() {
   }
 
   const menuItems = [
-    { href: "/voluntarios", label: "Voluntarios", icon: FaUsers },
+    { href: "/voluntarios", label: "Usuarios", icon: FaUsers },
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
     { href: "/eventos", label: "Eventos", icon: FaCalendarAlt },
     { href: "/insumos", label: "Insumos", icon: FaBoxes },

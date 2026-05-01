@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"time"
+
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/security"
@@ -9,14 +11,25 @@ import (
 
 type UserService struct {
 	repo *repository.UserRepository
+	uow  repository.UnitOfWork
 }
 
-func NewUserService(repo *repository.UserRepository) *UserService {
-	return &UserService{repo: repo}
+func NewUserService(repo *repository.UserRepository, uow repository.UnitOfWork) *UserService {
+	return &UserService{repo: repo, uow: uow}
 }
 
-func (s *UserService) ListUsers(ctx context.Context) ([]model.User, error) {
-	return s.repo.GetAll(ctx)
+type CreateUserWithRoleParams struct {
+	Mail            string
+	Password        string
+	Name            string
+	Lastname        string
+	RoleID          int16
+	VolunteerNumber string
+	EntryDate       time.Time
+}
+
+func (s *UserService) ListUsers(ctx context.Context) ([]model.UserWithRoles, error) {
+	return s.repo.GetAllWithRoles(ctx)
 }
 
 func (s *UserService) CreateUser(ctx context.Context, user *model.User) error {
@@ -38,4 +51,53 @@ func (s *UserService) UpdateUser(ctx context.Context, user *model.User) error {
 
 func (s *UserService) DeleteUser(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *UserService) CreateUserWithRole(ctx context.Context, params CreateUserWithRoleParams) (*model.User, error) {
+	tx, err := s.uow.Begin()
+	if err != nil {
+		return nil, err
+	}
+
+	hashedPassword, err := security.HashPassword(params.Password, security.DefaultParams)
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	user := &model.User{
+		Mail:     params.Mail,
+		Password: hashedPassword,
+		Name:     params.Name,
+		Lastname: params.Lastname,
+	}
+
+	if err := tx.Users().Create(ctx, user); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	if err := tx.Roles().AssignRole(ctx, user.ID, params.RoleID); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+
+	if params.VolunteerNumber != "" {
+		entryDate := params.EntryDate
+		if entryDate.IsZero() {
+			entryDate = time.Now()
+		}
+		volunteer := &model.Volunteer{
+			UserFK:          user.ID,
+			VolunteerNumber: params.VolunteerNumber,
+			EntryDate:       entryDate,
+		}
+		if err := tx.Volunteers().Create(ctx, volunteer); err != nil {
+			tx.Rollback()
+			return nil, err
+		}
+	}
+
+	user.Password = ""
+	return user, tx.Commit()
 }
