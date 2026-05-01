@@ -15,11 +15,15 @@ func NewVolunteerRepository(db bun.IDB) *VolunteerRepository {
 	return &VolunteerRepository{db: db}
 }
 
-func (r *VolunteerRepository) GetAll(ctx context.Context, search string) ([]model.Volunteer, error) {
+func (r *VolunteerRepository) GetAll(ctx context.Context, search string, status string) ([]model.Volunteer, error) {
 	volunteers := make([]model.Volunteer, 0)
 	query := r.db.NewSelect().
 		Model(&volunteers).
 		Relation("User")
+
+	if status != "" {
+		query = query.Where("v.status = ?", status)
+	}
 
 	if search != "" {
 		searchPattern := "%" + search + "%"
@@ -37,6 +41,15 @@ func (r *VolunteerRepository) GetAll(ctx context.Context, search string) ([]mode
 		return nil, err
 	}
 	return volunteers, nil
+}
+
+func (r *VolunteerRepository) UpdateStatus(ctx context.Context, id int64, status string) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Volunteer)(nil)).
+		Set("status = ?", status).
+		Where("id = ?", id).
+		Exec(ctx)
+	return err
 }
 
 func (r *VolunteerRepository) Create(ctx context.Context, volunteer *model.Volunteer) error {

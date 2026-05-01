@@ -58,6 +58,15 @@ func (r *RoleRepository) AssignRole(ctx context.Context, userID int64, roleID in
 	return err
 }
 
+func (r *RoleRepository) GetByName(ctx context.Context, name string) (*model.Role, error) {
+	var role model.Role
+	err := r.db.NewSelect().Model(&role).Where("name = ?", name).Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &role, nil
+}
+
 func (r *RoleRepository) RemoveRole(ctx context.Context, userID int64, roleID int16) error {
 	_, err := r.db.NewDelete().
 		Model((*model.UserRole)(nil)).

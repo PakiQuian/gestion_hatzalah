@@ -9,6 +9,7 @@ export type CreateUserWithRoleRequest = {
   roleIds: number[];
   volunteerNumber?: string;
   entryDate?: string;
+  isInTraining?: boolean;
 };
 
 export const createUserWithRole = async (
