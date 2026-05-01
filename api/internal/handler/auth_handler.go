@@ -31,6 +31,7 @@ type LoginResponse struct {
 	AccessToken  string     `json:"accessToken"`
 	RefreshToken string     `json:"refreshToken"`
 	User         model.User `json:"user"`
+	Roles        []string   `json:"roles"`
 }
 
 type RefreshRequest struct {
@@ -90,6 +91,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		User:         user,
+		Roles:        roles,
 	})
 }
 

@@ -6,27 +6,31 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   user: User | null;
+  roles: string[];
   isAuthenticated: boolean;
   _hasHydrated: boolean;
-  setAuth: (accessToken: string, refreshToken: string, user: User) => void;
+  setAuth: (accessToken: string, refreshToken: string, user: User, roles: string[]) => void;
   clearAuth: () => void;
   updateTokens: (accessToken: string, refreshToken: string) => void;
   setHasHydrated: (state: boolean) => void;
+  hasRole: (role: string) => boolean;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       accessToken: null,
       refreshToken: null,
       user: null,
+      roles: [],
       isAuthenticated: false,
       _hasHydrated: false,
-      setAuth: (accessToken, refreshToken, user) =>
+      setAuth: (accessToken, refreshToken, user, roles) =>
         set({
           accessToken,
           refreshToken,
           user,
+          roles,
           isAuthenticated: true,
         }),
       clearAuth: () =>
@@ -34,6 +38,7 @@ export const useAuthStore = create<AuthState>()(
           accessToken: null,
           refreshToken: null,
           user: null,
+          roles: [],
           isAuthenticated: false,
         }),
       updateTokens: (accessToken, refreshToken) =>
@@ -47,6 +52,7 @@ export const useAuthStore = create<AuthState>()(
           _hasHydrated: state,
         });
       },
+      hasRole: (role: string) => get().roles.includes(role),
     }),
     {
       name: 'auth-storage',

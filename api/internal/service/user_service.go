@@ -23,7 +23,7 @@ type CreateUserWithRoleParams struct {
 	Password        string
 	Name            string
 	Lastname        string
-	RoleID          int16
+	RoleIDs         []int16
 	VolunteerNumber string
 	EntryDate       time.Time
 }
@@ -77,9 +77,11 @@ func (s *UserService) CreateUserWithRole(ctx context.Context, params CreateUserW
 		return nil, err
 	}
 
-	if err := tx.Roles().AssignRole(ctx, user.ID, params.RoleID); err != nil {
-		tx.Rollback()
-		return nil, err
+	for _, roleID := range params.RoleIDs {
+		if err := tx.Roles().AssignRole(ctx, user.ID, roleID); err != nil {
+			tx.Rollback()
+			return nil, err
+		}
 	}
 
 	if params.VolunteerNumber != "" {

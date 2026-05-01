@@ -119,13 +119,13 @@ func (h *UserHandler) Delete(c *gin.Context) {
 }
 
 type CreateUserWithRoleRequest struct {
-	Email           string `json:"email" binding:"required"`
-	Password        string `json:"password" binding:"required"`
-	Name            string `json:"name" binding:"required"`
-	LastName        string `json:"lastName" binding:"required"`
-	RoleID          int16  `json:"roleId" binding:"required"`
-	VolunteerNumber string `json:"volunteerNumber"`
-	EntryDate       string `json:"entryDate"`
+	Email           string  `json:"email" binding:"required"`
+	Password        string  `json:"password" binding:"required"`
+	Name            string  `json:"name" binding:"required"`
+	LastName        string  `json:"lastName" binding:"required"`
+	RoleIDs         []int16 `json:"roleIds" binding:"required,min=1"`
+	VolunteerNumber string  `json:"volunteerNumber"`
+	EntryDate       string  `json:"entryDate"`
 }
 
 func (h *UserHandler) CreateWithRole(c *gin.Context) {
@@ -153,7 +153,7 @@ func (h *UserHandler) CreateWithRole(c *gin.Context) {
 		Password:        req.Password,
 		Name:            req.Name,
 		Lastname:        req.LastName,
-		RoleID:          req.RoleID,
+		RoleIDs:         req.RoleIDs,
 		VolunteerNumber: req.VolunteerNumber,
 		EntryDate:       entryDate,
 	})

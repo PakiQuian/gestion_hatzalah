@@ -1,5 +1,6 @@
 import {
   getUsers as apiGetUsers,
+  getUserById as apiGetUserById,
   deleteUser as apiDeleteUser,
   createUserWithRole as apiCreateUserWithRole,
   updateUser as apiUpdateUser,
@@ -9,6 +10,10 @@ import { User, UserWithRoles } from "@/types/user";
 
 export const getUsers = async (): Promise<UserWithRoles[]> => {
   return await apiGetUsers();
+};
+
+export const getUserById = async (id: number): Promise<User> => {
+  return await apiGetUserById(id);
 };
 
 export const deleteUser = async (id: number): Promise<void> => {

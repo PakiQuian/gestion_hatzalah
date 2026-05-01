@@ -24,7 +24,8 @@ import {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { FaSearch, FaTrash } from "react-icons/fa";
+import { useRouter } from "next/navigation";
+import { FaSearch, FaEdit, FaTrash } from "react-icons/fa";
 
 import { getUsers, deleteUser } from "@/services/users";
 import { getRoles } from "@/services/roles";
@@ -51,6 +52,7 @@ const ROLE_COLORS: Record<
 };
 
 export default function UsuariosPage() {
+  const router = useRouter();
   const [users, setUsers] = React.useState<UserWithRoles[]>([]);
   const [roles, setRoles] = React.useState<Role[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -239,6 +241,17 @@ export default function UsuariosPage() {
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2 justify-end">
+                    <Tooltip content="Editar">
+                      <Button
+                        size="sm"
+                        variant="flat"
+                        radius="lg"
+                        onPress={() => router.push(`/usuarios/${u.id}/editar`)}
+                        isIconOnly
+                      >
+                        <FaEdit />
+                      </Button>
+                    </Tooltip>
                     <Tooltip color="danger" content="Eliminar">
                       <Button
                         size="sm"

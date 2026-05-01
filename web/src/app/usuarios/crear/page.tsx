@@ -34,7 +34,7 @@ export default function NuevoUsuarioPage() {
   const [lastName, setLastName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [selectedRoleId, setSelectedRoleId] = React.useState<string>("");
+  const [selectedRoleIds, setSelectedRoleIds] = React.useState<Set<string>>(new Set());
   const [volunteerNumber, setVolunteerNumber] = React.useState("");
   const [entryDate, setEntryDate] = React.useState("");
 
@@ -42,15 +42,15 @@ export default function NuevoUsuarioPage() {
     getRoles().then(setRoles).catch(() => setError("No se pudieron cargar los roles."));
   }, []);
 
-  const selectedRole = roles.find((r) => String(r.id) === selectedRoleId);
-  const isVolunteer = selectedRole?.name === "volunteer";
+  const selectedRoles = roles.filter((r) => selectedRoleIds.has(String(r.id)));
+  const isVolunteer = selectedRoles.some((r) => r.name === "volunteer");
 
   const isValid =
     name.trim().length > 1 &&
     lastName.trim().length > 1 &&
     /.+@.+\..+/.test(email) &&
     password.length >= 6 &&
-    !!selectedRoleId &&
+    selectedRoleIds.size > 0 &&
     (!isVolunteer || (volunteerNumber.trim().length > 0 && !!entryDate));
 
   async function onSubmit(e: React.FormEvent) {
@@ -66,7 +66,7 @@ export default function NuevoUsuarioPage() {
         password,
         name,
         lastName,
-        roleId: Number(selectedRoleId),
+        roleIds: Array.from(selectedRoleIds).map(Number),
         ...(isVolunteer && {
           volunteerNumber: volunteerNumber.trim(),
           entryDate: new Date(entryDate).toISOString(),
@@ -87,9 +87,9 @@ export default function NuevoUsuarioPage() {
     <div className="space-y-6">
       <PageHeader
         title="Registrar usuario"
-        description="Cargá la información del nuevo usuario y asigná su rol."
+        description="Cargá la información del nuevo usuario y asigná sus roles."
         breadcrumb={[
-          { label: "Voluntarios", href: "/voluntarios" },
+          { label: "Usuarios", href: "/voluntarios" },
           { label: "Nuevo usuario" },
         ]}
       />
@@ -100,10 +100,7 @@ export default function NuevoUsuarioPage() {
         </Card>
       )}
 
-      <form
-        onSubmit={onSubmit}
-        className="grid grid-cols-1 md:grid-cols-2 gap-6"
-      >
+      <form onSubmit={onSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="md:col-span-2 border border-foreground/10">
           <CardBody className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -143,13 +140,13 @@ export default function NuevoUsuarioPage() {
                 description="Mínimo 6 caracteres"
               />
               <Select
-                label="Rol"
-                placeholder="Seleccioná un rol"
-                selectedKeys={selectedRoleId ? new Set([selectedRoleId]) : new Set()}
-                onSelectionChange={(keys) => {
-                  const key = Array.from(keys)[0];
-                  setSelectedRoleId(key ? String(key) : "");
-                }}
+                label="Roles"
+                placeholder="Seleccioná uno o más roles"
+                selectionMode="multiple"
+                selectedKeys={selectedRoleIds}
+                onSelectionChange={(keys) =>
+                  setSelectedRoleIds(new Set(Array.from(keys).map(String)))
+                }
                 isRequired
                 radius="lg"
                 className="md:col-span-2"

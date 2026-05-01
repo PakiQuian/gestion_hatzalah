@@ -6,7 +6,7 @@ export type CreateUserWithRoleRequest = {
   password: string;
   name: string;
   lastName: string;
-  roleId: number;
+  roleIds: number[];
   volunteerNumber?: string;
   entryDate?: string;
 };
@@ -15,6 +15,11 @@ export const createUserWithRole = async (
   data: CreateUserWithRoleRequest
 ): Promise<User> => {
   const response = await apiClient.post("/users/with-role", data);
+  return response.data;
+};
+
+export const getUserById = async (id: number): Promise<User> => {
+  const response = await apiClient.get(`/users/${id}`);
   return response.data;
 };
 
