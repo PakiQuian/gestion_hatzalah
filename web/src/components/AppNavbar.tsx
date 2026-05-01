@@ -34,6 +34,7 @@ import {
   FaUser,
   FaBoxes,
   FaBuilding,
+  FaUserGraduate,
 } from "react-icons/fa";
 
 export default function AppNavbar() {
@@ -55,6 +56,7 @@ export default function AppNavbar() {
 
   const allMenuItems = [
     { href: "/voluntarios", label: "Usuarios", icon: FaUsers, allowedRoles: ["admin"] },
+    { href: "/incorporacion", label: "Incorporación", icon: FaUserGraduate, allowedRoles: ["admin", "volunteer_admin"] },
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance, allowedRoles: ["admin", "emergency_admin"] },
     { href: "/eventos", label: "Eventos", icon: FaCalendarAlt, allowedRoles: ["admin", "event_admin", "volunteer"] },
     { href: "/insumos", label: "Insumos", icon: FaBoxes, allowedRoles: ["admin", "inventory_admin"] },

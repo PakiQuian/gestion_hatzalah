@@ -62,6 +62,7 @@ func main() {
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
 	itemRequestRepo := repository.NewItemRequestRepository(db)
 	volunteerRepo := repository.NewVolunteerRepository(db)
+	trainingRepo := repository.NewTrainingRepository(db)
 	volunteersXEmergencyRepo := repository.NewVolunteersXEmergencyRepository(db)
 
 	// Initialize services
@@ -94,6 +95,7 @@ func main() {
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
+	trainingService := service.NewTrainingService(trainingRepo, roleRepo, uow)
 
 	hub := websocket.NewHub()
 	go hub.Run()
@@ -138,6 +140,7 @@ func main() {
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	itemRequestHandler := handler.NewItemRequestHandler(itemRequestService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
+	trainingHandler := handler.NewTrainingHandler(trainingService, volunteerRepo)
 	volunteersXEmergencyHandler := handler.NewVolunteersXEmergencyHandler(volunteersXEmergencyService, emergencyService)
 	wsHandler := handler.NewWebSocketHandler(hub, emergencyService, inventoryInstanceService)
 
@@ -331,15 +334,23 @@ func main() {
 	r.GET("/vital-signs/report/:reportFK/time/:recordTime", auth.RequireRole("emergency_admin"), vitalSignsHandler.GetByReportFKAndTime)
 	r.GET("/vital-signs/avpu-scale/:avpuScale", auth.RequireRole("emergency_admin"), vitalSignsHandler.GetByAVPUScale)
 
+	// Training endpoints (admin + volunteer_admin)
+	r.GET("/training/phases", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.ListPhases)
+	r.GET("/training/volunteers", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.ListInTrainingVolunteers)
+	r.GET("/volunteers/:id/training-progress", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.GetVolunteerProgress)
+	r.POST("/volunteers/:id/training-progress", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.MarkPhaseComplete)
+	r.DELETE("/volunteers/:id/training-progress/:phaseId", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.UnmarkPhaseComplete)
+	r.POST("/volunteers/:id/promote", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.PromoteVolunteer)
+
 	// Volunteer endpoints (admin manages; volunteer reads own profile)
-	r.GET("/volunteers", auth.RequireRole("admin"), volunteerHandler.List)
+	r.GET("/volunteers", auth.RequireRole("admin", "volunteer_admin"), volunteerHandler.List)
 	r.POST("/volunteers", auth.RequireRole("admin"), volunteerHandler.Create)
 	r.POST("/volunteers/full", auth.RequireRole("admin"), volunteerHandler.CreateFull)
-	r.GET("/volunteers/:id", auth.RequireRole("admin", "volunteer"), volunteerHandler.GetByID)
+	r.GET("/volunteers/:id", auth.RequireRole("admin", "volunteer", "volunteer_admin"), volunteerHandler.GetByID)
 	r.PUT("/volunteers/:id", auth.RequireRole("admin"), volunteerHandler.Update)
 	r.DELETE("/volunteers/:id", auth.RequireRole("admin"), volunteerHandler.Delete)
 	r.GET("/volunteers/volunteer-number/:volunteerNumber", auth.RequireRole("admin", "volunteer"), volunteerHandler.GetByVolunteerNumber)
-	r.GET("/volunteers/user/:userFK", auth.RequireRole("admin", "volunteer"), volunteerHandler.GetByUserFK)
+	r.GET("/volunteers/user/:userFK", auth.RequireRole("admin", "volunteer", "volunteer_admin"), volunteerHandler.GetByUserFK)
 
 	// Volunteers X Emergency endpoints (emergency_admin; volunteer reads own)
 	r.GET("/volunteers-x-emergency", auth.RequireRole("emergency_admin"), volunteersXEmergencyHandler.List)

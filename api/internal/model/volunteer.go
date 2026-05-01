@@ -13,6 +13,7 @@ type Volunteer struct {
 	VolunteerNumber string    `bun:",unique,notnull" json:"volunteerNumber"`
 	UserFK          int64     `bun:",notnull" json:"userFK"`
 	EntryDate       time.Time `bun:",notnull" json:"entryDate"`
+	Status          string    `bun:",notnull,default:'active'" json:"status"`
 	CreatedAt       time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
 	UpdatedAt       time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 

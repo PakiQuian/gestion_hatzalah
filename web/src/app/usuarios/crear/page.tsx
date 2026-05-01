@@ -19,6 +19,8 @@ import { Role } from "@/types/role";
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrador",
   volunteer: "Voluntario",
+  volunteer_in_training: "Voluntario en formación",
+  volunteer_admin: "Admin de Voluntarios",
   inventory_admin: "Admin de Inventario",
   event_admin: "Admin de Eventos",
   emergency_admin: "Admin de Emergencias",
@@ -44,6 +46,8 @@ export default function NuevoUsuarioPage() {
 
   const selectedRoles = roles.filter((r) => selectedRoleIds.has(String(r.id)));
   const isVolunteer = selectedRoles.some((r) => r.name === "volunteer");
+  const isVolunteerInTraining = selectedRoles.some((r) => r.name === "volunteer_in_training");
+  const needsVolunteerFields = isVolunteer || isVolunteerInTraining;
 
   const isValid =
     name.trim().length > 1 &&
@@ -51,7 +55,7 @@ export default function NuevoUsuarioPage() {
     /.+@.+\..+/.test(email) &&
     password.length >= 6 &&
     selectedRoleIds.size > 0 &&
-    (!isVolunteer || (volunteerNumber.trim().length > 0 && !!entryDate));
+    (!needsVolunteerFields || (volunteerNumber.trim().length > 0 && !!entryDate));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,9 +71,10 @@ export default function NuevoUsuarioPage() {
         name,
         lastName,
         roleIds: Array.from(selectedRoleIds).map(Number),
-        ...(isVolunteer && {
+        ...(needsVolunteerFields && {
           volunteerNumber: volunteerNumber.trim(),
           entryDate: new Date(entryDate).toISOString(),
+          isInTraining: isVolunteerInTraining && !isVolunteer,
         }),
       });
       router.push("/voluntarios?created=1");
@@ -159,11 +164,13 @@ export default function NuevoUsuarioPage() {
               </Select>
             </div>
 
-            {isVolunteer && (
+            {needsVolunteerFields && (
               <>
                 <Divider />
                 <p className="text-sm font-medium text-foreground/70">
-                  Datos de voluntario
+                  {isVolunteerInTraining && !isVolunteer
+                    ? "Datos del aspirante"
+                    : "Datos de voluntario"}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Input

@@ -126,6 +126,7 @@ type CreateUserWithRoleRequest struct {
 	RoleIDs         []int16 `json:"roleIds" binding:"required,min=1"`
 	VolunteerNumber string  `json:"volunteerNumber"`
 	EntryDate       string  `json:"entryDate"`
+	IsInTraining    bool    `json:"isInTraining"`
 }
 
 func (h *UserHandler) CreateWithRole(c *gin.Context) {
@@ -156,6 +157,7 @@ func (h *UserHandler) CreateWithRole(c *gin.Context) {
 		RoleIDs:         req.RoleIDs,
 		VolunteerNumber: req.VolunteerNumber,
 		EntryDate:       entryDate,
+		IsInTraining:    req.IsInTraining,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

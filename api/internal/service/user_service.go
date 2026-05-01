@@ -26,6 +26,7 @@ type CreateUserWithRoleParams struct {
 	RoleIDs         []int16
 	VolunteerNumber string
 	EntryDate       time.Time
+	IsInTraining    bool
 }
 
 func (s *UserService) ListUsers(ctx context.Context) ([]model.UserWithRoles, error) {
@@ -89,10 +90,15 @@ func (s *UserService) CreateUserWithRole(ctx context.Context, params CreateUserW
 		if entryDate.IsZero() {
 			entryDate = time.Now()
 		}
+		status := "active"
+		if params.IsInTraining {
+			status = "in_training"
+		}
 		volunteer := &model.Volunteer{
 			UserFK:          user.ID,
 			VolunteerNumber: params.VolunteerNumber,
 			EntryDate:       entryDate,
+			Status:          status,
 		}
 		if err := tx.Volunteers().Create(ctx, volunteer); err != nil {
 			tx.Rollback()

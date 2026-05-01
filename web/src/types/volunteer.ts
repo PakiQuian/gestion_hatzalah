@@ -5,6 +5,7 @@ export type Volunteer = {
   volunteerNumber: string;
   userFK: number;
   entryDate: string;
+  status: "active" | "in_training";
   createdAt: string;
   updatedAt: string;
   user?: User;

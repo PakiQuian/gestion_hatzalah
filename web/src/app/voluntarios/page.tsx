@@ -35,6 +35,8 @@ import { Role } from "@/types/role";
 const ROLE_LABELS: Record<string, string> = {
   admin: "Admin",
   volunteer: "Voluntario",
+  volunteer_in_training: "En formación",
+  volunteer_admin: "Admin Voluntarios",
   inventory_admin: "Inv. Admin",
   event_admin: "Eventos Admin",
   emergency_admin: "Emerg. Admin",
@@ -46,6 +48,8 @@ const ROLE_COLORS: Record<
 > = {
   admin: "danger",
   volunteer: "primary",
+  volunteer_in_training: "warning",
+  volunteer_admin: "secondary",
   inventory_admin: "warning",
   event_admin: "success",
   emergency_admin: "secondary",
