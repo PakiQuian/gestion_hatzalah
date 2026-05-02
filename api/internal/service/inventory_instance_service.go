@@ -24,8 +24,8 @@ func NewInventoryInstanceService(
 	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo}
 }
 
-// NotifyAlerts queries expiring and maintenance-due items and sends a digest
-// email to every volunteer. Intended to be called from a daily scheduled job.
+// NotifyAlerts sends each volunteer a digest of only their own expiring/maintenance items.
+// Intended to be called from a daily scheduled job.
 func (s *InventoryInstanceService) NotifyAlerts(ctx context.Context) {
 	expiring, err := s.repo.GetExpiringSoon(ctx, ExpiryAlertDays)
 	if err != nil {
@@ -42,21 +42,174 @@ func (s *InventoryInstanceService) NotifyAlerts(ctx context.Context) {
 		return
 	}
 
-	emails, err := s.userRepo.GetVolunteerEmails(ctx)
+	emailMap, err := s.userRepo.GetVolunteerEmailMap(ctx)
 	if err != nil {
-		logger.Error("NotifyAlerts: GetVolunteerEmails: %v", err)
+		logger.Error("NotifyAlerts: GetVolunteerEmailMap: %v", err)
 		return
 	}
-	if len(emails) == 0 {
+	if len(emailMap) == 0 {
 		return
 	}
 
-	body := mailer.InventoryAlertsHTML(expiring, maintenance)
-	subject := "Hatzalah — Alertas de inventario"
+	// Group by VolunteerFK
+	volExpiring := make(map[int64][]model.InventoryInstance)
+	for _, ii := range expiring {
+		if ii.VolunteerFK != nil {
+			volExpiring[*ii.VolunteerFK] = append(volExpiring[*ii.VolunteerFK], ii)
+		}
+	}
+	volMaintenance := make(map[int64][]model.InventoryInstance)
+	for _, ii := range maintenance {
+		if ii.VolunteerFK != nil {
+			volMaintenance[*ii.VolunteerFK] = append(volMaintenance[*ii.VolunteerFK], ii)
+		}
+	}
 
-	for _, email := range emails {
+	// Collect all volunteer IDs that have at least one alert
+	volIDs := make(map[int64]struct{})
+	for id := range volExpiring {
+		volIDs[id] = struct{}{}
+	}
+	for id := range volMaintenance {
+		volIDs[id] = struct{}{}
+	}
+
+	subject := "Hatzalah — Alertas de inventario personal"
+	for volID := range volIDs {
+		email, ok := emailMap[volID]
+		if !ok {
+			continue
+		}
+		body := mailer.InventoryAlertsPersonalHTML(volExpiring[volID], volMaintenance[volID])
 		if err := s.mailer.Send(email, subject, body); err != nil {
 			logger.Error("NotifyAlerts: send to %s: %v", email, err)
+		}
+	}
+}
+
+// NotifyLocationAlerts sends scoped alert emails to responsibles of each
+// sede and institution that has expiring or maintenance-due inventory.
+func (s *InventoryInstanceService) NotifyLocationAlerts(ctx context.Context) {
+	expiring, err := s.repo.GetExpiringSoon(ctx, ExpiryAlertDays)
+	if err != nil {
+		logger.Error("NotifyLocationAlerts: GetExpiringSoon: %v", err)
+		return
+	}
+	maintenance, err := s.repo.GetRequiringMaintenance(ctx)
+	if err != nil {
+		logger.Error("NotifyLocationAlerts: GetRequiringMaintenance: %v", err)
+		return
+	}
+
+	if len(expiring) == 0 && len(maintenance) == 0 {
+		return
+	}
+
+	// Group by HeadquarterFK
+	hqExpiring := make(map[int64][]model.InventoryInstance)
+	hqMaintenance := make(map[int64][]model.InventoryInstance)
+	for _, ii := range expiring {
+		if ii.HeadquarterFK != nil {
+			hqExpiring[*ii.HeadquarterFK] = append(hqExpiring[*ii.HeadquarterFK], ii)
+		}
+	}
+	for _, ii := range maintenance {
+		if ii.HeadquarterFK != nil {
+			hqMaintenance[*ii.HeadquarterFK] = append(hqMaintenance[*ii.HeadquarterFK], ii)
+		}
+	}
+
+	// Group by InstitutionFK
+	instExpiring := make(map[int64][]model.InventoryInstance)
+	instMaintenance := make(map[int64][]model.InventoryInstance)
+	for _, ii := range expiring {
+		if ii.InstitutionFK != nil {
+			instExpiring[*ii.InstitutionFK] = append(instExpiring[*ii.InstitutionFK], ii)
+		}
+	}
+	for _, ii := range maintenance {
+		if ii.InstitutionFK != nil {
+			instMaintenance[*ii.InstitutionFK] = append(instMaintenance[*ii.InstitutionFK], ii)
+		}
+	}
+
+	// Collect all unique HQ IDs
+	hqIDs := make(map[int64]struct{})
+	for id := range hqExpiring {
+		hqIDs[id] = struct{}{}
+	}
+	for id := range hqMaintenance {
+		hqIDs[id] = struct{}{}
+	}
+
+	for hqID := range hqIDs {
+		emails, err := s.userRepo.GetResponsibleEmailsByHeadquarterFK(ctx, hqID)
+		if err != nil {
+			logger.Error("NotifyLocationAlerts: GetResponsibleEmailsByHeadquarterFK(%d): %v", hqID, err)
+			continue
+		}
+		if len(emails) == 0 {
+			continue
+		}
+
+		locationName := "Sede"
+		exp := hqExpiring[hqID]
+		if len(exp) > 0 && exp[0].Headquarter != nil {
+			locationName = "Sede: " + exp[0].Headquarter.Name
+		} else {
+			mnt := hqMaintenance[hqID]
+			if len(mnt) > 0 && mnt[0].Headquarter != nil {
+				locationName = "Sede: " + mnt[0].Headquarter.Name
+			}
+		}
+
+		body := mailer.InventoryAlertsHTMLForLocation(hqExpiring[hqID], hqMaintenance[hqID], locationName)
+		subject := "Hatzalah — Alertas de inventario: " + locationName
+
+		for _, email := range emails {
+			if err := s.mailer.Send(email, subject, body); err != nil {
+				logger.Error("NotifyLocationAlerts: send to %s: %v", email, err)
+			}
+		}
+	}
+
+	// Collect all unique institution IDs
+	instIDs := make(map[int64]struct{})
+	for id := range instExpiring {
+		instIDs[id] = struct{}{}
+	}
+	for id := range instMaintenance {
+		instIDs[id] = struct{}{}
+	}
+
+	for instID := range instIDs {
+		emails, err := s.userRepo.GetResponsibleEmailsByInstitutionFK(ctx, instID)
+		if err != nil {
+			logger.Error("NotifyLocationAlerts: GetResponsibleEmailsByInstitutionFK(%d): %v", instID, err)
+			continue
+		}
+		if len(emails) == 0 {
+			continue
+		}
+
+		locationName := "Institución"
+		exp := instExpiring[instID]
+		if len(exp) > 0 && exp[0].Institution != nil {
+			locationName = "Institución: " + exp[0].Institution.Name
+		} else {
+			mnt := instMaintenance[instID]
+			if len(mnt) > 0 && mnt[0].Institution != nil {
+				locationName = "Institución: " + mnt[0].Institution.Name
+			}
+		}
+
+		body := mailer.InventoryAlertsHTMLForLocation(instExpiring[instID], instMaintenance[instID], locationName)
+		subject := "Hatzalah — Alertas de inventario: " + locationName
+
+		for _, email := range emails {
+			if err := s.mailer.Send(email, subject, body); err != nil {
+				logger.Error("NotifyLocationAlerts: send to %s: %v", email, err)
+			}
 		}
 	}
 }

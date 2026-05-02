@@ -53,6 +53,18 @@ func NewEventHTML(name string, eventDate time.Time, location *string, isMandator
 }
 
 func InventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance) string {
+	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario")
+}
+
+func InventoryAlertsPersonalHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance) string {
+	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario personal")
+}
+
+func InventoryAlertsHTMLForLocation(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, locationName string) string {
+	return inventoryAlertsHTML(expiring, maintenance, fmt.Sprintf("Alertas de inventario — %s", locationName))
+}
+
+func inventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, title string) string {
 	var sb strings.Builder
 
 	sb.WriteString(`<!DOCTYPE html>
@@ -61,7 +73,7 @@ func InventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model
 <body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px;">
   <div style="max-width:580px;margin:auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1);">
     <div style="background:#e65100;padding:24px 32px;">
-      <h1 style="color:#fff;margin:0;font-size:22px;">Alertas de inventario</h1>
+      <h1 style="color:#fff;margin:0;font-size:22px;">` + title + `</h1>
     </div>
     <div style="padding:28px 32px;">`)
 

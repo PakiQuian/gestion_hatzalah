@@ -55,6 +55,8 @@ func main() {
 	headquartersRepo := repository.NewHeadquartersRepository(db)
 	injuriesRepo := repository.NewInjuriesRepository(db)
 	institutionRepo := repository.NewInstitutionRepository(db)
+	responsibleInstitutionRepo := repository.NewResponsibleInstitutionRepository(db)
+	responsibleHeadquarterRepo := repository.NewResponsibleHeadquarterRepository(db)
 	inventoryInstanceRepo := repository.NewInventoryInstanceRepository(db)
 	itemCategoryRepo := repository.NewItemCategoryRepository(db)
 	itemRepo := repository.NewItemRepository(db)
@@ -79,6 +81,8 @@ func main() {
 	headquartersService := service.NewHeadquartersService(headquartersRepo)
 	injuriesService := service.NewInjuriesService(injuriesRepo)
 	institutionService := service.NewInstitutionService(institutionRepo)
+	responsibleInstitutionService := service.NewResponsibleInstitutionService(responsibleInstitutionRepo)
+	responsibleHeadquarterService := service.NewResponsibleHeadquarterService(responsibleHeadquarterRepo)
 	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
@@ -112,9 +116,11 @@ func main() {
 			}
 			time.Sleep(time.Until(next8AM))
 			inventoryInstanceService.NotifyAlerts(context.Background())
+			inventoryInstanceService.NotifyLocationAlerts(context.Background())
 			ticker := time.NewTicker(24 * time.Hour)
 			for range ticker.C {
 				inventoryInstanceService.NotifyAlerts(context.Background())
+				inventoryInstanceService.NotifyLocationAlerts(context.Background())
 			}
 		}
 	}()
@@ -133,6 +139,8 @@ func main() {
 	headquartersHandler := handler.NewHeadquartersHandler(headquartersService)
 	injuriesHandler := handler.NewInjuriesHandler(injuriesService)
 	institutionHandler := handler.NewInstitutionHandler(institutionService)
+	responsibleInstitutionHandler := handler.NewResponsibleInstitutionHandler(responsibleInstitutionService)
+	responsibleHeadquarterHandler := handler.NewResponsibleHeadquarterHandler(responsibleHeadquarterService)
 	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService)
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
 	itemHandler := handler.NewItemHandler(itemService)
@@ -260,6 +268,9 @@ func main() {
 	r.DELETE("/headquarters/:id", auth.RequireRole("admin"), headquartersHandler.Delete)
 	r.GET("/headquarters/name/:name", auth.RequireRole("admin"), headquartersHandler.GetByName)
 	r.GET("/headquarters/address/:address", auth.RequireRole("admin"), headquartersHandler.GetByAddress)
+	r.GET("/headquarters/:id/responsibles", auth.RequireRole("admin"), responsibleHeadquarterHandler.GetByHeadquarter)
+	r.POST("/headquarters/:id/responsibles", auth.RequireRole("admin"), responsibleHeadquarterHandler.Create)
+	r.DELETE("/headquarters/:id/responsibles/:userFK", auth.RequireRole("admin"), responsibleHeadquarterHandler.Delete)
 
 	// Injuries endpoints (emergency_admin)
 	r.GET("/injuries", auth.RequireRole("emergency_admin"), injuriesHandler.List)
@@ -279,6 +290,9 @@ func main() {
 	r.DELETE("/institutions/:id", auth.RequireRole("admin"), institutionHandler.Delete)
 	r.GET("/institutions/name/:name", auth.RequireRole("admin"), institutionHandler.GetByName)
 	r.GET("/institutions/address/:address", auth.RequireRole("admin"), institutionHandler.GetByAddress)
+	r.GET("/institutions/:id/responsibles", auth.RequireRole("admin"), responsibleInstitutionHandler.GetByInstitution)
+	r.POST("/institutions/:id/responsibles", auth.RequireRole("admin"), responsibleInstitutionHandler.Create)
+	r.DELETE("/institutions/:id/responsibles/:userFK", auth.RequireRole("admin"), responsibleInstitutionHandler.Delete)
 
 	// Item Request endpoints (inventory_admin; volunteer for own requests)
 	r.GET("/item-requests", auth.RequireRole("inventory_admin"), itemRequestHandler.List)
