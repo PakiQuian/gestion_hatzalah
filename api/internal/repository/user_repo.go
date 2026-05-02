@@ -100,3 +100,48 @@ func (r *UserRepository) GetVolunteerEmails(ctx context.Context) ([]string, erro
 		Scan(ctx, &emails)
 	return emails, err
 }
+
+// GetVolunteerEmailMap returns a map of volunteerID → email for all volunteers.
+func (r *UserRepository) GetVolunteerEmailMap(ctx context.Context) (map[int64]string, error) {
+	var rows []struct {
+		VolunteerID int64  `bun:"volunteer_id"`
+		Email       string `bun:"email"`
+	}
+	err := r.db.NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("v.id AS volunteer_id, u.mail AS email").
+		Join("INNER JOIN volunteers AS v ON v.user_fk = u.id").
+		Scan(ctx, &rows)
+	if err != nil {
+		return nil, err
+	}
+	m := make(map[int64]string, len(rows))
+	for _, row := range rows {
+		m[row.VolunteerID] = row.Email
+	}
+	return m, nil
+}
+
+// GetResponsibleEmailsByHeadquarterFK returns emails of users responsible for a given headquarters.
+func (r *UserRepository) GetResponsibleEmailsByHeadquarterFK(ctx context.Context, headquarterFK int64) ([]string, error) {
+	var emails []string
+	err := r.db.NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("u.mail").
+		Join("INNER JOIN responsible_headquarters AS rh ON rh.user_fk = u.id").
+		Where("rh.headquarter_fk = ?", headquarterFK).
+		Scan(ctx, &emails)
+	return emails, err
+}
+
+// GetResponsibleEmailsByInstitutionFK returns emails of users responsible for a given institution.
+func (r *UserRepository) GetResponsibleEmailsByInstitutionFK(ctx context.Context, institutionFK int64) ([]string, error) {
+	var emails []string
+	err := r.db.NewSelect().
+		TableExpr("users AS u").
+		ColumnExpr("u.mail").
+		Join("INNER JOIN responsible_institutions AS ri ON ri.user_fk = u.id").
+		Where("ri.institution_fk = ?", institutionFK).
+		Scan(ctx, &emails)
+	return emails, err
+}

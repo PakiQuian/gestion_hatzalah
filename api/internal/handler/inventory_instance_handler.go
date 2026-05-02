@@ -2,13 +2,16 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-sql-driver/mysql"
 )
 
 type InventoryInstanceHandler struct {
@@ -17,6 +20,20 @@ type InventoryInstanceHandler struct {
 
 func NewInventoryInstanceHandler(service *service.InventoryInstanceService) *InventoryInstanceHandler {
 	return &InventoryInstanceHandler{service: service}
+}
+
+func inventoryInstanceError(err error) string {
+	var mysqlErr *mysql.MySQLError
+	if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+		if strings.Contains(mysqlErr.Message, "serial_number") {
+			return "Ya existe una instancia con ese número de serie."
+		}
+		if strings.Contains(mysqlErr.Message, "lot_number") {
+			return "Ya existe una instancia con ese número de lote."
+		}
+		return "Ya existe una instancia con esos datos."
+	}
+	return err.Error()
 }
 
 func (h *InventoryInstanceHandler) List(c *gin.Context) {
@@ -41,7 +58,7 @@ func (h *InventoryInstanceHandler) Create(c *gin.Context) {
 	}
 
 	if err := h.service.CreateInventoryInstance(context.Background(), &instance); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": inventoryInstanceError(err)})
 		return
 	}
 
@@ -91,7 +108,7 @@ func (h *InventoryInstanceHandler) Update(c *gin.Context) {
 	instance.CreatedAt = existingInstance.CreatedAt
 
 	if err := h.service.UpdateInventoryInstance(context.Background(), &instance); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": inventoryInstanceError(err)})
 		return
 	}
 
