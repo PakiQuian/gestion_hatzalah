@@ -336,6 +336,10 @@ func main() {
 
 	// Training endpoints (admin + volunteer_admin)
 	r.GET("/training/phases", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.ListPhases)
+	r.POST("/training/phases", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.CreatePhase)
+	r.PUT("/training/phases/reorder", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.ReorderPhases)
+	r.PUT("/training/phases/:id", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.UpdatePhase)
+	r.DELETE("/training/phases/:id", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.DeletePhase)
 	r.GET("/training/volunteers", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.ListInTrainingVolunteers)
 	r.GET("/volunteers/:id/training-progress", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.GetVolunteerProgress)
 	r.POST("/volunteers/:id/training-progress", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.MarkPhaseComplete)

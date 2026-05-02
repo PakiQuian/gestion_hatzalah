@@ -45,3 +45,30 @@ export const unmarkPhaseComplete = async (
 export const promoteVolunteer = async (volunteerId: number): Promise<void> => {
   await apiClient.post(`/volunteers/${volunteerId}/promote`);
 };
+
+export const createPhase = async (data: {
+  name: string;
+  description: string;
+  required: boolean;
+}): Promise<TrainingPhase> => {
+  const response = await apiClient.post("/training/phases", data);
+  return response.data;
+};
+
+export const updatePhase = async (
+  id: number,
+  data: { name: string; description: string; required: boolean }
+): Promise<TrainingPhase> => {
+  const response = await apiClient.put(`/training/phases/${id}`, data);
+  return response.data;
+};
+
+export const deletePhase = async (id: number): Promise<void> => {
+  await apiClient.delete(`/training/phases/${id}`);
+};
+
+export const reorderPhases = async (
+  phases: { id: number; displayOrder: number }[]
+): Promise<void> => {
+  await apiClient.put("/training/phases/reorder", { phases });
+};

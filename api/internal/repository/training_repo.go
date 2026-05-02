@@ -66,6 +66,55 @@ func (r *TrainingRepository) GetTotalRequiredCount(ctx context.Context) (int, er
 	return count, err
 }
 
+func (r *TrainingRepository) GetMaxDisplayOrder(ctx context.Context) (int16, error) {
+	var max int16
+	err := r.db.NewSelect().
+		TableExpr("training_phases").
+		ColumnExpr("COALESCE(MAX(display_order), 0)").
+		Scan(ctx, &max)
+	return max, err
+}
+
+func (r *TrainingRepository) CreatePhase(ctx context.Context, phase *model.TrainingPhase) error {
+	_, err := r.db.NewInsert().Model(phase).Exec(ctx)
+	return err
+}
+
+func (r *TrainingRepository) UpdatePhase(ctx context.Context, phase *model.TrainingPhase) error {
+	_, err := r.db.NewUpdate().Model(phase).
+		Column("name", "description", "required").
+		Where("id = ?", phase.ID).
+		Exec(ctx)
+	return err
+}
+
+func (r *TrainingRepository) DeletePhase(ctx context.Context, id int16) error {
+	_, err := r.db.NewDelete().
+		Model((*model.TrainingPhase)(nil)).
+		Where("id = ?", id).
+		Exec(ctx)
+	return err
+}
+
+type PhaseOrder struct {
+	ID           int16 `json:"id"`
+	DisplayOrder int16 `json:"displayOrder"`
+}
+
+func (r *TrainingRepository) BulkUpdateDisplayOrder(ctx context.Context, orders []PhaseOrder) error {
+	for _, o := range orders {
+		_, err := r.db.NewUpdate().
+			TableExpr("training_phases").
+			Set("display_order = ?", o.DisplayOrder).
+			Where("id = ?", o.ID).
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type VolunteerProgressCount struct {
 	VolunteerFK int64 `bun:"volunteer_fk"`
 	Completed   int   `bun:"completed"`

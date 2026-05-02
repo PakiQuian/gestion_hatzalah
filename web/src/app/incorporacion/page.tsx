@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -20,7 +19,8 @@ import {
 } from "@heroui/react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import { FaSearch, FaChevronRight, FaUserPlus } from "react-icons/fa";
+import PhaseEditorModal from "@/components/PhaseEditorModal";
+import { FaSearch, FaChevronRight, FaListOl } from "react-icons/fa";
 import { getInTrainingVolunteers } from "@/services/training";
 import { VolunteerWithProgress } from "@/types/training";
 
@@ -30,6 +30,7 @@ export default function IncorporacionPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
+  const [isPhaseEditorOpen, setIsPhaseEditorOpen] = React.useState(false);
 
   React.useEffect(() => {
     getInTrainingVolunteers()
@@ -57,13 +58,12 @@ export default function IncorporacionPage() {
         description="Seguimiento del proceso de formación de voluntarios en capacitación."
         actions={
           <Button
-            as={Link}
-            href="/usuarios/crear"
-            color="primary"
+            variant="flat"
             radius="lg"
-            startContent={<FaUserPlus />}
+            startContent={<FaListOl />}
+            onPress={() => setIsPhaseEditorOpen(true)}
           >
-            Nuevo aspirante
+            Editar pasos
           </Button>
         }
       />
@@ -168,6 +168,11 @@ export default function IncorporacionPage() {
           </TableBody>
         </Table>
       </SectionCard>
+
+      <PhaseEditorModal
+        isOpen={isPhaseEditorOpen}
+        onOpenChange={setIsPhaseEditorOpen}
+      />
     </div>
   );
 }
