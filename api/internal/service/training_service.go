@@ -124,6 +124,44 @@ func (s *TrainingService) UnmarkPhaseComplete(ctx context.Context, volunteerID i
 	return s.repo.UnmarkPhaseComplete(ctx, volunteerID, phaseID)
 }
 
+func (s *TrainingService) CreatePhase(ctx context.Context, name, description string, required bool) (*model.TrainingPhase, error) {
+	maxOrder, err := s.repo.GetMaxDisplayOrder(ctx)
+	if err != nil {
+		return nil, err
+	}
+	phase := &model.TrainingPhase{
+		Name:         name,
+		Description:  description,
+		Required:     required,
+		DisplayOrder: maxOrder + 1,
+	}
+	if err := s.repo.CreatePhase(ctx, phase); err != nil {
+		return nil, err
+	}
+	return phase, nil
+}
+
+func (s *TrainingService) UpdatePhase(ctx context.Context, id int16, name, description string, required bool) (*model.TrainingPhase, error) {
+	phase := &model.TrainingPhase{
+		ID:          id,
+		Name:        name,
+		Description: description,
+		Required:    required,
+	}
+	if err := s.repo.UpdatePhase(ctx, phase); err != nil {
+		return nil, err
+	}
+	return phase, nil
+}
+
+func (s *TrainingService) DeletePhase(ctx context.Context, id int16) error {
+	return s.repo.DeletePhase(ctx, id)
+}
+
+func (s *TrainingService) ReorderPhases(ctx context.Context, orders []repository.PhaseOrder) error {
+	return s.repo.BulkUpdateDisplayOrder(ctx, orders)
+}
+
 func (s *TrainingService) PromoteVolunteer(ctx context.Context, volunteerID int64, userFK int64) error {
 	totalRequired, err := s.repo.GetTotalRequiredCount(ctx)
 	if err != nil {
