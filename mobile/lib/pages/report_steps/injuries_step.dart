@@ -64,7 +64,7 @@ class InjuriesStep extends StatelessWidget {
                   )
                 else
                   ...injuries.asMap().entries.map((entry) {
-                    final _ = entry.key;
+                    final index = entry.key;
                     final injury = entry.value;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -79,6 +79,30 @@ class InjuriesStep extends StatelessWidget {
                         title: Text(injury.injuryType),
                         subtitle: Text(
                           '${injury.location} - ${injury.description}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () => _showAddInjuryDialog(
+                                context,
+                                reportProvider,
+                                existingInjury: injury,
+                                editIndex: index,
+                              ),
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: 'Editar',
+                            ),
+                            IconButton(
+                              onPressed: () => _confirmDeleteInjury(
+                                context,
+                                reportProvider,
+                                index,
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: 'Eliminar',
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -109,11 +133,20 @@ class InjuriesStep extends StatelessWidget {
 
   void _showAddInjuryDialog(
     BuildContext context,
-    ReportProvider reportProvider,
-  ) {
-    final typeController = TextEditingController();
-    final locationController = TextEditingController();
-    final descriptionController = TextEditingController();
+    ReportProvider reportProvider, {
+    Injury? existingInjury,
+    int? editIndex,
+  }) {
+    final typeController = TextEditingController(
+      text: existingInjury?.injuryType ?? '',
+    );
+    final locationController = TextEditingController(
+      text: existingInjury?.location ?? '',
+    );
+    final descriptionController = TextEditingController(
+      text: existingInjury?.description ?? '',
+    );
+    final isEditing = editIndex != null;
 
     showModalBottomSheet(
       context: context,
@@ -151,8 +184,8 @@ class InjuriesStep extends StatelessWidget {
                   // Title
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: const Text(
-                      'Agregar Lesión',
+                    child: Text(
+                      isEditing ? 'Editar Lesión' : 'Agregar Lesión',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -252,7 +285,11 @@ class InjuriesStep extends StatelessWidget {
                                 location: locationController.text,
                                 description: descriptionController.text,
                               );
-                              reportProvider.addInjury(injury);
+                              if (isEditing) {
+                                reportProvider.updateInjury(editIndex!, injury);
+                              } else {
+                                reportProvider.addInjury(injury);
+                              }
                               Navigator.of(context).pop();
                             },
                             style: ElevatedButton.styleFrom(
@@ -264,8 +301,8 @@ class InjuriesStep extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              'Agregar',
+                            child: Text(
+                              isEditing ? 'Guardar' : 'Agregar',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -283,5 +320,35 @@ class InjuriesStep extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteInjury(
+    BuildContext context,
+    ReportProvider reportProvider,
+    int index,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar lesión'),
+        content: const Text(
+          'Esta acción quitará la lesión seleccionada.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      reportProvider.removeInjury(index);
+    }
   }
 }

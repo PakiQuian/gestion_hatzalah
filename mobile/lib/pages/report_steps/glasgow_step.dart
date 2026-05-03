@@ -63,7 +63,9 @@ class GlasgowStep extends StatelessWidget {
                     ),
                   )
                 else
-                  ...glasgowScales.map((glasgow) {
+                  ...glasgowScales.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final glasgow = entry.value;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: Padding(
@@ -86,6 +88,31 @@ class GlasgowStep extends StatelessWidget {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                   ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                IconButton(
+                                  onPressed: () => _showAddGlasgowDialog(
+                                    context,
+                                    reportProvider,
+                                    existingGlasgow: glasgow,
+                                    editIndex: index,
+                                  ),
+                                  icon: const Icon(Icons.edit_outlined),
+                                  tooltip: 'Editar',
+                                ),
+                                IconButton(
+                                  onPressed: () => _confirmDeleteGlasgow(
+                                    context,
+                                    reportProvider,
+                                    index,
+                                  ),
+                                  icon: const Icon(Icons.delete_outline),
+                                  tooltip: 'Eliminar',
                                 ),
                               ],
                             ),
@@ -124,11 +151,14 @@ class GlasgowStep extends StatelessWidget {
 
   void _showAddGlasgowDialog(
     BuildContext context,
-    ReportProvider reportProvider,
-  ) {
-    int eyeOpening = 4;
-    int verbalResponse = 5;
-    int motorResponse = 6;
+    ReportProvider reportProvider, {
+    Glasgow? existingGlasgow,
+    int? editIndex,
+  }) {
+    int eyeOpening = existingGlasgow?.eyeOpening ?? 4;
+    int verbalResponse = existingGlasgow?.verbalResponse ?? 5;
+    int motorResponse = existingGlasgow?.motorResponse ?? 6;
+    final isEditing = editIndex != null;
 
     showModalBottomSheet(
       context: context,
@@ -167,8 +197,8 @@ class GlasgowStep extends StatelessWidget {
                     // Title
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: const Text(
-                        'Escala de Glasgow',
+                      child: Text(
+                        isEditing ? 'Editar Escala de Glasgow' : 'Escala de Glasgow',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
@@ -270,12 +300,16 @@ class GlasgowStep extends StatelessWidget {
                             child: ElevatedButton(
                               onPressed: () {
                                 final glasgow = Glasgow(
-                                  recordTime: DateTime.now(),
+                                  recordTime: existingGlasgow?.recordTime ?? DateTime.now(),
                                   eyeOpening: eyeOpening,
                                   verbalResponse: verbalResponse,
                                   motorResponse: motorResponse,
                                 );
-                                reportProvider.addGlasgowScale(glasgow);
+                                if (isEditing) {
+                                  reportProvider.updateGlasgowScale(editIndex!, glasgow);
+                                } else {
+                                  reportProvider.addGlasgowScale(glasgow);
+                                }
                                 Navigator.of(context).pop();
                               },
                               style: ElevatedButton.styleFrom(
@@ -287,8 +321,8 @@ class GlasgowStep extends StatelessWidget {
                                 ),
                                 elevation: 0,
                               ),
-                              child: const Text(
-                                'Agregar',
+                              child: Text(
+                                isEditing ? 'Guardar' : 'Agregar',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -307,6 +341,36 @@ class GlasgowStep extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _confirmDeleteGlasgow(
+    BuildContext context,
+    ReportProvider reportProvider,
+    int index,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar evaluación'),
+        content: const Text(
+          'Esta acción quitará la evaluación de Glasgow seleccionada.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      reportProvider.removeGlasgowScale(index);
+    }
   }
 
   Widget _buildGlasgowSlider(

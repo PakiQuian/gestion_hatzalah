@@ -71,7 +71,9 @@ class ApgarStep extends StatelessWidget {
                     ),
                   )
                 else
-                  ...apgarScores.map((apgar) {
+                  ...apgarScores.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final apgar = entry.value;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: Padding(
@@ -94,6 +96,31 @@ class ApgarStep extends StatelessWidget {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                   ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                IconButton(
+                                  onPressed: () => _showAddApgarDialog(
+                                    context,
+                                    reportProvider,
+                                    existingApgar: apgar,
+                                    editIndex: index,
+                                  ),
+                                  icon: const Icon(Icons.edit_outlined),
+                                  tooltip: 'Editar',
+                                ),
+                                IconButton(
+                                  onPressed: () => _confirmDeleteApgar(
+                                    context,
+                                    reportProvider,
+                                    index,
+                                  ),
+                                  icon: const Icon(Icons.delete_outline),
+                                  tooltip: 'Eliminar',
                                 ),
                               ],
                             ),
@@ -134,13 +161,16 @@ class ApgarStep extends StatelessWidget {
 
   void _showAddApgarDialog(
     BuildContext context,
-    ReportProvider reportProvider,
-  ) {
-    int appearance = 2;
-    int pulse = 2;
-    int grimace = 2;
-    int activity = 2;
-    int respiration = 2;
+    ReportProvider reportProvider, {
+    Apgar? existingApgar,
+    int? editIndex,
+  }) {
+    int appearance = existingApgar?.appearance ?? 2;
+    int pulse = existingApgar?.pulse ?? 2;
+    int grimace = existingApgar?.grimace ?? 2;
+    int activity = existingApgar?.activity ?? 2;
+    int respiration = existingApgar?.respiration ?? 2;
+    final isEditing = editIndex != null;
 
     showModalBottomSheet(
       context: context,
@@ -177,8 +207,8 @@ class ApgarStep extends StatelessWidget {
                     // Title
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: const Text(
-                        'Puntuación APGAR',
+                      child: Text(
+                        isEditing ? 'Editar Puntuación APGAR' : 'Puntuación APGAR',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
@@ -286,14 +316,18 @@ class ApgarStep extends StatelessWidget {
                             child: ElevatedButton(
                               onPressed: () {
                                 final apgar = Apgar(
-                                  scoreMinute: null,
+                                  scoreMinute: existingApgar?.scoreMinute,
                                   appearance: appearance,
                                   pulse: pulse,
                                   grimace: grimace,
                                   activity: activity,
                                   respiration: respiration,
                                 );
-                                reportProvider.addApgarScore(apgar);
+                                if (isEditing) {
+                                  reportProvider.updateApgarScore(editIndex!, apgar);
+                                } else {
+                                  reportProvider.addApgarScore(apgar);
+                                }
                                 Navigator.of(context).pop();
                               },
                               style: ElevatedButton.styleFrom(
@@ -307,8 +341,8 @@ class ApgarStep extends StatelessWidget {
                                 ),
                                 elevation: 0,
                               ),
-                              child: const Text(
-                                'Agregar',
+                              child: Text(
+                                isEditing ? 'Guardar' : 'Agregar',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -327,6 +361,36 @@ class ApgarStep extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _confirmDeleteApgar(
+    BuildContext context,
+    ReportProvider reportProvider,
+    int index,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar APGAR'),
+        content: const Text(
+          'Esta acción quitará la puntuación APGAR de este reporte.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      reportProvider.removeApgarScore(index);
+    }
   }
 
   Widget _buildApgarSlider(String label, int value, Function(int) onChanged) {

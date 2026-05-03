@@ -78,9 +78,33 @@ class VitalSignsStep extends StatelessWidget {
                         subtitle: Text(
                           'Pulso: ${vital.pulse ?? "N/A"} | Temp: ${vital.temperature ?? "N/A"}°C',
                         ),
-                        trailing: Text(
-                          '${vital.recordTime.hour}:${vital.recordTime.minute.toString().padLeft(2, '0')}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${vital.recordTime.hour}:${vital.recordTime.minute.toString().padLeft(2, '0')}',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            IconButton(
+                              onPressed: () => _showAddVitalSignDialog(
+                                context,
+                                reportProvider,
+                                existingVitalSign: vital,
+                                editIndex: index,
+                              ),
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: 'Editar',
+                            ),
+                            IconButton(
+                              onPressed: () => _confirmDeleteVitalSign(
+                                context,
+                                reportProvider,
+                                index,
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: 'Eliminar',
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -111,15 +135,30 @@ class VitalSignsStep extends StatelessWidget {
 
   void _showAddVitalSignDialog(
     BuildContext context,
-    ReportProvider reportProvider,
-  ) {
-    final pulseController = TextEditingController();
-    final ventilationController = TextEditingController();
-    final glucoseController = TextEditingController();
-    final temperatureController = TextEditingController();
-    final skinController = TextEditingController();
-    final pupilsController = TextEditingController();
-    String avpuScale = 'Alert';
+    ReportProvider reportProvider, {
+    VitalSign? existingVitalSign,
+    int? editIndex,
+  }) {
+    final pulseController = TextEditingController(
+      text: existingVitalSign?.pulse?.toString() ?? '',
+    );
+    final ventilationController = TextEditingController(
+      text: existingVitalSign?.ventilation?.toString() ?? '',
+    );
+    final glucoseController = TextEditingController(
+      text: existingVitalSign?.glucose?.toString() ?? '',
+    );
+    final temperatureController = TextEditingController(
+      text: existingVitalSign?.temperature?.toString() ?? '',
+    );
+    final skinController = TextEditingController(
+      text: existingVitalSign?.skinCondition ?? '',
+    );
+    final pupilsController = TextEditingController(
+      text: existingVitalSign?.pupilsCondition ?? '',
+    );
+    String avpuScale = existingVitalSign?.avpuScale ?? 'Alert';
+    final isEditing = editIndex != null;
 
     showModalBottomSheet(
       context: context,
@@ -157,8 +196,8 @@ class VitalSignsStep extends StatelessWidget {
                   // Title
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: const Text(
-                      'Agregar Signos Vitales',
+                    child: Text(
+                      isEditing ? 'Editar Signos Vitales' : 'Agregar Signos Vitales',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -322,7 +361,7 @@ class VitalSignsStep extends StatelessWidget {
                           child: ElevatedButton(
                             onPressed: () {
                               final vitalSign = VitalSign(
-                                recordTime: DateTime.now(),
+                                recordTime: existingVitalSign?.recordTime ?? DateTime.now(),
                                 pulse: pulseController.text.isNotEmpty
                                     ? int.tryParse(pulseController.text)
                                     : null,
@@ -339,7 +378,11 @@ class VitalSignsStep extends StatelessWidget {
                                 skinCondition: skinController.text,
                                 pupilsCondition: pupilsController.text,
                               );
-                              reportProvider.addVitalSign(vitalSign);
+                              if (isEditing) {
+                                reportProvider.updateVitalSign(editIndex!, vitalSign);
+                              } else {
+                                reportProvider.addVitalSign(vitalSign);
+                              }
                               Navigator.of(context).pop();
                             },
                             style: ElevatedButton.styleFrom(
@@ -351,8 +394,8 @@ class VitalSignsStep extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              'Agregar',
+                            child: Text(
+                              isEditing ? 'Guardar' : 'Agregar',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -370,5 +413,35 @@ class VitalSignsStep extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteVitalSign(
+    BuildContext context,
+    ReportProvider reportProvider,
+    int index,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar signos vitales'),
+        content: const Text(
+          'Esta acción quitará el registro seleccionado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      reportProvider.removeVitalSign(index);
+    }
   }
 }
