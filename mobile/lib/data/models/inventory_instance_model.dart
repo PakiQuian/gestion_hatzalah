@@ -1,5 +1,6 @@
 // Project imports:
 import 'item_model.dart';
+import 'institution_model.dart';
 import 'volunteer_model.dart';
 
 class InventoryInstance {
@@ -18,6 +19,7 @@ class InventoryInstance {
   final DateTime updatedAt;
   final Item? item;
   final Volunteer? volunteer;
+  final Institution? institution;
 
   InventoryInstance({
     required this.id,
@@ -35,6 +37,7 @@ class InventoryInstance {
     required this.updatedAt,
     this.item,
     this.volunteer,
+    this.institution,
   });
 
   factory InventoryInstance.fromJson(Map<String, dynamic> json) {
@@ -96,6 +99,9 @@ class InventoryInstance {
       volunteer: json['volunteer'] != null
           ? Volunteer.fromJson(json['volunteer'])
           : null,
+      institution: json['institution'] != null
+          ? Institution.fromJson(json['institution'])
+          : null,
     );
   }
 
@@ -119,6 +125,7 @@ class InventoryInstance {
       'updatedAt': updatedAt.toIso8601String(),
       if (item != null) 'item': item!.toJson(),
       if (volunteer != null) 'volunteer': volunteer!.toJson(),
+      if (institution != null) 'institution': institution!.id,
     };
   }
 }

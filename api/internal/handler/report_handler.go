@@ -180,6 +180,68 @@ func (h *ReportHandler) ListMyReports(c *gin.Context) {
 	c.JSON(http.StatusOK, reports)
 }
 
+func (h *ReportHandler) ListMyPendingInsumos(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
+	reports, err := h.service.ListPendingInsumosByUserID(context.Background(), userIDInt64)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if reports == nil {
+		reports = []model.Report{}
+	}
+	c.JSON(http.StatusOK, reports)
+}
+
+type completeInsumosRequest struct {
+	Items []service.InsumosCompletionItemInput `json:"items"`
+}
+
+func (h *ReportHandler) CompleteInsumos(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
+	idStr := c.Param("id")
+	reportID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	var req completeInsumosRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.CompleteReportInsumos(context.Background(), reportID, userIDInt64, req.Items); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
 const maxSignatureUploadBytes = 2<<20 + 1 // same cap as service + 1 byte to detect overflow
 
 // UploadSignature accepts multipart form field "signature" (PNG or JPEG).

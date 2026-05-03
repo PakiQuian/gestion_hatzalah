@@ -27,7 +27,9 @@ import 'package:mobile/pages/inventory.dart';
 import 'package:mobile/pages/inventory_detail.dart';
 import 'package:mobile/pages/item_requests.dart';
 import 'package:mobile/pages/login.dart';
+import 'package:mobile/pages/pending_insumos_reports.dart';
 import 'package:mobile/pages/profile.dart';
+import 'package:mobile/pages/report_insumos_completion.dart';
 import 'package:mobile/pages/report_detail.dart';
 import 'package:mobile/pages/reports.dart';
 import 'package:mobile/pages/volunteers.dart';
@@ -369,6 +371,25 @@ class MyApp extends StatelessWidget {
                 ),
               ),
               GoRoute(
+                path: '/reports/pending-insumos',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const PendingInsumosReportsPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(begin: begin, end: end)
+                            .chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
+                ),
+              ),
+              GoRoute(
                 path: '/events',
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
@@ -403,6 +424,28 @@ class MyApp extends StatelessWidget {
                             begin: begin,
                             end: end,
                           ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/reports/:id/complete-insumos',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: ReportInsumosCompletionPage(reportId: id),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(begin: begin, end: end)
+                              .chain(CurveTween(curve: curve));
                           return SlideTransition(
                             position: animation.drive(tween),
                             child: child,

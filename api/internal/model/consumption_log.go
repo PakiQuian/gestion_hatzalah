@@ -13,7 +13,8 @@ type ConsumptionLog struct {
 	VolunteerFK      int64     `bun:",notnull"`
 	ReportFK         int64     `bun:",notnull"`
 	ConsumptionDate  time.Time `bun:",notnull"`
-	QuantityConsumed *int      `bun:",null"`
+	QuantityConsumed *float64  `bun:",null" json:"quantityConsumed,omitempty"`
+	QuantityUnit     *string   `bun:",nullzero" json:"quantityUnit,omitempty"`
 	CreatedAt        time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 	UpdatedAt        time.Time `bun:",nullzero,notnull,default:current_timestamp"`
 

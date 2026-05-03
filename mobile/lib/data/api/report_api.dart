@@ -13,6 +13,46 @@ import 'api_client.dart';
 import 'api_config.dart';
 
 class ReportApi {
+  Future<List<Report>> getMyPendingInsumosReports({String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.get(
+      '/reports/my/pending-insumos',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = response.data;
+      return data.map((json) => Report.fromJson(json)).toList();
+    }
+    throw Exception(
+      'Failed to load pending insumos reports: ${response.statusCode}',
+    );
+  }
+
+  Future<void> completeReportInsumos(
+    int reportId,
+    List<Map<String, dynamic>> items, {
+    String? token,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers = token != null
+        ? ApiConfig.getAuthHeaders(token)
+        : ApiConfig.headers;
+    final response = await dio.post(
+      '/reports/$reportId/complete-insumos',
+      data: {'items': items},
+      options: Options(headers: headers),
+    );
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to complete report insumos: ${response.statusCode}',
+      );
+    }
+  }
+
   /// Get all reports
   Future<List<Report>> getReports({
     String? token,

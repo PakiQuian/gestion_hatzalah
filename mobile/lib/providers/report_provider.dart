@@ -104,8 +104,32 @@ class ReportProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateVitalSign(int index, VitalSign vitalSign) {
+    if (index < 0 || index >= _reportData.vitalSigns.length) return;
+    _reportData.vitalSigns[index] = vitalSign;
+    notifyListeners();
+  }
+
+  void removeVitalSign(int index) {
+    if (index < 0 || index >= _reportData.vitalSigns.length) return;
+    _reportData.vitalSigns.removeAt(index);
+    notifyListeners();
+  }
+
   void addInjury(Injury injury) {
     _reportData.injuries.add(injury);
+    notifyListeners();
+  }
+
+  void updateInjury(int index, Injury injury) {
+    if (index < 0 || index >= _reportData.injuries.length) return;
+    _reportData.injuries[index] = injury;
+    notifyListeners();
+  }
+
+  void removeInjury(int index) {
+    if (index < 0 || index >= _reportData.injuries.length) return;
+    _reportData.injuries.removeAt(index);
     notifyListeners();
   }
 
@@ -114,13 +138,49 @@ class ReportProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateTreatment(int index, Treatment treatment) {
+    if (index < 0 || index >= _reportData.treatments.length) return;
+    _reportData.treatments[index] = treatment;
+    notifyListeners();
+  }
+
+  void removeTreatment(int index) {
+    if (index < 0 || index >= _reportData.treatments.length) return;
+    _reportData.treatments.removeAt(index);
+    notifyListeners();
+  }
+
   void addGlasgowScale(Glasgow glasgow) {
     _reportData.glasgowScales.add(glasgow);
     notifyListeners();
   }
 
+  void updateGlasgowScale(int index, Glasgow glasgow) {
+    if (index < 0 || index >= _reportData.glasgowScales.length) return;
+    _reportData.glasgowScales[index] = glasgow;
+    notifyListeners();
+  }
+
+  void removeGlasgowScale(int index) {
+    if (index < 0 || index >= _reportData.glasgowScales.length) return;
+    _reportData.glasgowScales.removeAt(index);
+    notifyListeners();
+  }
+
   void addApgarScore(Apgar apgar) {
     _reportData.apgarScores.add(apgar);
+    notifyListeners();
+  }
+
+  void updateApgarScore(int index, Apgar apgar) {
+    if (index < 0 || index >= _reportData.apgarScores.length) return;
+    _reportData.apgarScores[index] = apgar;
+    notifyListeners();
+  }
+
+  void removeApgarScore(int index) {
+    if (index < 0 || index >= _reportData.apgarScores.length) return;
+    _reportData.apgarScores.removeAt(index);
     notifyListeners();
   }
 

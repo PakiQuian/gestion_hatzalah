@@ -31,6 +31,7 @@ type Tx interface {
 	AppliedTreatments() *AppliedTreatmentRepository
 	GlasgowComaScales() *GlasgowComaScaleRepository
 	ApgarScores() *ApgarScoreRepository
+	ConsumptionLogs() *ConsumptionLogRepository
 }
 
 // sqlUnitOfWork is an implementation of UnitOfWork for a SQL database.
@@ -120,4 +121,9 @@ func (tx *sqlTx) GlasgowComaScales() *GlasgowComaScaleRepository {
 // ApgarScores returns an ApgarScoreRepository that uses the transaction.
 func (tx *sqlTx) ApgarScores() *ApgarScoreRepository {
 	return NewApgarScoreRepository(tx.tx)
+}
+
+// ConsumptionLogs returns a ConsumptionLogRepository that uses the transaction.
+func (tx *sqlTx) ConsumptionLogs() *ConsumptionLogRepository {
+	return NewConsumptionLogRepository(tx.tx)
 }

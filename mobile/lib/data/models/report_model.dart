@@ -52,6 +52,8 @@ class Report {
 
   /// Set when the API stored a signature file for this report (filename on server).
   String? signatureImagePath;
+  String? insumosCompletionStatus;
+  DateTime? insumosCompletedAt;
 
   // Constructor
   Report();
@@ -100,6 +102,14 @@ class Report {
 
       report.generalObservations = json['generalObservations'] as String?;
       report.signatureImagePath = json['signatureImagePath'] as String?;
+      report.insumosCompletionStatus =
+          json['insumosCompletionStatus'] as String? ??
+          json['insumos_completion_status'] as String?;
+      final insumosCompletedAtRaw =
+          json['insumosCompletedAt'] ?? json['insumos_completed_at'];
+      if (insumosCompletedAtRaw is String && insumosCompletedAtRaw.isNotEmpty) {
+        report.insumosCompletedAt = DateTime.tryParse(insumosCompletedAtRaw);
+      }
 
       // Parse nested arrays with error handling
       if (json['vitalSigns'] != null && json['vitalSigns'] is List) {
@@ -216,6 +226,8 @@ class Report {
         'glasgowComaScales': glasgowScales.map((g) => g.toJson()).toList(),
       if (apgarScores.isNotEmpty)
         'apgarScores': apgarScores.map((a) => a.toJson()).toList(),
+      if (insumosCompletionStatus != null)
+        'insumosCompletionStatus': insumosCompletionStatus,
     };
   }
 }

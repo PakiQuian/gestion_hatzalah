@@ -16,6 +16,7 @@ class ReportsProvider with ChangeNotifier {
 
   List<Report> _allReports = [];
   List<Report> _filteredReports = [];
+  List<Report> _pendingInsumosReports = [];
   Map<int, Emergency> _emergenciesMap = {};
   bool _isLoading = false;
   String? _error;
@@ -35,6 +36,7 @@ class ReportsProvider with ChangeNotifier {
   DateTime? get startDate => _startDate;
   DateTime? get endDate => _endDate;
   Volunteer? get currentVolunteer => _currentVolunteer;
+  List<Report> get pendingInsumosReports => _pendingInsumosReports;
   Emergency? getEmergencyForReport(int? reportId) {
     if (reportId == null) return null;
     // Find the report first
@@ -114,6 +116,36 @@ class ReportsProvider with ChangeNotifier {
   /// Refresh reports
   Future<void> refresh() async {
     await fetchReports(startDate: _startDate, endDate: _endDate, forceRefresh: true);
+  }
+
+  Future<void> fetchPendingInsumosReports({bool forceRefresh = false}) async {
+    if (_isLoading && !forceRefresh) return;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final token = await _authService.getAccessToken();
+      _pendingInsumosReports = await _reportService.getMyPendingInsumosReports(
+        token: token,
+      );
+    } catch (e) {
+      _error = 'Error al cargar pendientes de insumos: ${e.toString()}';
+      _pendingInsumosReports = [];
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> completeReportInsumos(
+    int reportId,
+    List<Map<String, dynamic>> items,
+  ) async {
+    final token = await _authService.getAccessToken();
+    await _reportService.completeReportInsumos(reportId, items, token: token);
+    _pendingInsumosReports.removeWhere((r) => r.id == reportId);
+    notifyListeners();
   }
 }
 
