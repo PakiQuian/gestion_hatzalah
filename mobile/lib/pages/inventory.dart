@@ -10,10 +10,48 @@ import 'package:provider/provider.dart';
 
 // Project imports:
 import '../data/models/inventory_instance_model.dart';
+import '../data/models/item_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/user_provider.dart';
 
 const int kExpiryAlertDays = 30;
+
+String _formatQty(double v) {
+  if (v == v.roundToDouble()) return v.toStringAsFixed(0);
+  return v.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+}
+
+/// Mode-aware subtitle. Returns null when no measurement context exists.
+String? buildStockSubtitle(InventoryInstance instance) {
+  final item = instance.item;
+  if (item == null) return null;
+  final remaining = instance.remainingQuantity;
+  final unit = item.unitOfMeasure.isNotEmpty ? item.unitOfMeasure : 'unidad';
+  switch (item.trackingMode) {
+    case ItemTrackingMode.serializedSingle:
+      return 'Equipo (1 $unit)';
+    case ItemTrackingMode.serializedPack:
+      if (remaining == null) return null;
+      final pack = item.packSize;
+      if (pack != null && pack > 0) {
+        return '${_formatQty(remaining)} / ${_formatQty(pack)} $unit';
+      }
+      return '${_formatQty(remaining)} $unit';
+    case ItemTrackingMode.serializedVolumetric:
+      if (remaining == null) return null;
+      final pack = item.packSize;
+      if (pack != null && pack > 0) {
+        return '${_formatQty(remaining)} / ${_formatQty(pack)} $unit restantes';
+      }
+      return '${_formatQty(remaining)} $unit restantes';
+    case ItemTrackingMode.bulk:
+      if (remaining == null) return null;
+      return '${_formatQty(remaining)} $unit';
+    default:
+      if (remaining == null) return null;
+      return '${_formatQty(remaining)} $unit';
+  }
+}
 
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key});
@@ -239,13 +277,61 @@ class _InventoryPageState extends State<InventoryPage> {
       );
     }
 
+    final lowStockInstances = instances.where((i) => i.isLowStock).toList();
+
     return ListView.builder(
       padding: const EdgeInsets.all(16.0),
-      itemCount: instances.length,
+      itemCount: instances.length + (lowStockInstances.isNotEmpty ? 1 : 0),
       itemBuilder: (context, index) {
+        if (lowStockInstances.isNotEmpty) {
+          if (index == 0) {
+            return _buildLowStockBanner(lowStockInstances);
+          }
+          final instance = instances[index - 1];
+          return _buildInventoryCard(context, instance);
+        }
         final instance = instances[index];
         return _buildInventoryCard(context, instance);
       },
+    );
+  }
+
+  Widget _buildLowStockBanner(List<InventoryInstance> lowStock) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.shade300),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, color: Colors.orange.shade700),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Stock bajo',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange.shade900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${lowStock.length} insumo${lowStock.length == 1 ? '' : 's'} por debajo del umbral. '
+                  'Considerá solicitar reposición.',
+                  style: TextStyle(color: Colors.orange.shade900, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -257,7 +343,9 @@ class _InventoryPageState extends State<InventoryPage> {
         instance.expirationDate!.difference(DateTime.now()).inDays > 0;
     final isExpired = instance.expirationDate != null &&
         instance.expirationDate!.isBefore(DateTime.now());
-    final isAlerted = isExpiringSoon || isExpired;
+    final isLowStock = instance.isLowStock;
+    final isAlerted = isExpiringSoon || isExpired || isLowStock;
+    final stockSubtitle = buildStockSubtitle(instance);
 
     return Card(
       elevation: 2,
@@ -324,6 +412,49 @@ class _InventoryPageState extends State<InventoryPage> {
                   ),
                 ],
               ),
+              if (stockSubtitle != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.inventory,
+                      size: 16,
+                      color: isLowStock ? Colors.orange.shade700 : Colors.grey[600],
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        stockSubtitle,
+                        style: TextStyle(
+                          color: isLowStock ? Colors.orange.shade900 : Colors.grey[800],
+                          fontSize: 14,
+                          fontWeight: isLowStock ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (isLowStock)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.shade100,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.orange.shade400),
+                        ),
+                        child: Text(
+                          'BAJO',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.orange.shade900,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -384,14 +515,22 @@ class _InventoryPageState extends State<InventoryPage> {
     switch (status) {
       case 'available':
         return Colors.green;
+      case 'partially_used':
+        return Colors.blue;
       case 'in_use':
         return Colors.blue;
       case 'maintenance':
         return Colors.orange;
+      case 'empty':
+        return Colors.grey;
+      case 'consumed':
+        return Colors.grey;
       case 'expired':
         return Colors.red;
       case 'damaged':
         return Colors.red;
+      case 'discarded':
+        return Colors.red.shade300;
       default:
         return Colors.grey;
     }
@@ -401,14 +540,22 @@ class _InventoryPageState extends State<InventoryPage> {
     switch (status) {
       case 'available':
         return 'DISPONIBLE';
+      case 'partially_used':
+        return 'PARCIAL';
       case 'in_use':
         return 'EN USO';
       case 'maintenance':
         return 'MANTENIMIENTO';
+      case 'empty':
+        return 'VACÍO';
+      case 'consumed':
+        return 'USADO';
       case 'expired':
         return 'VENCIDO';
       case 'damaged':
         return 'DAÑADO';
+      case 'discarded':
+        return 'DESCARTADO';
       default:
         return status.toUpperCase();
     }

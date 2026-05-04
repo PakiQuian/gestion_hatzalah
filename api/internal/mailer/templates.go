@@ -145,3 +145,90 @@ func inventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model
 
 	return sb.String()
 }
+
+// LowStockHTMLForLocation renders a per-(item, headquarter) low-stock digest.
+func LowStockHTMLForLocation(rows []model.LowStockAggregate, locationName string) string {
+	var sb strings.Builder
+	title := "Stock bajo — " + locationName
+	sb.WriteString(`<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"></head>
+<body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px;">
+  <div style="max-width:580px;margin:auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1);">
+    <div style="background:#b71c1c;padding:24px 32px;">
+      <h1 style="color:#fff;margin:0;font-size:22px;">` + title + `</h1>
+    </div>
+    <div style="padding:28px 32px;">
+      <p style="margin:0 0 12px;color:#333;">Los siguientes ítems están en o por debajo del umbral de stock mínimo configurado.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead><tr style="background:#ffebee;">
+          <th style="padding:8px;text-align:left;border-bottom:1px solid #ddd;">Ítem</th>
+          <th style="padding:8px;text-align:right;border-bottom:1px solid #ddd;">Stock</th>
+          <th style="padding:8px;text-align:right;border-bottom:1px solid #ddd;">Umbral</th>
+        </tr></thead><tbody>`)
+	for _, r := range rows {
+		sb.WriteString(fmt.Sprintf(
+			`<tr><td style="padding:8px;border-bottom:1px solid #eee;">%s</td>`+
+				`<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#b71c1c;"><strong>%.2f %s</strong></td>`+
+				`<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">%.2f %s</td></tr>`,
+			r.ItemName, r.TotalRemaining, r.UnitOfMeasure, r.LowStockThreshold, r.UnitOfMeasure,
+		))
+	}
+	sb.WriteString(`</tbody></table>
+    </div>
+    <div style="background:#f9f9f9;padding:16px 32px;font-size:12px;color:#999;">
+      Este mensaje fue enviado automáticamente por el sistema de Hatzalah.
+    </div>
+  </div>
+</body>
+</html>`)
+	return sb.String()
+}
+
+// LowStockHTMLForVolunteer renders a digest of a volunteer's nearly-empty backpack items.
+func LowStockHTMLForVolunteer(items []model.InventoryInstance) string {
+	var sb strings.Builder
+	sb.WriteString(`<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"></head>
+<body style="font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px;">
+  <div style="max-width:580px;margin:auto;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1);">
+    <div style="background:#b71c1c;padding:24px 32px;">
+      <h1 style="color:#fff;margin:0;font-size:22px;">Stock bajo en tu mochila</h1>
+    </div>
+    <div style="padding:28px 32px;">
+      <p style="margin:0 0 12px;color:#333;">Los siguientes ítems están por debajo del umbral mínimo configurado para tu inventario.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead><tr style="background:#ffebee;">
+          <th style="padding:8px;text-align:left;border-bottom:1px solid #ddd;">Ítem</th>
+          <th style="padding:8px;text-align:left;border-bottom:1px solid #ddd;">Lote / Serie</th>
+          <th style="padding:8px;text-align:right;border-bottom:1px solid #ddd;">Restante</th>
+        </tr></thead><tbody>`)
+	for _, inst := range items {
+		itemName := ""
+		unit := "unit"
+		if inst.Item != nil {
+			itemName = inst.Item.Name
+			unit = inst.Item.UnitOfMeasure
+		}
+		remaining := 0.0
+		if inst.RemainingQuantity != nil {
+			remaining = *inst.RemainingQuantity
+		}
+		sb.WriteString(fmt.Sprintf(
+			`<tr><td style="padding:8px;border-bottom:1px solid #eee;">%s</td>`+
+				`<td style="padding:8px;border-bottom:1px solid #eee;">%s / %s</td>`+
+				`<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;color:#b71c1c;"><strong>%.2f %s</strong></td></tr>`,
+			itemName, inst.LotNumber, inst.SerialNumber, remaining, unit,
+		))
+	}
+	sb.WriteString(`</tbody></table>
+    </div>
+    <div style="background:#f9f9f9;padding:16px 32px;font-size:12px;color:#999;">
+      Este mensaje fue enviado automáticamente por el sistema de Hatzalah.
+    </div>
+  </div>
+</body>
+</html>`)
+	return sb.String()
+}

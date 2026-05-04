@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   Button,
   Card,
@@ -19,35 +20,32 @@ import {
   TableColumn,
   TableHeader,
   TableRow,
-  Tooltip,
 } from "@heroui/react";
-import { FaCheck, FaTrash, FaBoxOpen } from "react-icons/fa";
+import { FaEye, FaBoxOpen } from "react-icons/fa";
+import { getOrders } from "@/api/orders";
 import {
-  getItemRequests,
-  markItemRequestAsReady,
-  deleteItemRequest,
-} from "@/services/itemRequests";
-import { ItemRequest } from "@/types/itemRequest";
+  Order,
+  OrderStatus,
+  ORDER_STATUS_COLOR,
+  ORDER_STATUS_LABELS,
+} from "@/types/order";
 
-type StatusFilter = "all" | "pending" | "ready";
+type StatusFilter = OrderStatus | "all";
 
 export default function PedidosPage() {
-  const [requests, setRequests] = React.useState<ItemRequest[]>([]);
+  const router = useRouter();
+  const [orders, setOrders] = React.useState<Order[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
   const [page, setPage] = React.useState(1);
   const rowsPerPage = 10;
 
-  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
-  const [requestToDelete, setRequestToDelete] = React.useState<number | null>(null);
-  const [isMarkingReady, setIsMarkingReady] = React.useState<number | null>(null);
-
-  const fetchRequests = React.useCallback(async () => {
+  const fetchOrders = React.useCallback(async () => {
     try {
       setIsLoading(true);
-      const data = await getItemRequests();
-      setRequests(data);
+      const data = await getOrders({ status: statusFilter });
+      setOrders(data);
       setError(null);
     } catch (err) {
       setError("No se pudieron cargar los pedidos. Intentá de nuevo más tarde.");
@@ -55,64 +53,36 @@ export default function PedidosPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [statusFilter]);
 
   React.useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    fetchOrders();
+  }, [fetchOrders]);
 
   React.useEffect(() => {
     setPage(1);
   }, [statusFilter]);
 
-  const filteredRequests = React.useMemo(() => {
-    if (statusFilter === "pending") return requests.filter((r) => !r.isReady);
-    if (statusFilter === "ready") return requests.filter((r) => r.isReady);
-    return requests;
-  }, [requests, statusFilter]);
+  const pages = Math.max(1, Math.ceil(orders.length / rowsPerPage));
+  const pageItems = orders.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
-  const pages = Math.max(1, Math.ceil(filteredRequests.length / rowsPerPage));
-  const pageItems = filteredRequests.slice(
-    (page - 1) * rowsPerPage,
-    page * rowsPerPage
-  );
-
-  const handleMarkAsReady = async (id: number) => {
-    setIsMarkingReady(id);
-    try {
-      await markItemRequestAsReady(id);
-      setRequests((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, isReady: true } : r))
-      );
-    } catch (err) {
-      setError("Error al marcar el pedido como listo.");
-      console.error(err);
-    } finally {
-      setIsMarkingReady(null);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (requestToDelete === null) return;
-    try {
-      await deleteItemRequest(requestToDelete);
-      setRequests((prev) => prev.filter((r) => r.id !== requestToDelete));
-      setIsDeleteOpen(false);
-      setRequestToDelete(null);
-    } catch (err) {
-      setError("Error al eliminar el pedido.");
-      console.error(err);
-    }
-  };
-
-  const pendingCount = requests.filter((r) => !r.isReady).length;
-  const readyCount = requests.filter((r) => r.isReady).length;
+  const counts = React.useMemo(() => {
+    const c: Record<OrderStatus, number> = {
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      fulfilled: 0,
+      cancelled: 0,
+    };
+    for (const o of orders) c[o.status] = (c[o.status] ?? 0) + 1;
+    return c;
+  }, [orders]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Pedidos de reposición"
-        description="Pedidos de insumos enviados por los voluntarios."
+        description="Pedidos multi-línea enviados por los voluntarios."
         breadcrumb={[
           { label: "Insumos", href: "/insumos" },
           { label: "Pedidos" },
@@ -125,19 +95,18 @@ export default function PedidosPage() {
         </Card>
       )}
 
-      {/* Summary chips */}
-      <div className="flex gap-3">
-        <Chip
-          color="warning"
-          variant="flat"
-          size="lg"
-          startContent={<FaBoxOpen size={14} />}
-        >
-          {pendingCount} pendiente{pendingCount !== 1 ? "s" : ""}
-        </Chip>
-        <Chip color="success" variant="flat" size="lg">
-          {readyCount} listo{readyCount !== 1 ? "s" : ""}
-        </Chip>
+      <div className="flex flex-wrap gap-3">
+        {(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((s) => (
+          <Chip
+            key={s}
+            color={ORDER_STATUS_COLOR[s]}
+            variant="flat"
+            size="lg"
+            startContent={s === "pending" ? <FaBoxOpen size={14} /> : undefined}
+          >
+            {counts[s]} {ORDER_STATUS_LABELS[s].toLowerCase()}
+          </Chip>
+        ))}
       </div>
 
       <SectionCard>
@@ -154,7 +123,10 @@ export default function PedidosPage() {
           >
             <SelectItem key="all">Todos</SelectItem>
             <SelectItem key="pending">Pendientes</SelectItem>
-            <SelectItem key="ready">Listos</SelectItem>
+            <SelectItem key="approved">Aprobados</SelectItem>
+            <SelectItem key="rejected">Rechazados</SelectItem>
+            <SelectItem key="fulfilled">Cumplidos</SelectItem>
+            <SelectItem key="cancelled">Cancelados</SelectItem>
           </Select>
         </div>
 
@@ -162,20 +134,16 @@ export default function PedidosPage() {
 
         <div className="flex justify-between items-center pb-3">
           <p className="text-sm text-foreground/60">
-            Mostrando {pageItems.length} de {filteredRequests.length} pedidos
+            Mostrando {pageItems.length} de {orders.length} pedidos
           </p>
         </div>
 
-        <Table
-          aria-label="Listado de pedidos de reposición"
-          removeWrapper
-        >
+        <Table aria-label="Listado de pedidos" removeWrapper>
           <TableHeader>
             <TableColumn>ID</TableColumn>
-            <TableColumn>Insumo</TableColumn>
             <TableColumn>Voluntario</TableColumn>
             <TableColumn>Sede</TableColumn>
-            <TableColumn>Cantidad</TableColumn>
+            <TableColumn>Líneas</TableColumn>
             <TableColumn>Fecha</TableColumn>
             <TableColumn>Estado</TableColumn>
             <TableColumn className="text-right">Acciones</TableColumn>
@@ -184,67 +152,44 @@ export default function PedidosPage() {
             emptyContent={isLoading ? "Cargando..." : "No hay pedidos"}
             isLoading={isLoading}
           >
-            {pageItems.map((request) => (
-              <TableRow key={String(request.id)}>
-                <TableCell className="font-medium">{request.id}</TableCell>
-                <TableCell className="font-medium text-foreground">
-                  {request.item?.name ?? `#${request.itemFK}`}
+            {pageItems.map((order) => (
+              <TableRow key={String(order.id)}>
+                <TableCell className="font-medium">{order.id}</TableCell>
+                <TableCell className="text-foreground/80">
+                  {order.requesterVolunteer?.user
+                    ? `${order.requesterVolunteer.user.lastName}, ${order.requesterVolunteer.user.name}`
+                    : `Voluntario #${order.requesterVolunteerFK}`}
                 </TableCell>
                 <TableCell className="text-foreground/70">
-                  {request.requesterVolunteer?.user
-                    ? `${request.requesterVolunteer.user.lastName}, ${request.requesterVolunteer.user.name}`
-                    : `Voluntario #${request.requesterVolunteerFK}`}
+                  {order.sourceHeadquarter?.name ??
+                    `Sede #${order.sourceHeadquarterFK}`}
                 </TableCell>
-                <TableCell className="text-foreground/70">
-                  {request.sourceHeadquarter?.name ?? `Sede #${request.sourceHeadquarterFK}`}
-                </TableCell>
-                <TableCell>{request.quantity}</TableCell>
+                <TableCell>{order.lines?.length ?? 0}</TableCell>
                 <TableCell className="text-foreground/70 text-sm">
-                  {new Date(request.requestDate).toLocaleDateString("es-AR")}
+                  {new Date(order.requestedAt).toLocaleDateString("es-AR")}
                 </TableCell>
                 <TableCell>
-                  {request.isReady ? (
-                    <Chip size="sm" color="success" variant="flat">
-                      Listo
-                    </Chip>
-                  ) : (
-                    <Chip size="sm" color="warning" variant="flat">
-                      Pendiente
-                    </Chip>
-                  )}
+                  <Chip
+                    size="sm"
+                    color={ORDER_STATUS_COLOR[order.status]}
+                    variant="flat"
+                  >
+                    {ORDER_STATUS_LABELS[order.status]}
+                  </Chip>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2 justify-end">
-                    {!request.isReady && (
-                      <Tooltip content="Marcar como listo">
-                        <Button
-                          size="sm"
-                          variant="flat"
-                          color="success"
-                          radius="lg"
-                          isIconOnly
-                          isLoading={isMarkingReady === request.id}
-                          onPress={() => handleMarkAsReady(request.id)}
-                        >
-                          <FaCheck />
-                        </Button>
-                      </Tooltip>
-                    )}
-                    <Tooltip color="danger" content="Eliminar">
-                      <Button
-                        size="sm"
-                        variant="flat"
-                        color="danger"
-                        radius="lg"
-                        isIconOnly
-                        onPress={() => {
-                          setRequestToDelete(request.id);
-                          setIsDeleteOpen(true);
-                        }}
-                      >
-                        <FaTrash />
-                      </Button>
-                    </Tooltip>
+                    <Button
+                      as={Link}
+                      href={`/insumos/pedidos/${order.id}`}
+                      size="sm"
+                      variant="flat"
+                      radius="lg"
+                      startContent={<FaEye />}
+                      onPress={() => router.push(`/insumos/pedidos/${order.id}`)}
+                    >
+                      Ver
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -262,19 +207,6 @@ export default function PedidosPage() {
           />
         </div>
       </SectionCard>
-
-      <ConfirmDialog
-        isOpen={isDeleteOpen}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setRequestToDelete(null);
-          setIsDeleteOpen(isOpen);
-        }}
-        title="Eliminar pedido"
-        description="Esta acción es irreversible. ¿Deseas eliminar el pedido seleccionado?"
-        confirmColor="danger"
-        confirmLabel="Eliminar"
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }

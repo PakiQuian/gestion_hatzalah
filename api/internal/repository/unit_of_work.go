@@ -32,6 +32,11 @@ type Tx interface {
 	GlasgowComaScales() *GlasgowComaScaleRepository
 	ApgarScores() *ApgarScoreRepository
 	ConsumptionLogs() *ConsumptionLogRepository
+	Items() *ItemRepository
+	InventoryInstances() *InventoryInstanceRepository
+	Orders() *OrderRepository
+	OrderLines() *OrderLineRepository
+	OrderFulfillments() *OrderFulfillmentRepository
 }
 
 // sqlUnitOfWork is an implementation of UnitOfWork for a SQL database.
@@ -126,4 +131,29 @@ func (tx *sqlTx) ApgarScores() *ApgarScoreRepository {
 // ConsumptionLogs returns a ConsumptionLogRepository that uses the transaction.
 func (tx *sqlTx) ConsumptionLogs() *ConsumptionLogRepository {
 	return NewConsumptionLogRepository(tx.tx)
+}
+
+// Items returns an ItemRepository that uses the transaction.
+func (tx *sqlTx) Items() *ItemRepository {
+	return NewItemRepository(tx.tx)
+}
+
+// InventoryInstances returns an InventoryInstanceRepository that uses the transaction.
+func (tx *sqlTx) InventoryInstances() *InventoryInstanceRepository {
+	return NewInventoryInstanceRepository(tx.tx)
+}
+
+// Orders returns an OrderRepository that uses the transaction.
+func (tx *sqlTx) Orders() *OrderRepository {
+	return NewOrderRepository(tx.tx)
+}
+
+// OrderLines returns an OrderLineRepository that uses the transaction.
+func (tx *sqlTx) OrderLines() *OrderLineRepository {
+	return NewOrderLineRepository(tx.tx)
+}
+
+// OrderFulfillments returns an OrderFulfillmentRepository that uses the transaction.
+func (tx *sqlTx) OrderFulfillments() *OrderFulfillmentRepository {
+	return NewOrderFulfillmentRepository(tx.tx)
 }

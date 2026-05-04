@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"strings"
 
+	"gestion-hatzalah/internal/auth"
 	"gestion-hatzalah/internal/model"
+	"gestion-hatzalah/internal/repository"
 	"gestion-hatzalah/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -15,11 +17,12 @@ import (
 )
 
 type InventoryInstanceHandler struct {
-	service *service.InventoryInstanceService
+	service       *service.InventoryInstanceService
+	volunteerRepo *repository.VolunteerRepository
 }
 
-func NewInventoryInstanceHandler(service *service.InventoryInstanceService) *InventoryInstanceHandler {
-	return &InventoryInstanceHandler{service: service}
+func NewInventoryInstanceHandler(service *service.InventoryInstanceService, volunteerRepo *repository.VolunteerRepository) *InventoryInstanceHandler {
+	return &InventoryInstanceHandler{service: service, volunteerRepo: volunteerRepo}
 }
 
 func inventoryInstanceError(err error) string {
@@ -152,4 +155,39 @@ func (h *InventoryInstanceHandler) GetExpiringSoon(c *gin.Context) {
 		instances = []model.InventoryInstance{}
 	}
 	c.JSON(http.StatusOK, instances)
+}
+
+// LowStockResponse is the unified response for /inventory-instances/low-stock.
+// Volunteers see only their backpack rows; inventory_admin sees per-(item,HQ) aggregates.
+type LowStockResponse struct {
+	BackpackInstances []model.InventoryInstance `json:"backpackInstances"`
+	HeadquarterStock  []model.LowStockAggregate `json:"headquarterStock"`
+}
+
+// GetLowStock returns low-stock alerts: backpack rows for the calling volunteer plus
+// per-(item, HQ) aggregates for inventory_admin callers.
+func (h *InventoryInstanceHandler) GetLowStock(c *gin.Context) {
+	resp := LowStockResponse{
+		BackpackInstances: []model.InventoryInstance{},
+		HeadquarterStock:  []model.LowStockAggregate{},
+	}
+
+	userIDVal, _ := c.Get(auth.UserIDKey)
+	userID, _ := userIDVal.(int64)
+
+	if userID > 0 && h.volunteerRepo != nil {
+		if vol, err := h.volunteerRepo.GetByUserFK(context.Background(), userID); err == nil && vol != nil {
+			if items, err := h.service.LowStockForVolunteer(context.Background(), vol.ID); err == nil && items != nil {
+				resp.BackpackInstances = items
+			}
+		}
+	}
+
+	if auth.HasAnyRole(c, "inventory_admin", "admin") {
+		if rows, err := h.service.LowStockByHeadquarter(context.Background()); err == nil && rows != nil {
+			resp.HeadquarterStock = rows
+		}
+	}
+
+	c.JSON(http.StatusOK, resp)
 }

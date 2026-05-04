@@ -16,6 +16,17 @@ import PageHeader from "@/components/PageHeader";
 import { createItem } from "@/services/items";
 import { getItemCategories } from "@/services/itemCategories";
 import { ItemCategory } from "@/types/itemCategory";
+import {
+  TrackingMode,
+  TRACKING_MODE_LABELS,
+} from "@/types/item";
+
+const TRACKING_MODE_OPTIONS: TrackingMode[] = [
+  "serialized_single",
+  "serialized_pack",
+  "serialized_volumetric",
+  "bulk",
+];
 
 export default function CrearItemPage() {
   const router = useRouter();
@@ -29,6 +40,12 @@ export default function CrearItemPage() {
   const [isTraceable, setIsTraceable] = React.useState(false);
   const [requiresMaintenance, setRequiresMaintenance] = React.useState(false);
   const [maintenanceIntervalDays, setMaintenanceIntervalDays] = React.useState("");
+
+  const [trackingMode, setTrackingMode] =
+    React.useState<TrackingMode>("serialized_single");
+  const [unitOfMeasure, setUnitOfMeasure] = React.useState("unit");
+  const [packSize, setPackSize] = React.useState("");
+  const [lowStockThreshold, setLowStockThreshold] = React.useState("");
 
   const [categories, setCategories] = React.useState<ItemCategory[]>([]);
 
@@ -49,11 +66,17 @@ export default function CrearItemPage() {
     fetchCategories();
   }, []);
 
+  const showsPackSize =
+    trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
+
   const isValid =
     name.trim().length > 0 &&
     description.trim().length > 0 &&
     itemCategoryFK !== "" &&
-    (!requiresMaintenance || (maintenanceIntervalDays !== "" && parseInt(maintenanceIntervalDays) > 0));
+    unitOfMeasure.trim().length > 0 &&
+    (!showsPackSize || (packSize !== "" && parseFloat(packSize) > 0)) &&
+    (!requiresMaintenance ||
+      (maintenanceIntervalDays !== "" && parseInt(maintenanceIntervalDays) > 0));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -69,7 +92,14 @@ export default function CrearItemPage() {
         itemCategoryFK: parseInt(itemCategoryFK),
         isTraceable,
         requiresMaintenance,
-        maintenanceIntervalDays: requiresMaintenance ? parseInt(maintenanceIntervalDays) : 0,
+        maintenanceIntervalDays: requiresMaintenance
+          ? parseInt(maintenanceIntervalDays)
+          : 0,
+        trackingMode,
+        unitOfMeasure: unitOfMeasure.trim(),
+        packSize: showsPackSize ? parseFloat(packSize) : null,
+        lowStockThreshold:
+          lowStockThreshold === "" ? null : parseFloat(lowStockThreshold),
       });
       router.push("/insumos/items?created=1");
     } catch (err: unknown) {
@@ -182,6 +212,72 @@ export default function CrearItemPage() {
 
             <Divider />
 
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Modo de medición y stock</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Select
+                  label="Modo de medición"
+                  selectedKeys={[trackingMode]}
+                  onSelectionChange={(keys) => {
+                    const selected = Array.from(keys)[0] as TrackingMode;
+                    if (selected) setTrackingMode(selected);
+                  }}
+                  isRequired
+                  radius="lg"
+                >
+                  {TRACKING_MODE_OPTIONS.map((mode) => (
+                    <SelectItem key={mode}>{TRACKING_MODE_LABELS[mode]}</SelectItem>
+                  ))}
+                </Select>
+                <Input
+                  label="Unidad de medida"
+                  placeholder="Ej: pastilla, ml, unidad, venda"
+                  value={unitOfMeasure}
+                  onValueChange={setUnitOfMeasure}
+                  isRequired
+                  radius="lg"
+                  description="Cómo se cuenta este item al consumirlo."
+                />
+                {showsPackSize && (
+                  <Input
+                    type="number"
+                    label={
+                      trackingMode === "serialized_pack"
+                        ? "Dosis por pack"
+                        : "Capacidad por instancia"
+                    }
+                    placeholder={
+                      trackingMode === "serialized_pack" ? "Ej: 30" : "Ej: 250"
+                    }
+                    value={packSize}
+                    onValueChange={setPackSize}
+                    isRequired={showsPackSize}
+                    min={0}
+                    step="0.01"
+                    radius="lg"
+                    description={
+                      trackingMode === "serialized_pack"
+                        ? "Cantidad de dosis dentro de cada pack al recibirlo."
+                        : "Volumen total al recibirlo (en la unidad elegida)."
+                    }
+                  />
+                )}
+                <Input
+                  type="number"
+                  label="Umbral de stock bajo"
+                  placeholder="Opcional"
+                  value={lowStockThreshold}
+                  onValueChange={setLowStockThreshold}
+                  min={0}
+                  step="0.01"
+                  radius="lg"
+                  description="Cuando el stock cae a/por debajo de este valor se emite una alerta."
+                />
+              </div>
+            </div>
+
+            <Divider />
+
             <div className="flex items-center justify-between">
               <Button variant="light" radius="lg" onPress={() => router.back()}>
                 Cancelar
@@ -202,4 +298,3 @@ export default function CrearItemPage() {
     </div>
   );
 }
-

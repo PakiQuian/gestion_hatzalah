@@ -247,6 +247,53 @@ export default function InventarioDetallePage() {
         </div>
       </SectionCard>
 
+      <SectionCard title="Stock">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaBox />
+          <span className="text-sm font-medium">Cantidad y unidad</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Restante</p>
+            <p className="text-lg font-semibold">
+              {instance.remainingQuantity != null
+                ? `${instance.remainingQuantity} ${instance.item?.unitOfMeasure ?? ""}`
+                : "—"}
+              {instance.item?.packSize
+                ? ` / ${instance.item.packSize} ${instance.item.unitOfMeasure}`
+                : ""}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Modo</p>
+            <p className="text-lg font-semibold">
+              {instance.item?.trackingMode ?? "—"}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm text-foreground/60">Umbral mínimo</p>
+            <p className="text-lg font-semibold">
+              {instance.item?.lowStockThreshold != null
+                ? `${instance.item.lowStockThreshold} ${instance.item.unitOfMeasure}`
+                : "Sin alerta"}
+            </p>
+          </div>
+        </div>
+        {instance.item?.lowStockThreshold != null &&
+          instance.remainingQuantity != null &&
+          instance.remainingQuantity <= instance.item.lowStockThreshold && (
+            <Chip
+              color="danger"
+              variant="flat"
+              size="sm"
+              className="mt-3"
+              startContent={<FaExclamationTriangle />}
+            >
+              Stock bajo
+            </Chip>
+          )}
+      </SectionCard>
+
       {(instance.lastMaintenance || instance.nextMaintenance) && (
         <SectionCard title="Estado y Mantenimiento">
           <div className="flex items-center gap-2 mb-4 text-foreground/80">

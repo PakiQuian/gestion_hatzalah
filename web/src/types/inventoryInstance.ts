@@ -15,6 +15,7 @@ export type InventoryInstance = {
   institutionFK?: number;
   volunteerFK?: number;
   status: string;
+  remainingQuantity?: number | null;
   createdAt: string;
   updatedAt: string;
   item?: Item;
@@ -34,5 +35,21 @@ export type CreateInventoryInstanceRequest = {
   institutionFK?: number;
   volunteerFK?: number;
   status?: string;
+  remainingQuantity?: number | null;
+};
+
+export type LowStockAggregate = {
+  headquarterFK: number;
+  headquarterName: string;
+  itemFK: number;
+  itemName: string;
+  unitOfMeasure: string;
+  lowStockThreshold: number;
+  totalRemaining: number;
+};
+
+export type LowStockResponse = {
+  backpackInstances: InventoryInstance[];
+  headquarterStock: LowStockAggregate[];
 };
 

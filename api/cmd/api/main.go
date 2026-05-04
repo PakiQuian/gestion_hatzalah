@@ -63,6 +63,7 @@ func main() {
 	reportRepo := repository.NewReportRepository(db)
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
 	itemRequestRepo := repository.NewItemRequestRepository(db)
+	orderRepo := repository.NewOrderRepository(db)
 	volunteerRepo := repository.NewVolunteerRepository(db)
 	trainingRepo := repository.NewTrainingRepository(db)
 	volunteersXEmergencyRepo := repository.NewVolunteersXEmergencyRepository(db)
@@ -105,6 +106,7 @@ func main() {
 	)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
+	orderService := service.NewOrderService(orderRepo, inventoryInstanceRepo, volunteerRepo, itemRepo, uow)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 	trainingService := service.NewTrainingService(trainingRepo, roleRepo, uow)
 
@@ -124,10 +126,12 @@ func main() {
 			time.Sleep(time.Until(next8AM))
 			inventoryInstanceService.NotifyAlerts(context.Background())
 			inventoryInstanceService.NotifyLocationAlerts(context.Background())
+			inventoryInstanceService.NotifyLowStockAlerts(context.Background())
 			ticker := time.NewTicker(24 * time.Hour)
 			for range ticker.C {
 				inventoryInstanceService.NotifyAlerts(context.Background())
 				inventoryInstanceService.NotifyLocationAlerts(context.Background())
+				inventoryInstanceService.NotifyLowStockAlerts(context.Background())
 			}
 		}
 	}()
@@ -148,7 +152,8 @@ func main() {
 	institutionHandler := handler.NewInstitutionHandler(institutionService)
 	responsibleInstitutionHandler := handler.NewResponsibleInstitutionHandler(responsibleInstitutionService)
 	responsibleHeadquarterHandler := handler.NewResponsibleHeadquarterHandler(responsibleHeadquarterService)
-	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService)
+	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService, volunteerRepo)
+	orderHandler := handler.NewOrderHandler(orderService)
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
 	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
@@ -329,9 +334,20 @@ func main() {
 	r.GET("/inventory-instances", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Create)
 	r.GET("/inventory-instances/expiring-soon", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetExpiringSoon)
+	r.GET("/inventory-instances/low-stock", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetLowStock)
 	r.GET("/inventory-instances/:id", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetByID)
 	r.PUT("/inventory-instances/:id", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Update)
 	r.DELETE("/inventory-instances/:id", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Delete)
+
+	// Refill orders (multi-line) — volunteers create from mobile, inventory_admin manages.
+	r.POST("/orders", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.Create)
+	r.GET("/orders", auth.RequireRole("inventory_admin"), orderHandler.List)
+	r.GET("/orders/my", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.ListMine)
+	r.GET("/orders/:id", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.GetByID)
+	r.POST("/orders/:id/approve", auth.RequireRole("inventory_admin"), orderHandler.Approve)
+	r.POST("/orders/:id/reject", auth.RequireRole("inventory_admin"), orderHandler.Reject)
+	r.POST("/orders/:id/fulfill", auth.RequireRole("inventory_admin"), orderHandler.Fulfill)
+	r.GET("/headquarters/:id/availability", auth.RequireRole("inventory_admin"), orderHandler.Availability)
 
 	// Report endpoints (emergency_admin; volunteer creates own reports from mobile + reads own)
 	r.GET("/reports", auth.RequireRole("emergency_admin"), reportHandler.List)

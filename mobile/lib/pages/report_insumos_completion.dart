@@ -2,11 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models/inventory_instance_model.dart';
+import '../data/models/item_model.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/inventory_instance_service.dart';
 import '../data/services/volunteer_service.dart';
 import '../providers/reports_provider.dart';
 import '../providers/user_provider.dart';
+
+/// Per-instance consumption state for the form.
+class _ConsumptionDraft {
+  /// Amount in instance-native units. For volumetric items this is the
+  /// absolute remaining quantity * fraction.
+  double quantity;
+
+  /// Used by `serialized_volumetric` to render the active chip.
+  double? volumetricFraction;
+
+  _ConsumptionDraft({this.quantity = 0, this.volumetricFraction});
+}
 
 class ReportInsumosCompletionPage extends StatefulWidget {
   const ReportInsumosCompletionPage({super.key, required this.reportId});
@@ -18,12 +31,12 @@ class ReportInsumosCompletionPage extends StatefulWidget {
       _ReportInsumosCompletionPageState();
 }
 
-class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPage> {
+class _ReportInsumosCompletionPageState
+    extends State<ReportInsumosCompletionPage> {
   final _inventoryService = InventoryInstanceService(AuthService());
   final _volunteerService = VolunteerService(AuthService());
   final _institutionSearchController = TextEditingController();
-  final Map<int, TextEditingController> _amountControllers = {};
-  final Map<int, InventoryInstance> _selectedInstances = {};
+  final Map<int, _ConsumptionDraft> _drafts = {};
 
   bool _isLoading = true;
   bool _isSubmitting = false;
@@ -68,9 +81,6 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
   @override
   void dispose() {
     _institutionSearchController.dispose();
-    for (final controller in _amountControllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
@@ -93,14 +103,16 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
                     children: [
                       const Text(
                         'Mi mochila',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       ..._ownInventory.map(_buildSelectableCard),
                       const SizedBox(height: 24),
                       const Text(
                         'Inventario de instituciones',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -110,7 +122,8 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
                           prefixIcon: Icon(Icons.search),
                         ),
                         onChanged: (value) {
-                          setState(() => _institutionSearch = value.toLowerCase());
+                          setState(
+                              () => _institutionSearch = value.toLowerCase());
                         },
                       ),
                       const SizedBox(height: 8),
@@ -131,13 +144,15 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
                     child: SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed:
-                            _selectedInstances.isEmpty || _isSubmitting ? null : () => _submit(reportId),
+                        onPressed: _hasSelectedAny() && !_isSubmitting
+                            ? () => _submit(reportId)
+                            : null,
                         child: _isSubmitting
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Text('Marcar insumos completados'),
                       ),
@@ -149,17 +164,19 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
     );
   }
 
+  bool _hasSelectedAny() => _drafts.values.any((d) => d.quantity > 0);
+
   Widget _buildSelectableCard(InventoryInstance instance) {
-    final selected = _selectedInstances.containsKey(instance.id);
-    final amountController =
-        _amountControllers.putIfAbsent(instance.id, () => TextEditingController());
-    final isMedication = _isMedication(instance);
-    final isDivisible = _isDivisible(instance);
+    final draft = _drafts[instance.id];
+    final selected = draft != null && draft.quantity > 0;
+    final mode =
+        instance.item?.trackingMode ?? ItemTrackingMode.serializedSingle;
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CheckboxListTile(
               value: selected,
@@ -173,69 +190,198 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
               onChanged: (value) {
                 setState(() {
                   if (value == true) {
-                    _selectedInstances[instance.id] = instance;
+                    _drafts[instance.id] = _initialDraftFor(instance);
                   } else {
-                    _selectedInstances.remove(instance.id);
+                    _drafts.remove(instance.id);
                   }
                 });
               },
             ),
-            if (selected)
-              TextField(
-                controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: isMedication
-                      ? 'Cantidad (pastillas)'
-                      : isDivisible
-                          ? 'Cantidad fraccionable'
-                          : 'Cantidad',
-                  hintText: isMedication ? 'Solo enteros' : 'Ej: 0.5, 1, 2',
-                ),
-              ),
+            if (selected) _buildEditor(instance, mode),
           ],
         ),
       ),
     );
   }
 
-  bool _isMedication(InventoryInstance instance) {
-    final category = instance.item?.itemCategory?.name.toLowerCase() ?? '';
-    return category.contains('med');
+  _ConsumptionDraft _initialDraftFor(InventoryInstance instance) {
+    final mode =
+        instance.item?.trackingMode ?? ItemTrackingMode.serializedSingle;
+    switch (mode) {
+      case ItemTrackingMode.serializedSingle:
+        return _ConsumptionDraft(quantity: 1);
+      case ItemTrackingMode.serializedPack:
+      case ItemTrackingMode.bulk:
+        final remaining = instance.remainingQuantity ?? 1;
+        return _ConsumptionDraft(quantity: remaining > 0 ? 1 : 0);
+      case ItemTrackingMode.serializedVolumetric:
+        final remaining = instance.remainingQuantity ?? 0;
+        return _ConsumptionDraft(
+          quantity: remaining * 0.25,
+          volumetricFraction: 0.25,
+        );
+      default:
+        return _ConsumptionDraft(quantity: 1);
+    }
   }
 
-  bool _isDivisible(InventoryInstance instance) {
-    final category = instance.item?.itemCategory?.name.toLowerCase() ?? '';
-    return category.contains('sol') ||
-        category.contains('liqu') ||
-        category.contains('insumo');
+  Widget _buildEditor(InventoryInstance instance, String mode) {
+    final unit = instance.item?.unitOfMeasure ?? 'unidad';
+    final remaining = instance.remainingQuantity;
+
+    switch (mode) {
+      case ItemTrackingMode.serializedSingle:
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green.shade600, size: 18),
+              const SizedBox(width: 8),
+              Text('Marcado como usado (1 $unit)'),
+            ],
+          ),
+        );
+
+      case ItemTrackingMode.serializedPack:
+      case ItemTrackingMode.bulk:
+        return _buildIntegerStepper(instance, unit, remaining);
+
+      case ItemTrackingMode.serializedVolumetric:
+        return _buildVolumetricChips(instance, unit, remaining);
+
+      default:
+        return _buildIntegerStepper(instance, unit, remaining);
+    }
+  }
+
+  Widget _buildIntegerStepper(
+    InventoryInstance instance,
+    String unit,
+    double? remaining,
+  ) {
+    final draft = _drafts[instance.id]!;
+    final maxQty = remaining ?? double.infinity;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.remove_circle_outline),
+            onPressed: draft.quantity > 1
+                ? () {
+                    setState(() => draft.quantity -= 1);
+                  }
+                : null,
+          ),
+          SizedBox(
+            width: 60,
+            child: Text(
+              draft.quantity.toStringAsFixed(0),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline),
+            onPressed: draft.quantity < maxQty
+                ? () {
+                    setState(() => draft.quantity += 1);
+                  }
+                : null,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              remaining != null
+                  ? 'de ${_formatQty(remaining)} $unit'
+                  : unit,
+              style: TextStyle(color: Colors.grey[700]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVolumetricChips(
+    InventoryInstance instance,
+    String unit,
+    double? remaining,
+  ) {
+    final draft = _drafts[instance.id]!;
+    final fractions = <(String, double)>[
+      ('1/4', 0.25),
+      ('1/2', 0.5),
+      ('3/4', 0.75),
+      ('Todo', 1.0),
+    ];
+    final r = remaining ?? 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            children: fractions.map((entry) {
+              final label = entry.$1;
+              final fraction = entry.$2;
+              final isSelected = draft.volumetricFraction == fraction;
+              return ChoiceChip(
+                label: Text(label),
+                selected: isSelected,
+                onSelected: (sel) {
+                  if (!sel) return;
+                  setState(() {
+                    draft.volumetricFraction = fraction;
+                    draft.quantity = r * fraction;
+                  });
+                },
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '≈ ${_formatQty(draft.quantity)} $unit de ${_formatQty(r)} $unit',
+            style: TextStyle(color: Colors.grey[700], fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatQty(double v) {
+    if (v == v.roundToDouble()) return v.toStringAsFixed(0);
+    return v
+        .toStringAsFixed(2)
+        .replaceAll(RegExp(r'0+$'), '')
+        .replaceAll(RegExp(r'\.$'), '');
+  }
+
+  String _quantityUnitFor(InventoryInstance instance) {
+    final unit = instance.item?.unitOfMeasure;
+    if (unit != null && unit.isNotEmpty) return unit;
+    return 'unit';
   }
 
   Future<void> _submit(int reportId) async {
     final items = <Map<String, dynamic>>[];
-    for (final entry in _selectedInstances.entries) {
-      final amountRaw = _amountControllers[entry.key]?.text.trim() ?? '';
-      final amount = double.tryParse(amountRaw);
-      if (amount == null || amount <= 0) {
-        _showError('Ingresá una cantidad válida para todos los insumos seleccionados.');
-        return;
-      }
-
-      if (_isMedication(entry.value) && amount % 1 != 0) {
-        _showError('Los medicamentos deben cargarse en cantidad entera.');
-        return;
-      }
-
+    for (final entry in _drafts.entries) {
+      final draft = entry.value;
+      if (draft.quantity <= 0) continue;
       items.add({
         'instanceFK': entry.key,
-        'quantityConsumed': amount,
-        'quantityUnit': _isMedication(entry.value) ? 'pill' : 'unit',
+        'quantityConsumed': draft.quantity,
+        'quantityUnit': _quantityUnitFor(_lookupInstance(entry.key)!),
       });
     }
+    if (items.isEmpty) return;
 
     setState(() => _isSubmitting = true);
     try {
-      await context.read<ReportsProvider>().completeReportInsumos(reportId, items);
+      await context
+          .read<ReportsProvider>()
+          .completeReportInsumos(reportId, items);
       if (!mounted) return;
       Navigator.of(context).pop();
     } catch (e) {
@@ -243,6 +389,16 @@ class _ReportInsumosCompletionPageState extends State<ReportInsumosCompletionPag
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  InventoryInstance? _lookupInstance(int id) {
+    for (final inst in _ownInventory) {
+      if (inst.id == id) return inst;
+    }
+    for (final inst in _institutionInventory) {
+      if (inst.id == id) return inst;
+    }
+    return null;
   }
 
   void _showError(String message) {

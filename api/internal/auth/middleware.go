@@ -51,6 +51,29 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 	}
 }
 
+// HasAnyRole checks the request context for any of the given roles. The "admin"
+// role is treated as a superuser and matches every check.
+func HasAnyRole(c *gin.Context, roles ...string) bool {
+	val, exists := c.Get(RolesKey)
+	if !exists {
+		return false
+	}
+	userRoles, ok := val.([]string)
+	if !ok {
+		return false
+	}
+	allowed := make(map[string]bool, len(roles))
+	for _, r := range roles {
+		allowed[r] = true
+	}
+	for _, r := range userRoles {
+		if r == "admin" || allowed[r] {
+			return true
+		}
+	}
+	return false
+}
+
 // RequireRole allows access if the user holds any of the given roles.
 // Admin role bypasses all checks.
 func RequireRole(roles ...string) gin.HandlerFunc {

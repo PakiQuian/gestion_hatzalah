@@ -338,12 +338,34 @@ func (s *ReportService) CompleteReportInsumos(
 			return fmt.Errorf("quantityConsumed must be greater than zero")
 		}
 
-		instance, err := s.inventoryRepo.GetByID(ctx, item.InstanceFK)
+		instance, err := tx.InventoryInstances().GetByID(ctx, item.InstanceFK)
 		if err != nil {
 			return fmt.Errorf("inventory instance %d not found: %w", item.InstanceFK, err)
 		}
 		if instance.VolunteerFK == nil && instance.InstitutionFK == nil {
 			return fmt.Errorf("inventory instance %d must belong to volunteer or institution", item.InstanceFK)
+		}
+
+		// Atomic stock decrement: rejects when remaining_quantity < requested.
+		consumed := *item.QuantityConsumed
+		rows, err := tx.InventoryInstances().DecrementRemaining(ctx, item.InstanceFK, consumed)
+		if err != nil {
+			return fmt.Errorf("decrement instance %d: %w", item.InstanceFK, err)
+		}
+		if rows == 0 {
+			return fmt.Errorf("inventory instance %d has insufficient stock to consume %.2f", item.InstanceFK, consumed)
+		}
+
+		// Recompute status based on the new remaining quantity.
+		newRemaining := 0.0
+		if instance.RemainingQuantity != nil {
+			newRemaining = *instance.RemainingQuantity - consumed
+		}
+		newStatus := model.ComputeStatusFromRemaining(instance.Item, newRemaining, instance.Status)
+		if newStatus != instance.Status {
+			if err := tx.InventoryInstances().SetStatus(ctx, item.InstanceFK, newStatus); err != nil {
+				return fmt.Errorf("update instance status: %w", err)
+			}
 		}
 
 		log := model.ConsumptionLog{

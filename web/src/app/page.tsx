@@ -20,6 +20,9 @@ import SectionCard from "@/components/SectionCard";
 import { getVolunteers } from "@/services/volunteers";
 import { Volunteer } from "@/types/volunteer";
 import { useAuthStore } from "@/stores/authStore";
+import { getLowStock } from "@/api/inventoryInstances";
+import { LowStockResponse } from "@/types/inventoryInstance";
+import { FaExclamationTriangle } from "react-icons/fa";
 
 export default function Home() {
   const { roles } = useAuthStore();
@@ -27,6 +30,11 @@ export default function Home() {
   const [isLoading, setIsLoading] = React.useState(true);
 
   const isAdmin = roles.includes("admin");
+  const canSeeLowStock =
+    roles.includes("admin") || roles.includes("inventory_admin");
+
+  const [lowStock, setLowStock] = React.useState<LowStockResponse | null>(null);
+  const [lowStockLoading, setLowStockLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (!isAdmin) {
@@ -43,6 +51,15 @@ export default function Home() {
       .catch(() => {})
       .finally(() => setIsLoading(false));
   }, [isAdmin]);
+
+  React.useEffect(() => {
+    if (!canSeeLowStock) return;
+    setLowStockLoading(true);
+    getLowStock()
+      .then(setLowStock)
+      .catch(() => {})
+      .finally(() => setLowStockLoading(false));
+  }, [canSeeLowStock]);
 
   const allFeatures = [
     {
@@ -215,6 +232,58 @@ export default function Home() {
           </div>
         </SectionCard>
       </section>
+
+      {canSeeLowStock && (
+        <SectionCard
+          title="Stock bajo"
+          subtitle="Items que requieren reposición"
+          actions={
+            <Button as={Link} href="/insumos" size="sm" radius="lg" variant="flat">
+              Ver inventario
+            </Button>
+          }
+        >
+          {lowStockLoading ? (
+            <div className="flex justify-center items-center py-8">
+              <Spinner size="lg" />
+            </div>
+          ) : !lowStock ||
+            ((lowStock.headquarterStock?.length ?? 0) === 0 &&
+              (lowStock.backpackInstances?.length ?? 0) === 0) ? (
+            <p className="text-foreground/60 text-center py-6">
+              No hay items en stock bajo. Buen trabajo.
+            </p>
+          ) : (
+            <Table removeWrapper aria-label="Stock bajo">
+              <TableHeader>
+                <TableColumn>Sede</TableColumn>
+                <TableColumn>Item</TableColumn>
+                <TableColumn>Restante</TableColumn>
+                <TableColumn>Umbral</TableColumn>
+              </TableHeader>
+              <TableBody emptyContent="—">
+                {(lowStock.headquarterStock ?? []).map((row) => (
+                  <TableRow key={`${row.headquarterFK}-${row.itemFK}`}>
+                    <TableCell className="font-medium">
+                      {row.headquarterName}
+                    </TableCell>
+                    <TableCell>{row.itemName}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-2 text-danger-600 font-semibold">
+                        <FaExclamationTriangle size={12} />
+                        {row.totalRemaining} {row.unitOfMeasure}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {row.lowStockThreshold} {row.unitOfMeasure}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </SectionCard>
+      )}
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {features.map((feature, index) =>
