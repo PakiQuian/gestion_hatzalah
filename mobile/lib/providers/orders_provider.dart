@@ -98,11 +98,15 @@ class OrdersProvider with ChangeNotifier {
   }
 
   void addToCart(Item item, double qty) {
+    final effectiveQty =
+        item.trackingMode == ItemTrackingMode.serializedSingle ? 1.0 : qty;
     final idx = _cart.indexWhere((l) => l.item.id == item.id);
     if (idx >= 0) {
-      _cart[idx].quantity += qty;
+      if (item.trackingMode != ItemTrackingMode.serializedSingle) {
+        _cart[idx].quantity += effectiveQty;
+      }
     } else {
-      _cart.add(OrderDraftLine(item: item, quantity: qty));
+      _cart.add(OrderDraftLine(item: item, quantity: effectiveQty));
     }
     notifyListeners();
   }
@@ -113,7 +117,9 @@ class OrdersProvider with ChangeNotifier {
     if (qty <= 0) {
       _cart.removeAt(idx);
     } else {
-      _cart[idx].quantity = qty;
+      final item = _cart[idx].item;
+      _cart[idx].quantity =
+          item.trackingMode == ItemTrackingMode.serializedSingle ? 1.0 : qty;
     }
     notifyListeners();
   }

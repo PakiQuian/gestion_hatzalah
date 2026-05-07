@@ -43,6 +43,7 @@ export default function EditarInventarioPage() {
   const [mounted, setMounted] = React.useState(false);
 
   const [itemFK, setItemFK] = React.useState<string>("");
+  const [remainingQuantity, setRemainingQuantity] = React.useState<string>("");
   const [lotNumber, setLotNumber] = React.useState("");
   const [serialNumber, setSerialNumber] = React.useState("");
   const [expirationDate, setExpirationDate] = React.useState("");
@@ -92,6 +93,9 @@ export default function EditarInventarioPage() {
         setLotNumber(instanceData.lotNumber);
         setSerialNumber(instanceData.serialNumber);
         setStatus(instanceData.status);
+        if (instanceData.remainingQuantity != null) {
+          setRemainingQuantity(String(instanceData.remainingQuantity));
+        }
 
         // Formatear fechas para inputs de tipo date (YYYY-MM-DD)
         if (instanceData.expirationDate) {
@@ -202,12 +206,20 @@ export default function EditarInventarioPage() {
       }
 
       // Limpiar el objeto para no enviar campos undefined
+      const selectedItem = items.find((i) => String(i.id) === itemFK);
       const cleanData: CreateInventoryInstanceRequest = {
         itemFK: data.itemFK,
         lotNumber: data.lotNumber,
         serialNumber: data.serialNumber,
         status: data.status,
       };
+
+      if (selectedItem?.trackingMode === "serialized_single") {
+        cleanData.remainingQuantity = 1;
+      } else if (remainingQuantity !== "") {
+        const parsed = parseFloat(remainingQuantity);
+        if (!isNaN(parsed)) cleanData.remainingQuantity = parsed;
+      }
 
       if (data.expirationDate) cleanData.expirationDate = data.expirationDate;
       if (data.lastMaintenance) cleanData.lastMaintenance = data.lastMaintenance;
@@ -322,6 +334,38 @@ export default function EditarInventarioPage() {
                   isRequired
                   radius="lg"
                 />
+                {(() => {
+                  const item = items.find((i) => String(i.id) === itemFK);
+                  if (!item) return null;
+                  const unit = item.unitOfMeasure || "unidad";
+                  if (item.trackingMode === "serialized_single") {
+                    return (
+                      <div className="flex items-center gap-2 px-1 py-2 rounded-lg bg-default-100 text-sm text-foreground/70 md:col-span-2">
+                        <span className="font-medium text-foreground">Cantidad:</span>
+                        <span>1 {unit} (unidad individual — no editable)</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <Input
+                      type="number"
+                      label={`Cantidad restante (${unit})`}
+                      placeholder="Ej: 20"
+                      value={remainingQuantity}
+                      onValueChange={setRemainingQuantity}
+                      min={0}
+                      radius="lg"
+                      description={
+                        item.trackingMode === "serialized_pack"
+                          ? `Dosis restantes (capacidad del pack: ${item.packSize ?? "—"} ${unit})`
+                          : item.trackingMode === "serialized_volumetric"
+                          ? `Volumen restante (capacidad del envase: ${item.packSize ?? "—"} ${unit})`
+                          : `Unidades restantes en stock`
+                      }
+                      className="md:col-span-2"
+                    />
+                  );
+                })()}
               </div>
             </div>
 

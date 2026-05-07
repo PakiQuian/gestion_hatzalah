@@ -237,14 +237,12 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
           ...provider.cart.map(
             (l) => _CartLineCard(
               line: l,
-              onIncrement: () => provider.updateCartLine(
-                l.item.id,
-                l.quantity + 1,
-              ),
-              onDecrement: () => provider.updateCartLine(
-                l.item.id,
-                l.quantity - 1,
-              ),
+              onIncrement: l.item.trackingMode ==
+                      ItemTrackingMode.serializedSingle
+                  ? null
+                  : () => provider.updateCartLine(l.item.id, l.quantity + 1),
+              onDecrement: () =>
+                  provider.updateCartLine(l.item.id, l.quantity - 1),
               onRemove: () => provider.removeFromCart(l.item.id),
             ),
           ),
@@ -255,7 +253,7 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
 
 class _CartLineCard extends StatelessWidget {
   final OrderDraftLine line;
-  final VoidCallback onIncrement;
+  final VoidCallback? onIncrement;
   final VoidCallback onDecrement;
   final VoidCallback onRemove;
 
@@ -370,22 +368,56 @@ class _AddItemSheetState extends State<_AddItemSheet> {
                   ),
                 )
                 .toList(),
-            onChanged: (v) => setState(() => _selectedItem = v),
+            onChanged: (v) {
+              setState(() {
+                _selectedItem = v;
+                if (v?.trackingMode == ItemTrackingMode.serializedSingle) {
+                  _qtyController.text = '1';
+                }
+              });
+            },
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _qtyController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-            ],
-            decoration: InputDecoration(
-              labelText: 'Cantidad ($unit)',
-              border: OutlineInputBorder(
+          if (_selectedItem?.trackingMode == ItemTrackingMode.serializedSingle)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey[400]!),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: Colors.grey[600]),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Cantidad fija: 1 $unit (unidad individual)',
+                    style: TextStyle(color: Colors.grey[700]),
+                  ),
+                ],
+              ),
+            )
+          else
+            TextField(
+              controller: _qtyController,
+              keyboardType: _selectedItem?.trackingMode ==
+                      ItemTrackingMode.serializedVolumetric
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : TextInputType.number,
+              inputFormatters: [
+                _selectedItem?.trackingMode ==
+                        ItemTrackingMode.serializedVolumetric
+                    ? FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d*\.?\d{0,2}'))
+                    : FilteringTextInputFormatter.digitsOnly,
+              ],
+              decoration: InputDecoration(
+                labelText: 'Cantidad ($unit)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -402,15 +434,27 @@ class _AddItemSheetState extends State<_AddItemSheet> {
                   label: const Text('Agregar'),
                   onPressed: () {
                     final item = _selectedItem;
-                    final qty = double.tryParse(_qtyController.text.trim());
-                    if (item == null || qty == null || qty <= 0) {
+                    if (item == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content:
-                              Text('Elegí un insumo y una cantidad válida'),
-                        ),
+                        const SnackBar(content: Text('Elegí un insumo')),
                       );
                       return;
+                    }
+                    final double qty;
+                    if (item.trackingMode == ItemTrackingMode.serializedSingle) {
+                      qty = 1;
+                    } else {
+                      final parsed =
+                          double.tryParse(_qtyController.text.trim());
+                      if (parsed == null || parsed <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Ingresá una cantidad válida'),
+                          ),
+                        );
+                        return;
+                      }
+                      qty = parsed;
                     }
                     context.read<OrdersProvider>().addToCart(item, qty);
                     Navigator.of(context).pop();

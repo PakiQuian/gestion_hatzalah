@@ -84,7 +84,7 @@ func main() {
 	institutionService := service.NewInstitutionService(institutionRepo)
 	responsibleInstitutionService := service.NewResponsibleInstitutionService(responsibleInstitutionRepo)
 	responsibleHeadquarterService := service.NewResponsibleHeadquarterService(responsibleHeadquarterRepo)
-	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo)
+	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo, itemRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
 	sigDir := cfg.SignaturesDir

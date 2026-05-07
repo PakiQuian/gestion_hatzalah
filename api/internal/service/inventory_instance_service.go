@@ -14,14 +14,16 @@ type InventoryInstanceService struct {
 	repo     *repository.InventoryInstanceRepository
 	mailer   mailer.Mailer
 	userRepo *repository.UserRepository
+	itemRepo *repository.ItemRepository
 }
 
 func NewInventoryInstanceService(
 	repo *repository.InventoryInstanceRepository,
 	m mailer.Mailer,
 	userRepo *repository.UserRepository,
+	itemRepo *repository.ItemRepository,
 ) *InventoryInstanceService {
-	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo}
+	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo, itemRepo: itemRepo}
 }
 
 // NotifyAlerts sends each volunteer a digest of only their own expiring/maintenance items.
@@ -219,6 +221,13 @@ func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, s
 }
 
 func (s *InventoryInstanceService) CreateInventoryInstance(ctx context.Context, instance *model.InventoryInstance) error {
+	if instance.RemainingQuantity == nil {
+		item, err := s.itemRepo.GetByID(ctx, instance.ItemFK)
+		if err == nil {
+			qty := item.InitialRemainingQuantity()
+			instance.RemainingQuantity = &qty
+		}
+	}
 	return s.repo.Create(ctx, instance)
 }
 
