@@ -350,18 +350,17 @@ A continuación, se presentan las historias de usuario vinculadas a cada requeri
 Los requerimientos no funcionales se presentan en orden de prioridad, dado que cada uno impacta directamente en la criticidad del sistema:
 
 \begin{itemize}
-    \item \textbf{Seguridad:} fundamental por el manejo de datos médicos y personales. Incluye autenticación segura y cifrado en tránsito y reposo.
-    \item \textbf{Disponibilidad:} el sistema debe garantizar un 99\% de tiempo en línea, ya que está destinado a emergencias.
-    \item \textbf{Fiabilidad:} los \textit{reportes} médicos e inventarios deben mantenerse íntegros; una pérdida de información puede comprometer la atención.
-    \item \textbf{Usabilidad:} las interfaces deben ser intuitivas, ya que los voluntarios las utilizarán en situaciones de alta presión.
-    \item \textbf{Tolerancia a fallos:} se requiere almacenamiento offline en la app móvil con sincronización posterior para escenarios sin conectividad.
-    \item \textbf{Auditabilidad:} registro de acciones para garantizar trazabilidad de insumos y responsabilidad en la gestión.
-    \item \textbf{Mantenibilidad:} el sistema debe poder actualizarse sin interrumpir la operación crítica.
-    \item \textbf{Escalabilidad:} la organización puede crecer en número de voluntarios y administradores, por lo que el sistema debe acompañar ese crecimiento.
-    \item \textbf{Interoperabilidad:} se prevé la necesidad futura de conectarse con sistemas hospitalarios o de emergencias externas.
-    \item \textbf{Performance:} tiempos de respuesta menores a 2 segundos en operaciones críticas, para no ralentizar a los voluntarios.
-    \item \textbf{Soportabilidad:} mensajes de error claros para diagnóstico rápido por parte del soporte técnico.
-    \item \textbf{Portabilidad:} compatibilidad móvil con Android e iOS, y compatibilidad web con navegadores modernos.
+
+    \item \textbf{Seguridad:} dado que el sistema gestiona información altamente sensible —datos médicos de pacientes, datos personales de voluntarios y registros de emergencias en curso— la seguridad constituye el requerimiento no funcional de mayor prioridad. Se contempla autenticación basada en tokens JWT con expiración controlada, comunicación cifrada mediante HTTPS/TLS en todas las interacciones entre cliente y servidor, y almacenamiento de contraseñas con funciones de hash seguras. El acceso a los recursos está restringido según el rol del usuario (administrador o voluntario), garantizando que cada actor solo pueda operar sobre la información que le compete. Asimismo, los datos almacenados en la base de datos se protegen mediante las medidas de seguridad propias de la infraestructura en la nube utilizada.
+
+    \item \textbf{Disponibilidad:} por tratarse de un sistema orientado a la gestión de emergencias médicas, la interrupción del servicio puede tener consecuencias directas en la atención a personas en situación crítica. Por ello, se establece como objetivo una disponibilidad del 99\% del tiempo. Este nivel de disponibilidad es alcanzable gracias a la infraestructura planteada: el \textit{backend} se despliega sobre servicios en la nube con capacidad de reinicios automáticos y monitoreo continuo, mientras que la base de datos se aloja en instancias administradas con respaldo automático y alta disponibilidad. La arquitectura desacoplada entre frontend, backend y base de datos permite además aislar y resolver fallos en cada capa de forma independiente, minimizando el impacto de eventuales incidentes.
+
+    \item \textbf{Usabilidad:} los usuarios del sistema —tanto voluntarios en campo como administradores de la organización— operan frecuentemente bajo condiciones de estrés elevado, con tiempos de respuesta acotados y, en muchos casos, con escasa experiencia en el uso de herramientas digitales complejas. En este contexto, la usabilidad no es un aspecto accesorio sino un requisito crítico: una interfaz confusa o lenta puede traducirse en errores operativos con consecuencias reales. Se busca que las pantallas sean claras y con jerarquía visual explícita, que las acciones frecuentes requieran la menor cantidad posible de pasos, y que los mensajes del sistema sean comprensibles sin necesidad de conocimiento técnico. La aplicación móvil, orientada a los voluntarios, prioriza flujos guiados y reducción de carga cognitiva. La aplicación web, utilizada por administradores, privilegia la visibilidad del estado general del sistema y la eficiencia en la gestión de múltiples entidades.
+
+    \item \textbf{Tolerancia a fallos:} los voluntarios de Hatzalah operan en entornos donde la conectividad a internet no puede garantizarse: zonas con señal débil, edificios con interferencias o situaciones de emergencia que demandan atención inmediata sin depender de una conexión estable. Para contemplar estos escenarios, la aplicación móvil implementa un mecanismo de almacenamiento local (\textit{offline-first}): cuando el dispositivo no dispone de conectividad, las acciones del usuario —registro de atenciones, actualización de estado, ingreso de datos del paciente— se persisten localmente en el dispositivo. Una vez restablecida la conexión, el sistema sincroniza automáticamente los datos locales con el servidor, resolviendo posibles conflictos mediante una política de \textit{last-write-wins} o marcas temporales. Este comportamiento es transparente para el usuario: la aplicación funciona de forma continua independientemente del estado de la red, garantizando que ninguna acción crítica se pierda por una interrupción de conectividad.
+
+    \item \textbf{Portabilidad:} el sistema debe poder ejecutarse en la mayor variedad posible de dispositivos y plataformas, dado que la organización no puede imponer restricciones de hardware a sus voluntarios ni a sus administradores. Para la aplicación móvil se utiliza \textbf{Flutter}, un framework de desarrollo multiplataforma que genera código nativo para Android e iOS a partir de una única base de código, eliminando la necesidad de mantener dos desarrollos paralelos y garantizando una experiencia consistente en ambas plataformas. Para la aplicación web se utiliza \textbf{Next.js}, que produce interfaces accesibles desde cualquier navegador moderno sin requerir instalación ni configuración por parte del usuario. Esta combinación —Flutter para móvil y web para escritorio— representa la solución de mayor portabilidad disponible en el ecosistema actual, cubriendo la totalidad de los dispositivos en uso por la organización.
+
 \end{itemize}
 \clearpage
 
@@ -680,6 +679,39 @@ La Figura~\ref{fig:diagrama-bd} muestra el esquema completo de la base de datos,
 \subsection{Sistemas y Servicios}
 
 El sistema está compuesto por diferentes servicios y sistemas que trabajan de manera coordinada para proporcionar las funcionalidades requeridas. A continuación se describen los principales componentes.
+
+\subsubsection{Roles y Permisos}
+
+El sistema implementa un modelo de control de acceso basado en roles (\textit{RBAC, Role-Based Access Control}). Cada usuario puede tener asignado uno o más roles, y el conjunto de roles determina qué secciones y operaciones le son accesibles. Los roles están definidos a nivel de base de datos y se propagan al frontend mediante el token de autenticación; tanto la navegación web como los endpoints del backend aplican la validación de roles de forma independiente.
+
+Los roles disponibles en el sistema son los siguientes:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|p{7cm}|}
+\hline
+\textbf{Nombre visible} & \textbf{Identificador} & \textbf{Acceso} \\
+\hline
+Administrador & \texttt{admin} & Acceso total: gestión de usuarios, voluntarios, emergencias, eventos, inventario, sedes y reportes. \\
+\hline
+Admin de Emergencias & \texttt{emergency\_admin} & Gestión de emergencias y acceso a reportes médicos asociados. \\
+\hline
+Admin de Eventos & \texttt{event\_admin} & Gestión de eventos y capacitaciones de la organización. \\
+\hline
+Admin de Inventario & \texttt{inventory\_admin} & Gestión del inventario de insumos médicos. \\
+\hline
+Admin de Voluntarios & \texttt{volunteer\_admin} & Gestión del proceso de incorporación: fases de formación y seguimiento del progreso de voluntarios en formación. \\
+\hline
+Voluntario & \texttt{volunteer} & Acceso de lectura a eventos e insumos; visualización de reportes propios. Opera principalmente desde la aplicación móvil. \\
+\hline
+Voluntario en formación & \texttt{volunteer\_in\_training} & Acceso restringido durante el proceso de incorporación, hasta completar las fases de formación requeridas. \\
+\hline
+\end{tabular}
+\caption{Roles del sistema y sus permisos de acceso}
+\label{tab:roles}
+\end{table}
+
+Los roles de tipo \textit{Admin de X} permiten delegar la administración de un módulo específico sin otorgar acceso al resto del sistema, lo que facilita la organización interna de Hatzalah donde distintos referentes se encargan de áreas concretas. El rol \texttt{admin} es el único con acceso transversal a todos los módulos.
 
 \subsubsection{Sistema de Autenticación y Autorización}
 
