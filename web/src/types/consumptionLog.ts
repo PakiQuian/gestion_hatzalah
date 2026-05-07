@@ -1,5 +1,6 @@
 import { InventoryInstance } from "./inventoryInstance";
 import { Volunteer } from "./volunteer";
+import { Report } from "./report";
 
 export type ConsumptionLog = {
   id: number;
@@ -13,4 +14,13 @@ export type ConsumptionLog = {
   updatedAt: string;
   instance?: InventoryInstance;
   volunteer?: Volunteer;
+  report?: Report;
+};
+
+export type CreateConsumptionLogRequest = {
+  instanceFK: number;
+  volunteerFK: number;
+  reportFK: number;
+  consumptionDate: string;
+  quantityConsumed?: number | null;
 };

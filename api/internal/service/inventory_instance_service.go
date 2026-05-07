@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"gestion-hatzalah/internal/logger"
 	"gestion-hatzalah/internal/mailer"
 	"gestion-hatzalah/internal/model"
@@ -11,10 +12,11 @@ import (
 const ExpiryAlertDays = 30
 
 type InventoryInstanceService struct {
-	repo     *repository.InventoryInstanceRepository
-	mailer   mailer.Mailer
-	userRepo *repository.UserRepository
-	itemRepo *repository.ItemRepository
+	repo        *repository.InventoryInstanceRepository
+	mailer      mailer.Mailer
+	userRepo    *repository.UserRepository
+	itemRepo    *repository.ItemRepository
+	frontendURL string
 }
 
 func NewInventoryInstanceService(
@@ -22,8 +24,9 @@ func NewInventoryInstanceService(
 	m mailer.Mailer,
 	userRepo *repository.UserRepository,
 	itemRepo *repository.ItemRepository,
+	frontendURL string,
 ) *InventoryInstanceService {
-	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo, itemRepo: itemRepo}
+	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo, itemRepo: itemRepo, frontendURL: frontendURL}
 }
 
 // NotifyAlerts sends each volunteer a digest of only their own expiring/maintenance items.
@@ -82,7 +85,8 @@ func (s *InventoryInstanceService) NotifyAlerts(ctx context.Context) {
 		if !ok {
 			continue
 		}
-		body := mailer.InventoryAlertsPersonalHTML(volExpiring[volID], volMaintenance[volID])
+		inventoryURL := fmt.Sprintf("%s/insumos?location_type=voluntario&location_id=%d", s.frontendURL, volID)
+		body := mailer.InventoryAlertsPersonalHTML(volExpiring[volID], volMaintenance[volID], inventoryURL)
 		if err := s.mailer.Send(email, subject, body); err != nil {
 			logger.Error("NotifyAlerts: send to %s: %v", email, err)
 		}
@@ -165,7 +169,8 @@ func (s *InventoryInstanceService) NotifyLocationAlerts(ctx context.Context) {
 			}
 		}
 
-		body := mailer.InventoryAlertsHTMLForLocation(hqExpiring[hqID], hqMaintenance[hqID], locationName)
+		inventoryURL := fmt.Sprintf("%s/insumos?location_type=sede&location_id=%d", s.frontendURL, hqID)
+		body := mailer.InventoryAlertsHTMLForLocation(hqExpiring[hqID], hqMaintenance[hqID], locationName, inventoryURL)
 		subject := "Hatzalah — Alertas de inventario: " + locationName
 
 		for _, email := range emails {
@@ -205,7 +210,8 @@ func (s *InventoryInstanceService) NotifyLocationAlerts(ctx context.Context) {
 			}
 		}
 
-		body := mailer.InventoryAlertsHTMLForLocation(instExpiring[instID], instMaintenance[instID], locationName)
+		inventoryURL := fmt.Sprintf("%s/insumos?location_type=institucion&location_id=%d", s.frontendURL, instID)
+		body := mailer.InventoryAlertsHTMLForLocation(instExpiring[instID], instMaintenance[instID], locationName, inventoryURL)
 		subject := "Hatzalah — Alertas de inventario: " + locationName
 
 		for _, email := range emails {
@@ -216,8 +222,12 @@ func (s *InventoryInstanceService) NotifyLocationAlerts(ctx context.Context) {
 	}
 }
 
-func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {
-	return s.repo.GetAll(ctx, search, status)
+func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, search string, status string, headquarterFK, institutionFK, volunteerFK *int64) ([]model.InventoryInstance, error) {
+	return s.repo.GetAll(ctx, search, status, headquarterFK, institutionFK, volunteerFK)
+}
+
+func (s *InventoryInstanceService) GetInventoryForUser(ctx context.Context, userID int64, search, status string, headquarterFK, institutionFK, volunteerFK *int64) ([]model.InventoryInstance, error) {
+	return s.repo.GetForUserScope(ctx, userID, search, status, headquarterFK, institutionFK, volunteerFK)
 }
 
 func (s *InventoryInstanceService) CreateInventoryInstance(ctx context.Context, instance *model.InventoryInstance) error {

@@ -15,7 +15,7 @@ func NewInventoryInstanceRepository(db bun.IDB) *InventoryInstanceRepository {
 	return &InventoryInstanceRepository{db: db}
 }
 
-func (r *InventoryInstanceRepository) GetAll(ctx context.Context, search string, status string) ([]model.InventoryInstance, error) {
+func (r *InventoryInstanceRepository) GetAll(ctx context.Context, search string, status string, headquarterFK, institutionFK, volunteerFK *int64) ([]model.InventoryInstance, error) {
 	var instances []model.InventoryInstance
 	query := r.db.NewSelect().
 		Model(&instances).
@@ -42,8 +42,125 @@ func (r *InventoryInstanceRepository) GetAll(ctx context.Context, search string,
 		query = query.Where("ii.status = ?", status)
 	}
 
+	if headquarterFK != nil {
+		query = query.Where("ii.headquarter_fk = ?", *headquarterFK)
+	}
+	if institutionFK != nil {
+		query = query.Where("ii.institution_fk = ?", *institutionFK)
+	}
+	if volunteerFK != nil {
+		query = query.Where("ii.volunteer_fk = ?", *volunteerFK)
+	}
+
 	query = query.OrderExpr("(ii.expiration_date IS NULL) ASC, ii.expiration_date ASC")
 
+	err := query.Scan(ctx)
+	return instances, err
+}
+
+// GetForUserScope returns instances the user can see based on their volunteer record
+// and responsible assignments. Additional filters (search, status, location sub-filter)
+// are applied on top of the scope boundary.
+func (r *InventoryInstanceRepository) GetForUserScope(
+	ctx context.Context,
+	userID int64,
+	search, status string,
+	headquarterFK, institutionFK, volunteerFK *int64,
+) ([]model.InventoryInstance, error) {
+	// Resolve scope: volunteer record
+	var vol model.Volunteer
+	hasVolunteer := r.db.NewSelect().Model(&vol).Where("v.user_fk = ?", userID).Scan(ctx) == nil
+
+	// Resolve scope: responsible headquarters
+	var hqResps []model.ResponsibleHeadquarter
+	r.db.NewSelect().Model(&hqResps).Where("rh.user_fk = ?", userID).Scan(ctx) //nolint
+	myHQIDs := make([]int64, 0, len(hqResps))
+	for _, rh := range hqResps {
+		myHQIDs = append(myHQIDs, rh.HeadquarterFK)
+	}
+
+	// Resolve scope: responsible institutions
+	var instResps []model.ResponsibleInstitution
+	r.db.NewSelect().Model(&instResps).Where("ri.user_fk = ?", userID).Scan(ctx) //nolint
+	myInstIDs := make([]int64, 0, len(instResps))
+	for _, ri := range instResps {
+		myInstIDs = append(myInstIDs, ri.InstitutionFK)
+	}
+
+	if !hasVolunteer && len(myHQIDs) == 0 && len(myInstIDs) == 0 {
+		return []model.InventoryInstance{}, nil
+	}
+
+	var instances []model.InventoryInstance
+	query := r.db.NewSelect().
+		Model(&instances).
+		Relation("Item").
+		Relation("Item.ItemCategory").
+		Relation("Headquarter").
+		Relation("Institution").
+		Relation("Volunteer").
+		Relation("Volunteer.User").
+		Relation("ConsumptionLogs").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			first := true
+			if hasVolunteer {
+				q = q.Where("ii.volunteer_fk = ?", vol.ID)
+				first = false
+			}
+			if len(myHQIDs) > 0 {
+				if first {
+					q = q.Where("ii.headquarter_fk IN (?)", bun.In(myHQIDs))
+					first = false
+				} else {
+					q = q.WhereOr("ii.headquarter_fk IN (?)", bun.In(myHQIDs))
+				}
+			}
+			if len(myInstIDs) > 0 {
+				if first {
+					q = q.Where("ii.institution_fk IN (?)", bun.In(myInstIDs))
+				} else {
+					q = q.WhereOr("ii.institution_fk IN (?)", bun.In(myInstIDs))
+				}
+			}
+			return q
+		})
+
+	if search != "" {
+		searchPattern := "%" + search + "%"
+		query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("LOWER(item.name) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(ii.lot_number) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(ii.serial_number) LIKE LOWER(?)", searchPattern).
+				WhereOr("LOWER(item__item_category.name) LIKE LOWER(?)", searchPattern)
+		})
+	}
+	if status != "" && status != "all" {
+		query = query.Where("ii.status = ?", status)
+	}
+
+	// Sub-filter within scope — validate requested location belongs to user's scope
+	if headquarterFK != nil {
+		for _, id := range myHQIDs {
+			if id == *headquarterFK {
+				query = query.Where("ii.headquarter_fk = ?", *headquarterFK)
+				break
+			}
+		}
+	}
+	if institutionFK != nil {
+		for _, id := range myInstIDs {
+			if id == *institutionFK {
+				query = query.Where("ii.institution_fk = ?", *institutionFK)
+				break
+			}
+		}
+	}
+	if volunteerFK != nil && hasVolunteer && *volunteerFK == vol.ID {
+		query = query.Where("ii.volunteer_fk = ?", *volunteerFK)
+	}
+
+	query = query.OrderExpr("(ii.expiration_date IS NULL) ASC, ii.expiration_date ASC")
 	err := query.Scan(ctx)
 	return instances, err
 }

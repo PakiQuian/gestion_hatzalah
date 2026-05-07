@@ -53,18 +53,18 @@ func NewEventHTML(name string, eventDate time.Time, location *string, isMandator
 }
 
 func InventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance) string {
-	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario")
+	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario", "")
 }
 
-func InventoryAlertsPersonalHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance) string {
-	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario personal")
+func InventoryAlertsPersonalHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, inventoryURL string) string {
+	return inventoryAlertsHTML(expiring, maintenance, "Alertas de inventario personal", inventoryURL)
 }
 
-func InventoryAlertsHTMLForLocation(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, locationName string) string {
-	return inventoryAlertsHTML(expiring, maintenance, fmt.Sprintf("Alertas de inventario — %s", locationName))
+func InventoryAlertsHTMLForLocation(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, locationName, inventoryURL string) string {
+	return inventoryAlertsHTML(expiring, maintenance, fmt.Sprintf("Alertas de inventario — %s", locationName), inventoryURL)
 }
 
-func inventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, title string) string {
+func inventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model.InventoryInstance, title, inventoryURL string) string {
 	var sb strings.Builder
 
 	sb.WriteString(`<!DOCTYPE html>
@@ -135,7 +135,16 @@ func inventoryAlertsHTML(expiring []model.InventoryInstance, maintenance []model
 	}
 
 	sb.WriteString(`
-    </div>
+    </div>`)
+
+	if inventoryURL != "" {
+		sb.WriteString(fmt.Sprintf(`
+    <div style="padding:24px 32px 32px;text-align:center;">
+      <a href="%s" style="display:inline-block;background:#e65100;color:#fff;text-decoration:none;padding:14px 40px;border-radius:6px;font-size:15px;font-weight:bold;">Ver inventario</a>
+    </div>`, inventoryURL))
+	}
+
+	sb.WriteString(`
     <div style="background:#f9f9f9;padding:16px 32px;font-size:12px;color:#999;">
       Este mensaje fue enviado automáticamente por el sistema de Hatzalah.
     </div>

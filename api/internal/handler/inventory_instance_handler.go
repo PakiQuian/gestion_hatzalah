@@ -42,7 +42,59 @@ func inventoryInstanceError(err error) string {
 func (h *InventoryInstanceHandler) List(c *gin.Context) {
 	search := c.Query("search")
 	status := c.Query("status")
-	instances, err := h.service.ListInventoryInstances(context.Background(), search, status)
+
+	var headquarterFK, institutionFK, volunteerFK *int64
+	if v := c.Query("headquarter_fk"); v != "" {
+		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+			headquarterFK = &id
+		}
+	}
+	if v := c.Query("institution_fk"); v != "" {
+		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+			institutionFK = &id
+		}
+	}
+	if v := c.Query("volunteer_fk"); v != "" {
+		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+			volunteerFK = &id
+		}
+	}
+
+	instances, err := h.service.ListInventoryInstances(context.Background(), search, status, headquarterFK, institutionFK, volunteerFK)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if instances == nil {
+		instances = []model.InventoryInstance{}
+	}
+	c.JSON(http.StatusOK, instances)
+}
+
+func (h *InventoryInstanceHandler) ListMy(c *gin.Context) {
+	userIDVal, _ := c.Get("user_id")
+	userID, _ := userIDVal.(int64)
+
+	search := c.Query("search")
+	status := c.Query("status")
+	locationType := c.Query("location_type")
+	locationIDStr := c.Query("location_id")
+
+	var headquarterFK, institutionFK, volunteerFK *int64
+	if locationIDStr != "" {
+		if id, err := strconv.ParseInt(locationIDStr, 10, 64); err == nil {
+			switch locationType {
+			case "sede":
+				headquarterFK = &id
+			case "institucion":
+				institutionFK = &id
+			case "voluntario":
+				volunteerFK = &id
+			}
+		}
+	}
+
+	instances, err := h.service.GetInventoryForUser(context.Background(), userID, search, status, headquarterFK, institutionFK, volunteerFK)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
