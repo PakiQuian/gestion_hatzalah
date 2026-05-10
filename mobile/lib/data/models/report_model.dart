@@ -11,7 +11,8 @@ import 'package:mobile/data/models/report/vital_sign_model.dart';
 class Report {
   int? id;
   String? reportNumber;
-  int? emergencyFK; // Foreign key to Emergency
+  int? emergencyFK;
+  int? reporterVolunteerFK;
 
   // Paso 1: Información General
   String? generalImpression;
@@ -52,6 +53,7 @@ class Report {
 
   /// Set when the API stored a signature file for this report (filename on server).
   String? signatureImagePath;
+  DateTime? deletedAt;
   String? insumosCompletionStatus;
   DateTime? insumosCompletedAt;
 
@@ -66,6 +68,12 @@ class Report {
       report.id = json['id'] as int?;
       report.reportNumber = json['reportNumber'] as String?;
       report.emergencyFK = json['emergencyFK'] as int? ?? json['emergency_fk'] as int?;
+      report.reporterVolunteerFK =
+          json['reporterVolunteerFK'] as int? ?? json['reporter_volunteer_fk'] as int?;
+      final deletedAtRaw = json['deletedAt'] ?? json['deleted_at'];
+      if (deletedAtRaw is String && deletedAtRaw.isNotEmpty) {
+        report.deletedAt = DateTime.tryParse(deletedAtRaw);
+      }
       report.generalImpression = json['generalImpression'] as String?;
       report.mainComplaint = json['mainComplaint'] as String?;
       report.allergies = json['allergies'] as String?;

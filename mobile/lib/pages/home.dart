@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 // Project imports:
 import 'package:mobile/data/models/emergency_model.dart';
 import 'package:mobile/providers/emergency_provider.dart';
+import 'package:mobile/providers/reports_provider.dart';
 import 'package:mobile/providers/user_provider.dart';
 
 class HomePage extends StatefulWidget {
@@ -24,6 +25,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _connectWebSocket();
+      _loadPendingCount();
     });
   }
 
@@ -37,6 +39,10 @@ class _HomePageState extends State<HomePage> {
       _lastToken = token;
       emergencyProvider.connect(token);
     }
+  }
+
+  void _loadPendingCount() {
+    context.read<ReportsProvider>().fetchPendingCount();
   }
 
   @override
@@ -337,61 +343,47 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildQuickActionsGrid(BuildContext context) {
+    final pendingCount =
+        context.watch<ReportsProvider>().pendingInsumosCount;
+
     final actions = [
-      {
-        'title': 'Mi Inventario',
-        'icon': Icons.inventory_2_outlined,
-        'color': Colors.blue,
-        'route': '/inventory',
-      },
-      // {
-      //   'title': 'Mi Calendario',
-      //   'icon': Icons.calendar_today_outlined,
-      //   'color': Colors.orange,
-      //   'route': '/calendar',
-      // },
-      {
-        'title': 'Próximos Eventos',
-        'icon': Icons.event_outlined,
-        'color': Colors.green,
-        'route': '/events',
-      },
-      {
-        'title': 'Reportes',
-        'icon': Icons.description_outlined,
-        'color': Colors.orange,
-        'route': '/reports',
-      },
-      // {
-      //   'title': 'Mi Horario',
-      //   'icon': Icons.schedule_outlined,
-      //   'color': Colors.teal,
-      //   'route': '/schedule',
-      // },
-      {
-        'title': 'Voluntarios',
-        'icon': Icons.group_outlined,
-        'color': Colors.green,
-        'route': '/volunteers',
-      },
-      // {
-      //   'title': 'Capacitación',
-      //   'icon': Icons.school_outlined,
-      //   'color': Colors.amber,
-      //   'route': '/training',
-      // },
-      {
-        'title': 'Pedidos',
-        'icon': Icons.inventory_outlined,
-        'color': Colors.teal,
-        'route': '/orders',
-      },
-      {
-        'title': 'Perfil',
-        'icon': Icons.person_outlined,
-        'color': Colors.purple,
-        'route': '/profile',
-      },
+      _ActionItem(
+        title: 'Mi Inventario',
+        icon: Icons.inventory_2_outlined,
+        color: Colors.blue,
+        route: '/inventory',
+      ),
+      _ActionItem(
+        title: 'Próximos Eventos',
+        icon: Icons.event_outlined,
+        color: Colors.green,
+        route: '/events',
+      ),
+      _ActionItem(
+        title: 'Reportes',
+        icon: Icons.description_outlined,
+        color: Colors.orange,
+        route: '/reports',
+        badge: pendingCount,
+      ),
+      _ActionItem(
+        title: 'Voluntarios',
+        icon: Icons.group_outlined,
+        color: Colors.green,
+        route: '/volunteers',
+      ),
+      _ActionItem(
+        title: 'Pedidos',
+        icon: Icons.inventory_outlined,
+        color: Colors.teal,
+        route: '/orders',
+      ),
+      _ActionItem(
+        title: 'Perfil',
+        icon: Icons.person_outlined,
+        color: Colors.purple,
+        route: '/profile',
+      ),
     ];
 
     return GridView.builder(
@@ -406,49 +398,61 @@ class _HomePageState extends State<HomePage> {
       itemCount: actions.length,
       itemBuilder: (context, index) {
         final action = actions[index];
-        return _buildActionCard(
-          context,
-          title: action['title'] as String,
-          icon: action['icon'] as IconData,
-          color: action['color'] as Color,
-          route: action['route'] as String,
-        );
+        return _buildActionCard(context, action: action);
       },
     );
   }
 
-  Widget _buildActionCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    required String route,
-  }) {
+  Widget _buildActionCard(BuildContext context, {required _ActionItem action}) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: () {
-          context.push(route);
-        },
+        onTap: () => context.push(action.route),
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 40, color: color),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+        child: Stack(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16.0),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(action.icon, size: 40, color: action.color),
+                    const SizedBox(height: 8),
+                    Text(
+                      action.title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            if (action.badge > 0)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${action.badge}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -468,4 +472,20 @@ class _HomePageState extends State<HomePage> {
       return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
     }
   }
+}
+
+class _ActionItem {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final String route;
+  final int badge;
+
+  const _ActionItem({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.route,
+    this.badge = 0,
+  });
 }

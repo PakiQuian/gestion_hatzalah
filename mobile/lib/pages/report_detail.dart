@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 // Project imports:
+import '../data/models/consumption_log_model.dart';
 import '../data/models/emergency_model.dart';
 import '../data/models/report_model.dart';
 import '../data/api/report_api.dart';
@@ -30,6 +31,7 @@ class ReportDetailPage extends StatefulWidget {
 class _ReportDetailPageState extends State<ReportDetailPage> {
   Report? _report;
   Emergency? _emergency;
+  List<ConsumptionLog> _consumptionLogs = [];
   Uint8List? _signatureImageBytes;
   bool _isLoading = true;
   String? _error;
@@ -83,10 +85,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         debugPrint('Error loading emergency: $e');
       }
 
+      List<ConsumptionLog> consumptionLogs = [];
+      try {
+        consumptionLogs =
+            await reportService.getConsumptionLogs(id, token: token);
+      } catch (e) {
+        debugPrint('Error loading consumption logs: $e');
+      }
+
       if (mounted) {
         setState(() {
           _report = report;
           _emergency = emergency;
+          _consumptionLogs = consumptionLogs;
           _signatureImageBytes = signatureBytes;
           _isLoading = false;
         });
@@ -169,6 +180,33 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildReportNumberCard(_report!),
+              if (_report!.insumosCompletionStatus != 'completed') ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.orange.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded,
+                          color: Colors.orange.shade700, size: 20),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Los insumos utilizados en esta atención aún no fueron registrados.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               if (_emergency != null) ...[
                 _buildEmergencyInfoCard(_emergency!),
@@ -203,12 +241,129 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                 const SizedBox(height: 16),
                 _buildObservationsCard(_report!),
               ],
+              const SizedBox(height: 16),
+              _buildConsumptionLogsCard(),
               if (_signatureImageBytes != null && _signatureImageBytes!.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 _buildSignatureCard(),
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConsumptionLogsCard() {
+    final isCompleted = _report?.insumosCompletionStatus == 'completed';
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.medical_services_outlined,
+                    color: Colors.teal[700]),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Insumos utilizados',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? Colors.green.shade100
+                        : Colors.orange.shade100,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isCompleted ? 'Completado' : 'Pendiente',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isCompleted
+                          ? Colors.green.shade800
+                          : Colors.orange.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            if (_consumptionLogs.isEmpty)
+              Text(
+                isCompleted
+                    ? 'No se registraron insumos para esta atención.'
+                    : 'El voluntario aún no completó el registro de insumos.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            else
+              ..._consumptionLogs.map((log) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.circle,
+                            size: 8, color: Colors.grey),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                log.instance?.item?.name ??
+                                    'Instancia #${log.instanceFK}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                'Serie: ${log.instance?.serialNumber ?? '—'} · Lote: ${log.instance?.lotNumber ?? '—'}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (log.quantityConsumed != null)
+                          Text(
+                            '${log.quantityConsumed!.toStringAsFixed(log.quantityConsumed! == log.quantityConsumed!.roundToDouble() ? 0 : 2)} ${log.quantityUnit ?? 'u'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          )
+                        else
+                          const Text(
+                            '1 u',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                      ],
+                    ),
+                  )),
+          ],
         ),
       ),
     );

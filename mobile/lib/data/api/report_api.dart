@@ -8,6 +8,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:dio/dio.dart';
 
 // Project imports:
+import '../models/consumption_log_model.dart';
 import '../models/report_model.dart';
 import 'api_client.dart';
 import 'api_config.dart';
@@ -288,6 +289,28 @@ class ReportApi {
       rethrow;
     }
     return null;
+  }
+
+  /// Fetch consumption logs for a report.
+  Future<List<ConsumptionLog>> getConsumptionLogs(
+    int reportId, {
+    String? token,
+  }) async {
+    final dio = ApiClient.I.dio;
+    final headers =
+        token != null ? ApiConfig.getAuthHeaders(token) : ApiConfig.headers;
+    final response = await dio.get(
+      '/reports/$reportId/consumption-logs',
+      options: Options(headers: headers),
+    );
+    if (response.statusCode == 200) {
+      final data = response.data as List<dynamic>;
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(ConsumptionLog.fromJson)
+          .toList();
+    }
+    throw Exception('Failed to load consumption logs: ${response.statusCode}');
   }
 
   /// Delete a report

@@ -154,6 +154,16 @@ func (r *ReportRepository) ExistsByEmergencyFK(ctx context.Context, emergencyFK 
 	return exists, err
 }
 
+// ClearEmergencyReportFK nullifies report_fk on the emergency, releasing the report claim.
+func (r *ReportRepository) ClearEmergencyReportFK(ctx context.Context, emergencyFK int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Emergency)(nil)).
+		Set("report_fk = NULL").
+		Where("id = ?", emergencyFK).
+		Exec(ctx)
+	return err
+}
+
 func (r *ReportRepository) GetByEmergencyFK(ctx context.Context, emergencyFK int64) (*model.Report, error) {
 	var report model.Report
 	err := r.db.NewSelect().

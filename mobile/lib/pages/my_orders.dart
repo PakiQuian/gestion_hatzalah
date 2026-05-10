@@ -309,6 +309,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       case OrderStatus.rejected:
         return Colors.red;
       case OrderStatus.fulfilled:
+        return Colors.purple;
+      case OrderStatus.delivered:
         return Colors.green;
       case OrderStatus.cancelled:
         return Colors.grey;
@@ -327,6 +329,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         return 'RECHAZADO';
       case OrderStatus.fulfilled:
         return 'CUMPLIDO';
+      case OrderStatus.delivered:
+        return 'ENTREGADO';
       case OrderStatus.cancelled:
         return 'CANCELADO';
       default:

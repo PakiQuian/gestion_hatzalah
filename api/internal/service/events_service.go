@@ -9,13 +9,25 @@ import (
 )
 
 type EventsService struct {
-	repo     *repository.EventsRepository
-	mailer   mailer.Mailer
-	userRepo *repository.UserRepository
+	repo          *repository.EventsRepository
+	mailer        mailer.Mailer
+	userRepo      *repository.UserRepository
+	volunteerRepo *repository.VolunteerRepository
 }
 
-func NewEventsService(repo *repository.EventsRepository, m mailer.Mailer, userRepo *repository.UserRepository) *EventsService {
-	return &EventsService{repo: repo, mailer: m, userRepo: userRepo}
+// MandatoryEventMissed groups a mandatory event with the active volunteers who did not attend.
+type MandatoryEventMissed struct {
+	Event            model.Event      `json:"event"`
+	MissedVolunteers []model.Volunteer `json:"missedVolunteers"`
+}
+
+func NewEventsService(
+	repo *repository.EventsRepository,
+	m mailer.Mailer,
+	userRepo *repository.UserRepository,
+	volunteerRepo *repository.VolunteerRepository,
+) *EventsService {
+	return &EventsService{repo: repo, mailer: m, userRepo: userRepo, volunteerRepo: volunteerRepo}
 }
 
 func (s *EventsService) ListEvents(ctx context.Context, name *string, eventTypeID *string, mandatory *string) ([]model.Event, error) {
@@ -52,6 +64,27 @@ func (s *EventsService) UpdateEvent(ctx context.Context, event *model.Event) err
 
 func (s *EventsService) DeleteEvent(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+// GetMandatoryMissedAttendance returns all mandatory events paired with the active
+// volunteers who have not registered attendance for each event.
+func (s *EventsService) GetMandatoryMissedAttendance(ctx context.Context) ([]MandatoryEventMissed, error) {
+	mandatoryEvents, err := s.repo.GetMandatoryEvents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]MandatoryEventMissed, 0, len(mandatoryEvents))
+	for _, event := range mandatoryEvents {
+		missed, err := s.volunteerRepo.GetVolunteersNotAttendingEvent(ctx, event.ID)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, MandatoryEventMissed{
+			Event:            event,
+			MissedVolunteers: missed,
+		})
+	}
+	return result, nil
 }
 
 func (s *EventsService) notifyVolunteers(event *model.Event) {

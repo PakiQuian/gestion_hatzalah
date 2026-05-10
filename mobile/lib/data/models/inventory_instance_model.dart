@@ -3,6 +3,14 @@ import 'item_model.dart';
 import 'institution_model.dart';
 import 'volunteer_model.dart';
 
+class InstanceStatus {
+  static const String available = 'available';
+  static const String inTransit = 'in_transit';
+  static const String depleted = 'depleted';
+  static const String expired = 'expired';
+  static const String maintenance = 'maintenance';
+}
+
 class InventoryInstance {
   final int id;
   final int itemFK;

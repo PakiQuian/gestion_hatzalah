@@ -49,6 +49,11 @@ export async function fulfillOrder(
   await apiClient.post(`/orders/${id}/fulfill`, { allocations });
 }
 
+export async function deliverOrder(id: number): Promise<Order> {
+  const res = await apiClient.post(`/orders/${id}/deliver`);
+  return res.data;
+}
+
 export async function getAvailability(
   headquarterFK: number,
   itemFK: number,

@@ -37,6 +37,17 @@ func (h *ReportHandler) List(c *gin.Context) {
 }
 
 func (h *ReportHandler) Create(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
 	var report model.Report
 	if err := c.ShouldBindJSON(&report); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -55,8 +66,8 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID, userIDInt64); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 

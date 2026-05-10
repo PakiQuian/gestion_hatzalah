@@ -254,6 +254,46 @@ func (r *InventoryInstanceRepository) MoveToVolunteer(ctx context.Context, insta
 	return err
 }
 
+// MoveToInTransit clears all location FKs and marks the instance as in_transit.
+// Used when a refill order is fulfilled and the responsible picks up the supplies.
+func (r *InventoryInstanceRepository) MoveToInTransit(ctx context.Context, instanceID int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("volunteer_fk = NULL").
+		Set("headquarter_fk = NULL").
+		Set("institution_fk = NULL").
+		Set("status = ?", model.InstanceStatusInTransit).
+		Where("id = ?", instanceID).
+		Exec(ctx)
+	return err
+}
+
+// MoveToInstitution transfers an in-transit instance to its destination institution.
+func (r *InventoryInstanceRepository) MoveToInstitution(ctx context.Context, instanceID int64, institutionFK int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("institution_fk = ?", institutionFK).
+		Set("volunteer_fk = NULL").
+		Set("headquarter_fk = NULL").
+		Set("status = ?", model.InstanceStatusAvailable).
+		Where("id = ?", instanceID).
+		Exec(ctx)
+	return err
+}
+
+// MoveToHeadquarter transfers an in-transit instance to its destination headquarter.
+func (r *InventoryInstanceRepository) MoveToHeadquarter(ctx context.Context, instanceID int64, headquarterFK int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("headquarter_fk = ?", headquarterFK).
+		Set("volunteer_fk = NULL").
+		Set("institution_fk = NULL").
+		Set("status = ?", model.InstanceStatusAvailable).
+		Where("id = ?", instanceID).
+		Exec(ctx)
+	return err
+}
+
 // AvailableAtHeadquarter returns all instances of a given item currently sitting at
 // a headquarter with a positive remaining_quantity, ordered by earliest expiry first
 // (NULLs last). Used by the order fulfillment UI.

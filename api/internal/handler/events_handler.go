@@ -154,6 +154,15 @@ func (h *EventsHandler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, event)
 }
 
+func (h *EventsHandler) GetMandatoryMissedAttendance(c *gin.Context) {
+	result, err := h.service.GetMandatoryMissedAttendance(context.Background())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 func (h *EventsHandler) Delete(c *gin.Context) {
 	idStr := c.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)

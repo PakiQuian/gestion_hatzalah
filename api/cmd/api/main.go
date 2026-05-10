@@ -61,6 +61,7 @@ func main() {
 	itemCategoryRepo := repository.NewItemCategoryRepository(db)
 	itemRepo := repository.NewItemRepository(db)
 	reportRepo := repository.NewReportRepository(db)
+	consumptionLogRepo := repository.NewConsumptionLogRepository(db)
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
 	itemRequestRepo := repository.NewItemRequestRepository(db)
 	orderRepo := repository.NewOrderRepository(db)
@@ -73,11 +74,11 @@ func main() {
 	userService := service.NewUserService(userRepo, uow)
 	apgarScoreService := service.NewApgarScoreService(apgarScoreRepo)
 	appliedTreatmentService := service.NewAppliedTreatmentService(appliedTreatmentRepo)
-	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo)
+	volunteersXEmergencyService := service.NewVolunteersXEmergencyService(volunteersXEmergencyRepo, volunteerRepo)
 	emergencyService := service.NewEmergencyService(emergencyRepo, volunteersXEmergencyService, uow)
 	eventAttenderService := service.NewEventAttenderService(eventAttenderRepo)
 	eventTypeService := service.NewEventTypeService(eventTypeRepo)
-	eventsService := service.NewEventsService(eventsRepo, mailClient, userRepo)
+	eventsService := service.NewEventsService(eventsRepo, mailClient, userRepo, volunteerRepo)
 	glasgowComaScaleService := service.NewGlasgowComaScaleService(glasgowComaScaleRepo)
 	headquartersService := service.NewHeadquartersService(headquartersRepo)
 	injuriesService := service.NewInjuriesService(injuriesRepo)
@@ -101,12 +102,13 @@ func main() {
 		emergencyService,
 		volunteerRepo,
 		inventoryInstanceRepo,
+		volunteersXEmergencyRepo,
 		uow,
 		sigDir,
 	)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
-	orderService := service.NewOrderService(orderRepo, inventoryInstanceRepo, volunteerRepo, itemRepo, uow)
+	orderService := service.NewOrderService(orderRepo, inventoryInstanceRepo, volunteerRepo, itemRepo, responsibleInstitutionRepo, responsibleHeadquarterRepo, uow)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 	trainingService := service.NewTrainingService(trainingRepo, roleRepo, uow)
 
@@ -114,6 +116,7 @@ func main() {
 	go hub.Run()
 	emergencyService.SetHub(hub)
 	reportService.SetHub(hub)
+	orderService.SetHub(hub)
 
 	// Daily job: send inventory alerts (expiring items + pending maintenance) at 8am.
 	go func() {
@@ -157,6 +160,7 @@ func main() {
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
 	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
+	consumptionLogHandler := handler.NewConsumptionLogHandler(consumptionLogRepo)
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	itemRequestHandler := handler.NewItemRequestHandler(itemRequestService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
@@ -262,6 +266,7 @@ func main() {
 	r.GET("/events/event-type/:eventTypeFK", auth.RequireRole("event_admin", "volunteer"), eventsHandler.GetByEventTypeFK)
 	r.GET("/events/location/:location", auth.RequireRole("event_admin", "volunteer"), eventsHandler.GetByLocation)
 	r.GET("/events/mandatory", auth.RequireRole("event_admin", "volunteer"), eventsHandler.GetMandatoryEvents)
+	r.GET("/events/mandatory/missed-attendance", auth.RequireRole("event_admin"), eventsHandler.GetMandatoryMissedAttendance)
 
 	// Glasgow Coma Scale endpoints (emergency_admin)
 	r.GET("/glasgow-coma-scales", auth.RequireRole("emergency_admin"), glasgowComaScaleHandler.List)
@@ -347,6 +352,7 @@ func main() {
 	r.POST("/orders/:id/approve", auth.RequireRole("inventory_admin"), orderHandler.Approve)
 	r.POST("/orders/:id/reject", auth.RequireRole("inventory_admin"), orderHandler.Reject)
 	r.POST("/orders/:id/fulfill", auth.RequireRole("inventory_admin"), orderHandler.Fulfill)
+	r.POST("/orders/:id/deliver", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.Deliver)
 	r.GET("/headquarters/:id/availability", auth.RequireRole("inventory_admin"), orderHandler.Availability)
 
 	// Report endpoints (emergency_admin; volunteer creates own reports from mobile + reads own)
@@ -357,6 +363,7 @@ func main() {
 	r.POST("/reports/:id/complete-insumos", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.CompleteInsumos)
 	r.POST("/reports/:id/signature", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.UploadSignature)
 	r.GET("/reports/:id/signature", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.GetSignature)
+	r.GET("/reports/:id/consumption-logs", auth.RequireRole("emergency_admin", "volunteer"), consumptionLogHandler.ListByReport)
 	r.GET("/reports/:id", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.GetByID)
 	r.PUT("/reports/:id", auth.RequireRole("emergency_admin"), reportHandler.Update)
 	r.DELETE("/reports/:id", auth.RequireRole("emergency_admin"), reportHandler.Delete)
@@ -386,7 +393,7 @@ func main() {
 	r.POST("/volunteers/:id/promote", auth.RequireRole("admin", "volunteer_admin"), trainingHandler.PromoteVolunteer)
 
 	// Volunteer endpoints (admin manages; volunteer reads own profile)
-	r.GET("/volunteers", auth.RequireRole("admin", "volunteer_admin"), volunteerHandler.List)
+	r.GET("/volunteers", auth.RequireRole("admin", "volunteer_admin", "volunteer"), volunteerHandler.List)
 	r.POST("/volunteers", auth.RequireRole("admin"), volunteerHandler.Create)
 	r.POST("/volunteers/full", auth.RequireRole("admin"), volunteerHandler.CreateFull)
 	r.GET("/volunteers/:id", auth.RequireRole("admin", "volunteer", "volunteer_admin"), volunteerHandler.GetByID)

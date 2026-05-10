@@ -112,6 +112,27 @@ func (h *Hub) Broadcast(msgType string, payload interface{}) {
 	h.broadcast <- data
 }
 
+// SendToUser sends a message only to the connected client(s) matching userID.
+func (h *Hub) SendToUser(userID int64, msgType string, payload interface{}) {
+	msg := Message{Type: msgType, Payload: payload}
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for client := range h.clients {
+		if client.userID == userID {
+			select {
+			case client.send <- data:
+			default:
+				close(client.send)
+				delete(h.clients, client)
+			}
+		}
+	}
+}
+
 // BroadcastToEach sends a personalized message to each client based on a function
 // that generates the payload for each user ID
 func (h *Hub) BroadcastToEach(msgType string, payloadFunc func(userID int64) interface{}) {
@@ -176,20 +197,16 @@ func (c *Client) writePump() {
 				return
 			}
 
-			w, err := c.conn.NextWriter(websocket.TextMessage)
-			if err != nil {
+			if err := c.conn.WriteMessage(websocket.TextMessage, message); err != nil {
 				return
 			}
-			w.Write(message)
 
 			n := len(c.send)
 			for i := 0; i < n; i++ {
-				w.Write([]byte{'\n'})
-				w.Write(<-c.send)
-			}
-
-			if err := w.Close(); err != nil {
-				return
+				msg := <-c.send
+				if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+					return
+				}
 			}
 
 		case <-ticker.C:

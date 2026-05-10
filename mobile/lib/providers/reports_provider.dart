@@ -37,6 +37,7 @@ class ReportsProvider with ChangeNotifier {
   DateTime? get endDate => _endDate;
   Volunteer? get currentVolunteer => _currentVolunteer;
   List<Report> get pendingInsumosReports => _pendingInsumosReports;
+  int get pendingInsumosCount => _pendingInsumosReports.length;
   Emergency? getEmergencyForReport(int? reportId) {
     if (reportId == null) return null;
     // Find the report first
@@ -116,6 +117,19 @@ class ReportsProvider with ChangeNotifier {
   /// Refresh reports
   Future<void> refresh() async {
     await fetchReports(startDate: _startDate, endDate: _endDate, forceRefresh: true);
+  }
+
+  /// Silently refreshes pending insumos count without affecting isLoading.
+  Future<void> fetchPendingCount() async {
+    try {
+      final token = await _authService.getAccessToken();
+      _pendingInsumosReports = await _reportService.getMyPendingInsumosReports(
+        token: token,
+      );
+      notifyListeners();
+    } catch (_) {
+      // best-effort — don't surface badge errors
+    }
   }
 
   Future<void> fetchPendingInsumosReports({bool forceRefresh = false}) async {

@@ -109,3 +109,21 @@ func (r *VolunteerRepository) Delete(ctx context.Context, id int64) error {
 	_, err := r.db.NewDelete().Model((*model.Volunteer)(nil)).Where("id = ?", id).Exec(ctx)
 	return err
 }
+
+// GetVolunteersNotAttendingEvent returns active volunteers who have not registered
+// as attenders for the given event.
+func (r *VolunteerRepository) GetVolunteersNotAttendingEvent(ctx context.Context, eventFK int64) ([]model.Volunteer, error) {
+	volunteers := make([]model.Volunteer, 0)
+	err := r.db.NewSelect().
+		Model(&volunteers).
+		Relation("User").
+		Where("v.status = ?", "active").
+		Where("v.user_fk NOT IN (?)",
+			r.db.NewSelect().
+				TableExpr("event_attenders ea").
+				ColumnExpr("ea.user_fk").
+				Where("ea.event_fk = ?", eventFK),
+		).
+		Scan(ctx)
+	return volunteers, err
+}

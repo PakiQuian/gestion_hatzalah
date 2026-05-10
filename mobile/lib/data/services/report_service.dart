@@ -6,6 +6,7 @@ import 'package:flutter/cupertino.dart';
 
 // Project imports:
 import '../api/report_api.dart';
+import '../models/consumption_log_model.dart';
 import '../models/report_model.dart';
 
 class ReportService {
@@ -138,6 +139,19 @@ class ReportService {
       return await _reportApi.updateReport(id, report, token: token);
     } catch (e) {
       throw Exception('Error updating report: $e');
+    }
+  }
+
+  /// Fetch consumption logs for a report.
+  Future<List<ConsumptionLog>> getConsumptionLogs(
+    int reportId, {
+    String? token,
+  }) async {
+    try {
+      return await _reportApi.getConsumptionLogs(reportId, token: token);
+    } catch (e) {
+      debugPrint('Error fetching consumption logs: $e');
+      throw Exception('Error fetching consumption logs: $e');
     }
   }
 
