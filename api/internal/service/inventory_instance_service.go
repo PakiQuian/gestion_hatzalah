@@ -14,14 +14,16 @@ type InventoryInstanceService struct {
 	repo     *repository.InventoryInstanceRepository
 	mailer   mailer.Mailer
 	userRepo *repository.UserRepository
+	itemRepo *repository.ItemRepository
 }
 
 func NewInventoryInstanceService(
 	repo *repository.InventoryInstanceRepository,
 	m mailer.Mailer,
 	userRepo *repository.UserRepository,
+	itemRepo *repository.ItemRepository,
 ) *InventoryInstanceService {
-	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo}
+	return &InventoryInstanceService{repo: repo, mailer: m, userRepo: userRepo, itemRepo: itemRepo}
 }
 
 // NotifyAlerts sends each volunteer a digest of only their own expiring/maintenance items.
@@ -219,6 +221,13 @@ func (s *InventoryInstanceService) ListInventoryInstances(ctx context.Context, s
 }
 
 func (s *InventoryInstanceService) CreateInventoryInstance(ctx context.Context, instance *model.InventoryInstance) error {
+	if instance.RemainingQuantity == nil {
+		item, err := s.itemRepo.GetByID(ctx, instance.ItemFK)
+		if err == nil {
+			qty := item.InitialRemainingQuantity()
+			instance.RemainingQuantity = &qty
+		}
+	}
 	return s.repo.Create(ctx, instance)
 }
 
@@ -264,4 +273,80 @@ func (s *InventoryInstanceService) DeleteInventoryInstance(ctx context.Context, 
 
 func (s *InventoryInstanceService) TransferLocation(ctx context.Context, instanceID int64, newLocationType string, newLocationID int64) error {
 	return s.repo.TransferLocation(ctx, instanceID, newLocationType, newLocationID)
+}
+
+// LowStockForVolunteer returns backpack items that are at/below their low_stock_threshold.
+func (s *InventoryInstanceService) LowStockForVolunteer(ctx context.Context, volunteerFK int64) ([]model.InventoryInstance, error) {
+	return s.repo.LowStockForVolunteer(ctx, volunteerFK)
+}
+
+// LowStockByHeadquarter returns aggregate per-(item, headquarter) low stock rows.
+func (s *InventoryInstanceService) LowStockByHeadquarter(ctx context.Context) ([]model.LowStockAggregate, error) {
+	return s.repo.LowStockByHeadquarter(ctx)
+}
+
+// NotifyLowStockAlerts emits per-volunteer and per-HQ low-stock digests via mail.
+// Intended to be called from the daily scheduled job.
+func (s *InventoryInstanceService) NotifyLowStockAlerts(ctx context.Context) {
+	// Per-volunteer alerts.
+	emailMap, err := s.userRepo.GetVolunteerEmailMap(ctx)
+	if err != nil {
+		logger.Error("NotifyLowStockAlerts: GetVolunteerEmailMap: %v", err)
+	} else {
+		volunteerLowStock := make(map[int64][]model.InventoryInstance)
+		for volID := range emailMap {
+			items, err := s.repo.LowStockForVolunteer(ctx, volID)
+			if err != nil {
+				logger.Error("NotifyLowStockAlerts: LowStockForVolunteer(%d): %v", volID, err)
+				continue
+			}
+			if len(items) > 0 {
+				volunteerLowStock[volID] = items
+			}
+		}
+		subject := "Hatzalah — Stock bajo en tu mochila"
+		for volID, items := range volunteerLowStock {
+			email, ok := emailMap[volID]
+			if !ok {
+				continue
+			}
+			body := mailer.LowStockHTMLForVolunteer(items)
+			if err := s.mailer.Send(email, subject, body); err != nil {
+				logger.Error("NotifyLowStockAlerts: send to %s: %v", email, err)
+			}
+		}
+	}
+
+	// Per-HQ aggregate alerts.
+	rows, err := s.repo.LowStockByHeadquarter(ctx)
+	if err != nil {
+		logger.Error("NotifyLowStockAlerts: LowStockByHeadquarter: %v", err)
+		return
+	}
+	if len(rows) == 0 {
+		return
+	}
+	byHQ := make(map[int64][]model.LowStockAggregate)
+	hqNames := make(map[int64]string)
+	for _, r := range rows {
+		byHQ[r.HeadquarterFK] = append(byHQ[r.HeadquarterFK], r)
+		hqNames[r.HeadquarterFK] = r.HeadquarterName
+	}
+	for hqID, hqRows := range byHQ {
+		emails, err := s.userRepo.GetResponsibleEmailsByHeadquarterFK(ctx, hqID)
+		if err != nil {
+			logger.Error("NotifyLowStockAlerts: emails for hq %d: %v", hqID, err)
+			continue
+		}
+		if len(emails) == 0 {
+			continue
+		}
+		body := mailer.LowStockHTMLForLocation(hqRows, "Sede: "+hqNames[hqID])
+		subject := "Hatzalah — Stock bajo: " + hqNames[hqID]
+		for _, email := range emails {
+			if err := s.mailer.Send(email, subject, body); err != nil {
+				logger.Error("NotifyLowStockAlerts: send to %s: %v", email, err)
+			}
+		}
+	}
 }

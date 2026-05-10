@@ -63,6 +63,7 @@ func main() {
 	reportRepo := repository.NewReportRepository(db)
 	vitalSignsRepo := repository.NewVitalSignsRepository(db)
 	itemRequestRepo := repository.NewItemRequestRepository(db)
+	orderRepo := repository.NewOrderRepository(db)
 	volunteerRepo := repository.NewVolunteerRepository(db)
 	trainingRepo := repository.NewTrainingRepository(db)
 	volunteersXEmergencyRepo := repository.NewVolunteersXEmergencyRepository(db)
@@ -83,7 +84,7 @@ func main() {
 	institutionService := service.NewInstitutionService(institutionRepo)
 	responsibleInstitutionService := service.NewResponsibleInstitutionService(responsibleInstitutionRepo)
 	responsibleHeadquarterService := service.NewResponsibleHeadquarterService(responsibleHeadquarterRepo)
-	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo)
+	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo, itemRepo)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
 	sigDir := cfg.SignaturesDir
@@ -95,9 +96,17 @@ func main() {
 	if err := os.MkdirAll(sigDir, 0o750); err != nil {
 		logger.Error("Failed to create signatures directory %s: %v", sigDir, err)
 	}
-	reportService := service.NewReportService(reportRepo, emergencyService, uow, sigDir)
+	reportService := service.NewReportService(
+		reportRepo,
+		emergencyService,
+		volunteerRepo,
+		inventoryInstanceRepo,
+		uow,
+		sigDir,
+	)
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
+	orderService := service.NewOrderService(orderRepo, inventoryInstanceRepo, volunteerRepo, itemRepo, uow)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 	trainingService := service.NewTrainingService(trainingRepo, roleRepo, uow)
 
@@ -117,10 +126,12 @@ func main() {
 			time.Sleep(time.Until(next8AM))
 			inventoryInstanceService.NotifyAlerts(context.Background())
 			inventoryInstanceService.NotifyLocationAlerts(context.Background())
+			inventoryInstanceService.NotifyLowStockAlerts(context.Background())
 			ticker := time.NewTicker(24 * time.Hour)
 			for range ticker.C {
 				inventoryInstanceService.NotifyAlerts(context.Background())
 				inventoryInstanceService.NotifyLocationAlerts(context.Background())
+				inventoryInstanceService.NotifyLowStockAlerts(context.Background())
 			}
 		}
 	}()
@@ -141,7 +152,8 @@ func main() {
 	institutionHandler := handler.NewInstitutionHandler(institutionService)
 	responsibleInstitutionHandler := handler.NewResponsibleInstitutionHandler(responsibleInstitutionService)
 	responsibleHeadquarterHandler := handler.NewResponsibleHeadquarterHandler(responsibleHeadquarterService)
-	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService)
+	inventoryInstanceHandler := handler.NewInventoryInstanceHandler(inventoryInstanceService, volunteerRepo)
+	orderHandler := handler.NewOrderHandler(orderService)
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
 	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
@@ -261,13 +273,13 @@ func main() {
 	r.GET("/glasgow-coma-scales/report/:reportFK/time/:recordTime", auth.RequireRole("emergency_admin"), glasgowComaScaleHandler.GetByReportFKAndTime)
 
 	// Headquarters endpoints (admin)
-	r.GET("/headquarters", auth.RequireRole("admin"), headquartersHandler.List)
+	r.GET("/headquarters", auth.RequireRole("admin", "volunteer"), headquartersHandler.List)
 	r.POST("/headquarters", auth.RequireRole("admin"), headquartersHandler.Create)
-	r.GET("/headquarters/:id", auth.RequireRole("admin"), headquartersHandler.GetByID)
+	r.GET("/headquarters/:id", auth.RequireRole("admin", "volunteer"), headquartersHandler.GetByID)
 	r.PUT("/headquarters/:id", auth.RequireRole("admin"), headquartersHandler.Update)
 	r.DELETE("/headquarters/:id", auth.RequireRole("admin"), headquartersHandler.Delete)
-	r.GET("/headquarters/name/:name", auth.RequireRole("admin"), headquartersHandler.GetByName)
-	r.GET("/headquarters/address/:address", auth.RequireRole("admin"), headquartersHandler.GetByAddress)
+	r.GET("/headquarters/name/:name", auth.RequireRole("admin", "volunteer"), headquartersHandler.GetByName)
+	r.GET("/headquarters/address/:address", auth.RequireRole("admin", "volunteer"), headquartersHandler.GetByAddress)
 	r.GET("/headquarters/:id/responsibles", auth.RequireRole("admin"), responsibleHeadquarterHandler.GetByHeadquarter)
 	r.POST("/headquarters/:id/responsibles", auth.RequireRole("admin"), responsibleHeadquarterHandler.Create)
 	r.DELETE("/headquarters/:id/responsibles/:userFK", auth.RequireRole("admin"), responsibleHeadquarterHandler.Delete)
@@ -311,25 +323,38 @@ func main() {
 	r.DELETE("/item-categories/:id", auth.RequireRole("inventory_admin"), itemCategoryHandler.Delete)
 	r.GET("/item-categories/name/:name", auth.RequireRole("inventory_admin"), itemCategoryHandler.GetByName)
 
-	// Item endpoints (inventory_admin)
-	r.GET("/items", auth.RequireRole("inventory_admin"), itemHandler.List)
+	// Item endpoints (inventory_admin writes; volunteer reads for mobile)
+	r.GET("/items", auth.RequireRole("inventory_admin", "volunteer"), itemHandler.List)
 	r.POST("/items", auth.RequireRole("inventory_admin"), itemHandler.Create)
-	r.GET("/items/:id", auth.RequireRole("inventory_admin"), itemHandler.GetByID)
+	r.GET("/items/:id", auth.RequireRole("inventory_admin", "volunteer"), itemHandler.GetByID)
 	r.PUT("/items/:id", auth.RequireRole("inventory_admin"), itemHandler.Update)
 	r.DELETE("/items/:id", auth.RequireRole("inventory_admin"), itemHandler.Delete)
 
-	// Inventory Instance endpoints (inventory_admin)
-	r.GET("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.List)
+	// Inventory Instance endpoints (inventory_admin writes; volunteer reads for mobile backpack / report insumos)
+	r.GET("/inventory-instances", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Create)
-	r.GET("/inventory-instances/expiring-soon", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.GetExpiringSoon)
-	r.GET("/inventory-instances/:id", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.GetByID)
+	r.GET("/inventory-instances/expiring-soon", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetExpiringSoon)
+	r.GET("/inventory-instances/low-stock", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetLowStock)
+	r.GET("/inventory-instances/:id", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetByID)
 	r.PUT("/inventory-instances/:id", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Update)
 	r.DELETE("/inventory-instances/:id", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Delete)
 
-	// Report endpoints (emergency_admin; volunteer can read own reports)
+	// Refill orders (multi-line) — volunteers create from mobile, inventory_admin manages.
+	r.POST("/orders", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.Create)
+	r.GET("/orders", auth.RequireRole("inventory_admin"), orderHandler.List)
+	r.GET("/orders/my", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.ListMine)
+	r.GET("/orders/:id", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.GetByID)
+	r.POST("/orders/:id/approve", auth.RequireRole("inventory_admin"), orderHandler.Approve)
+	r.POST("/orders/:id/reject", auth.RequireRole("inventory_admin"), orderHandler.Reject)
+	r.POST("/orders/:id/fulfill", auth.RequireRole("inventory_admin"), orderHandler.Fulfill)
+	r.GET("/headquarters/:id/availability", auth.RequireRole("inventory_admin"), orderHandler.Availability)
+
+	// Report endpoints (emergency_admin; volunteer creates own reports from mobile + reads own)
 	r.GET("/reports", auth.RequireRole("emergency_admin"), reportHandler.List)
 	r.GET("/reports/my", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.ListMyReports)
-	r.POST("/reports", auth.RequireRole("emergency_admin"), reportHandler.Create)
+	r.GET("/reports/my/pending-insumos", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.ListMyPendingInsumos)
+	r.POST("/reports", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.Create)
+	r.POST("/reports/:id/complete-insumos", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.CompleteInsumos)
 	r.POST("/reports/:id/signature", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.UploadSignature)
 	r.GET("/reports/:id/signature", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.GetSignature)
 	r.GET("/reports/:id", auth.RequireRole("emergency_admin", "volunteer"), reportHandler.GetByID)

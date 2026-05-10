@@ -93,6 +93,13 @@ class _ReportsPageState extends State<ReportsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reportes'),
+        actions: [
+          IconButton(
+            tooltip: 'Pendiente completar',
+            onPressed: () => context.push('/reports/pending-insumos'),
+            icon: const Icon(Icons.assignment_late_outlined),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => reportsProvider.refresh(),

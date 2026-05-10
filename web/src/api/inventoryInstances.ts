@@ -1,5 +1,9 @@
 import { apiClient } from "@/config/apiClient";
-import { InventoryInstance, CreateInventoryInstanceRequest } from "@/types/inventoryInstance";
+import {
+  InventoryInstance,
+  CreateInventoryInstanceRequest,
+  LowStockResponse,
+} from "@/types/inventoryInstance";
 
 export const getInventoryInstances = async (search?: string, status?: string): Promise<InventoryInstance[]> => {
   const params = new URLSearchParams();
@@ -35,5 +39,10 @@ export const updateInventoryInstance = async (
 
 export const deleteInventoryInstance = async (id: number): Promise<void> => {
   await apiClient.delete(`/inventory-instances/${id}`);
+};
+
+export const getLowStock = async (): Promise<LowStockResponse> => {
+  const response = await apiClient.get("/inventory-instances/low-stock");
+  return response.data;
 };
 

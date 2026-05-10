@@ -11,6 +11,28 @@ import '../models/report_model.dart';
 class ReportService {
   final ReportApi _reportApi = ReportApi();
 
+  Future<List<Report>> getMyPendingInsumosReports({String? token}) async {
+    try {
+      return await _reportApi.getMyPendingInsumosReports(token: token);
+    } catch (e) {
+      debugPrint('Error fetching pending insumos reports: $e');
+      throw Exception('Error fetching pending insumos reports: $e');
+    }
+  }
+
+  Future<void> completeReportInsumos(
+    int reportId,
+    List<Map<String, dynamic>> items, {
+    String? token,
+  }) async {
+    try {
+      await _reportApi.completeReportInsumos(reportId, items, token: token);
+    } catch (e) {
+      debugPrint('Error completing report insumos: $e');
+      throw Exception('Error completing report insumos: $e');
+    }
+  }
+
   /// Get all reports
   Future<List<Report>> getAllReports({String? token, String? startDate, String? endDate}) async {
     try {

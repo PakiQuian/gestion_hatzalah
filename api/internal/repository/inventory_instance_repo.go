@@ -8,10 +8,10 @@ import (
 )
 
 type InventoryInstanceRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewInventoryInstanceRepository(db *bun.DB) *InventoryInstanceRepository {
+func NewInventoryInstanceRepository(db bun.IDB) *InventoryInstanceRepository {
 	return &InventoryInstanceRepository{db: db}
 }
 
@@ -212,4 +212,117 @@ func (r *InventoryInstanceRepository) TransferLocation(ctx context.Context, inst
 
 	// Actualizar en la base de datos
 	return r.Update(ctx, instance)
+}
+
+// DecrementRemaining atomically subtracts qty from remaining_quantity for the given
+// instance, asserting the row had at least qty available. Returns the row affected
+// count (0 when the assertion fails so the caller can detect oversell).
+func (r *InventoryInstanceRepository) DecrementRemaining(ctx context.Context, instanceID int64, qty float64) (int64, error) {
+	res, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("remaining_quantity = remaining_quantity - ?", qty).
+		Where("id = ?", instanceID).
+		Where("remaining_quantity IS NOT NULL").
+		Where("remaining_quantity >= ?", qty).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// SetStatus updates the status column for the given instance.
+func (r *InventoryInstanceRepository) SetStatus(ctx context.Context, instanceID int64, status string) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("status = ?", status).
+		Where("id = ?", instanceID).
+		Exec(ctx)
+	return err
+}
+
+// MoveToVolunteer transfers an instance to a volunteer's backpack, clearing other
+// location FKs in the same statement.
+func (r *InventoryInstanceRepository) MoveToVolunteer(ctx context.Context, instanceID int64, volunteerFK int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.InventoryInstance)(nil)).
+		Set("volunteer_fk = ?", volunteerFK).
+		Set("headquarter_fk = NULL").
+		Set("institution_fk = NULL").
+		Where("id = ?", instanceID).
+		Exec(ctx)
+	return err
+}
+
+// AvailableAtHeadquarter returns all instances of a given item currently sitting at
+// a headquarter with a positive remaining_quantity, ordered by earliest expiry first
+// (NULLs last). Used by the order fulfillment UI.
+func (r *InventoryInstanceRepository) AvailableAtHeadquarter(ctx context.Context, headquarterFK int64, itemFK int64) ([]model.InventoryInstance, error) {
+	var instances []model.InventoryInstance
+	err := r.db.NewSelect().
+		Model(&instances).
+		Relation("Item").
+		Relation("Item.ItemCategory").
+		Where("ii.headquarter_fk = ?", headquarterFK).
+		Where("ii.item_fk = ?", itemFK).
+		Where("ii.remaining_quantity > 0").
+		Where("ii.status NOT IN (?, ?, ?)",
+			model.InstanceStatusEmpty,
+			model.InstanceStatusConsumed,
+			model.InstanceStatusDiscarded,
+		).
+		OrderExpr("(ii.expiration_date IS NULL) ASC, ii.expiration_date ASC, ii.id ASC").
+		Scan(ctx)
+	return instances, err
+}
+
+// LowStockForVolunteer returns a volunteer's backpack rows whose remaining quantity
+// is at or below the per-item low_stock_threshold (when set).
+func (r *InventoryInstanceRepository) LowStockForVolunteer(ctx context.Context, volunteerFK int64) ([]model.InventoryInstance, error) {
+	var instances []model.InventoryInstance
+	err := r.db.NewSelect().
+		Model(&instances).
+		Relation("Item").
+		Relation("Item.ItemCategory").
+		Where("ii.volunteer_fk = ?", volunteerFK).
+		Where("ii.remaining_quantity IS NOT NULL").
+		Where("item.low_stock_threshold IS NOT NULL").
+		Where("ii.remaining_quantity <= item.low_stock_threshold").
+		Where("ii.status NOT IN (?, ?, ?)",
+			model.InstanceStatusConsumed,
+			model.InstanceStatusEmpty,
+			model.InstanceStatusDiscarded,
+		).
+		OrderExpr("ii.remaining_quantity ASC").
+		Scan(ctx)
+	return instances, err
+}
+
+// LowStockByHeadquarter returns aggregate (sum) per (item, headquarter) where the
+// total remaining_quantity dropped at or below the catalog low_stock_threshold.
+func (r *InventoryInstanceRepository) LowStockByHeadquarter(ctx context.Context) ([]model.LowStockAggregate, error) {
+	rows := make([]model.LowStockAggregate, 0)
+	err := r.db.NewSelect().
+		TableExpr("inventory_instances AS ii").
+		ColumnExpr("ii.headquarter_fk AS headquarter_fk").
+		ColumnExpr("hq.name AS headquarter_name").
+		ColumnExpr("ii.item_fk AS item_fk").
+		ColumnExpr("it.name AS item_name").
+		ColumnExpr("it.unit_of_measure AS unit_of_measure").
+		ColumnExpr("it.low_stock_threshold AS low_stock_threshold").
+		ColumnExpr("COALESCE(SUM(ii.remaining_quantity), 0) AS total_remaining").
+		Join("JOIN items it ON it.id = ii.item_fk").
+		Join("JOIN headquarters hq ON hq.id = ii.headquarter_fk").
+		Where("ii.headquarter_fk IS NOT NULL").
+		Where("it.low_stock_threshold IS NOT NULL").
+		Where("ii.status NOT IN (?, ?, ?)",
+			model.InstanceStatusConsumed,
+			model.InstanceStatusEmpty,
+			model.InstanceStatusDiscarded,
+		).
+		GroupExpr("ii.headquarter_fk, hq.name, ii.item_fk, it.name, it.unit_of_measure, it.low_stock_threshold").
+		Having("COALESCE(SUM(ii.remaining_quantity), 0) <= it.low_stock_threshold").
+		OrderExpr("hq.name ASC, it.name ASC").
+		Scan(ctx, &rows)
+	return rows, err
 }

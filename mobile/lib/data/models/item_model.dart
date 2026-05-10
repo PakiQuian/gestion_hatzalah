@@ -38,6 +38,14 @@ class ItemCategory {
   }
 }
 
+/// Tracking modes drive how stock is measured and how the user enters consumption.
+class ItemTrackingMode {
+  static const String serializedSingle = 'serialized_single';
+  static const String serializedPack = 'serialized_pack';
+  static const String serializedVolumetric = 'serialized_volumetric';
+  static const String bulk = 'bulk';
+}
+
 class Item {
   final int id;
   final String name;
@@ -46,6 +54,10 @@ class Item {
   final bool requiresMaintenance;
   final int maintenanceIntervalDays;
   final int itemCategoryFK;
+  final String trackingMode;
+  final String unitOfMeasure;
+  final double? packSize;
+  final double? lowStockThreshold;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final ItemCategory? itemCategory;
@@ -58,10 +70,20 @@ class Item {
     required this.requiresMaintenance,
     required this.maintenanceIntervalDays,
     required this.itemCategoryFK,
+    this.trackingMode = ItemTrackingMode.serializedSingle,
+    this.unitOfMeasure = 'unit',
+    this.packSize,
+    this.lowStockThreshold,
     this.createdAt,
     this.updatedAt,
     this.itemCategory,
   });
+
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString());
+  }
 
   factory Item.fromJson(Map<String, dynamic> json) {
     return Item(
@@ -79,6 +101,10 @@ class Item {
               ? json['itemCategoryFK']
               : int.parse((json['itemCategoryFK'] ?? json['item_category_fk']).toString()))
           : 0,
+      trackingMode: (json['trackingMode'] ?? json['tracking_mode'] ?? ItemTrackingMode.serializedSingle).toString(),
+      unitOfMeasure: (json['unitOfMeasure'] ?? json['unit_of_measure'] ?? 'unit').toString(),
+      packSize: _parseDouble(json['packSize'] ?? json['pack_size']),
+      lowStockThreshold: _parseDouble(json['lowStockThreshold'] ?? json['low_stock_threshold']),
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'])
           : null,
@@ -102,6 +128,10 @@ class Item {
       'requiresMaintenance': requiresMaintenance,
       'maintenanceIntervalDays': maintenanceIntervalDays,
       'itemCategoryFK': itemCategoryFK,
+      'trackingMode': trackingMode,
+      'unitOfMeasure': unitOfMeasure,
+      if (packSize != null) 'packSize': packSize,
+      if (lowStockThreshold != null) 'lowStockThreshold': lowStockThreshold,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
       if (itemCategory != null) 'itemCategory': itemCategory!.toJson(),

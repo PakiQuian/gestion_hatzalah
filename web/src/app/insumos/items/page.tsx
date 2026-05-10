@@ -25,7 +25,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { FaSearch, FaEdit, FaTrash, FaPlus } from "react-icons/fa";
 
 import { getItems, deleteItem } from "@/services/items";
-import { Item } from "@/types/item";
+import { Item, TRACKING_MODE_LABELS } from "@/types/item";
 
 export default function ItemsPage() {
   const [items, setItems] = React.useState<Item[]>([]);
@@ -184,6 +184,8 @@ export default function ItemsPage() {
             <TableColumn>Nombre</TableColumn>
             <TableColumn>Descripción</TableColumn>
             <TableColumn>Categoría</TableColumn>
+            <TableColumn>Modo / Unidad</TableColumn>
+            <TableColumn>Stock mín.</TableColumn>
             <TableColumn>Rastreable</TableColumn>
             <TableColumn>Mantenimiento</TableColumn>
             <TableColumn className="text-right">Acciones</TableColumn>
@@ -211,6 +213,28 @@ export default function ItemsPage() {
                   <Chip size="sm" variant="flat">
                     {item.itemCategory?.name || "Sin categoría"}
                   </Chip>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col">
+                    <Chip size="sm" variant="flat" color="secondary">
+                      {item.trackingMode
+                        ? TRACKING_MODE_LABELS[item.trackingMode]
+                        : "—"}
+                    </Chip>
+                    <span className="text-xs text-foreground/60 mt-1">
+                      Unidad: {item.unitOfMeasure || "—"}
+                      {item.packSize ? ` · pack: ${item.packSize}` : ""}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  {item.lowStockThreshold != null ? (
+                    <span className="text-sm">
+                      {item.lowStockThreshold} {item.unitOfMeasure}
+                    </span>
+                  ) : (
+                    <span className="text-foreground/50 text-xs">Sin alerta</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {item.isTraceable ? (

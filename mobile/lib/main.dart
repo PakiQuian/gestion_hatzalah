@@ -13,21 +13,23 @@ import 'package:mobile/data/services/emergency_service.dart';
 import 'package:mobile/data/services/event_service.dart';
 import 'package:mobile/data/services/headquarters_service.dart';
 import 'package:mobile/data/services/inventory_instance_service.dart';
-import 'package:mobile/data/services/item_request_service.dart';
 import 'package:mobile/data/services/item_service.dart';
+import 'package:mobile/data/services/order_service.dart';
 import 'package:mobile/data/services/report_service.dart';
 import 'package:mobile/data/services/volunteer_service.dart';
 import 'package:mobile/data/services/websocket_service.dart';
-import 'package:mobile/pages/create_item_request.dart';
+import 'package:mobile/pages/create_order.dart';
 import 'package:mobile/pages/emergency_detail.dart';
 import 'package:mobile/pages/emergency_info.dart';
 import 'package:mobile/pages/events.dart';
 import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/inventory.dart';
 import 'package:mobile/pages/inventory_detail.dart';
-import 'package:mobile/pages/item_requests.dart';
+import 'package:mobile/pages/my_orders.dart';
 import 'package:mobile/pages/login.dart';
+import 'package:mobile/pages/pending_insumos_reports.dart';
 import 'package:mobile/pages/profile.dart';
+import 'package:mobile/pages/report_insumos_completion.dart';
 import 'package:mobile/pages/report_detail.dart';
 import 'package:mobile/pages/reports.dart';
 import 'package:mobile/pages/volunteers.dart';
@@ -35,7 +37,7 @@ import 'package:mobile/pages/volunteers_detail.dart';
 import 'package:mobile/providers/emergency_provider.dart';
 import 'package:mobile/providers/event_provider.dart';
 import 'package:mobile/providers/inventory_provider.dart';
-import 'package:mobile/providers/item_request_provider.dart';
+import 'package:mobile/providers/orders_provider.dart';
 import 'package:mobile/providers/reports_provider.dart';
 import 'package:mobile/providers/user_provider.dart';
 
@@ -64,8 +66,8 @@ void main() async {
                 ),
           ),
           ChangeNotifierProvider(
-            create: (_) => ItemRequestProvider(
-              ItemRequestService(AuthService()),
+            create: (_) => OrdersProvider(
+              OrderService(AuthService()),
               HeadquartersService(AuthService()),
               ItemService(AuthService()),
             ),
@@ -310,10 +312,10 @@ class MyApp extends StatelessWidget {
                 },
               ),
               GoRoute(
-                path: '/item-requests',
+                path: '/orders',
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
-                  child: const ItemRequestsPage(),
+                  child: const MyOrdersPage(),
                   transitionsBuilder:
                       (context, animation, secondaryAnimation, child) {
                         const begin = Offset(1.0, 0.0);
@@ -329,10 +331,10 @@ class MyApp extends StatelessWidget {
                 ),
               ),
               GoRoute(
-                path: '/item-requests/crear',
+                path: '/orders/crear',
                 pageBuilder: (context, state) => CustomTransitionPage(
                   key: state.pageKey,
-                  child: const CreateItemRequestPage(),
+                  child: const CreateOrderPage(),
                   transitionsBuilder:
                       (context, animation, secondaryAnimation, child) {
                         const begin = Offset(1.0, 0.0);
@@ -361,6 +363,25 @@ class MyApp extends StatelessWidget {
                           begin: begin,
                           end: end,
                         ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
+                ),
+              ),
+              GoRoute(
+                path: '/reports/pending-insumos',
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const PendingInsumosReportsPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(1.0, 0.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeInOut;
+                        var tween = Tween(begin: begin, end: end)
+                            .chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
@@ -403,6 +424,28 @@ class MyApp extends StatelessWidget {
                             begin: begin,
                             end: end,
                           ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                  );
+                },
+              ),
+              GoRoute(
+                path: '/reports/:id/complete-insumos',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: ReportInsumosCompletionPage(reportId: id),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(begin: begin, end: end)
+                              .chain(CurveTween(curve: curve));
                           return SlideTransition(
                             position: animation.drive(tween),
                             child: child,

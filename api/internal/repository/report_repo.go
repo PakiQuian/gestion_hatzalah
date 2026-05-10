@@ -3,12 +3,42 @@ package repository
 import (
 	"context"
 	"gestion-hatzalah/internal/model"
+	"time"
 
 	"github.com/uptrace/bun"
 )
 
 type ReportRepository struct {
 	db bun.IDB
+}
+
+func (r *ReportRepository) GetPendingInsumosByUserID(ctx context.Context, userID int64) ([]model.Report, error) {
+	reports := make([]model.Report, 0)
+	err := r.db.NewSelect().
+		Model(&reports).
+		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
+		Join("JOIN emergencies e ON r.emergency_fk = e.id").
+		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
+		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
+		Where("v.user_fk = ?", userID).
+		Where("r.insumos_completion_status = ?", "pending").
+		Scan(ctx)
+	return reports, err
+}
+
+func (r *ReportRepository) MarkInsumosCompleted(ctx context.Context, reportID int64, completedAt time.Time) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Report)(nil)).
+		Set("insumos_completion_status = ?", "completed").
+		Set("insumos_completed_at = ?", completedAt).
+		Where("id = ?", reportID).
+		Exec(ctx)
+	return err
 }
 
 func NewReportRepository(db bun.IDB) *ReportRepository {

@@ -33,6 +33,7 @@ export default function CrearInventarioPage() {
   const [mounted, setMounted] = React.useState(false);
 
   const [itemFK, setItemFK] = React.useState<string>("");
+  const [remainingQuantity, setRemainingQuantity] = React.useState<string>("");
   const [lotNumber, setLotNumber] = React.useState("");
   const [serialNumber, setSerialNumber] = React.useState("");
   const [expirationDate, setExpirationDate] = React.useState("");
@@ -195,12 +196,20 @@ export default function CrearInventarioPage() {
       }
 
       // Limpiar el objeto para no enviar campos undefined
+      const selectedItem = items.find((i) => String(i.id) === itemFK);
       const cleanData: CreateInventoryInstanceRequest = {
         itemFK: data.itemFK,
         lotNumber: data.lotNumber,
         serialNumber: data.serialNumber,
         status: data.status,
       };
+
+      if (selectedItem?.trackingMode === "serialized_single") {
+        cleanData.remainingQuantity = 1;
+      } else if (remainingQuantity !== "") {
+        const parsed = parseFloat(remainingQuantity);
+        if (!isNaN(parsed)) cleanData.remainingQuantity = parsed;
+      }
 
       if (data.expirationDate) cleanData.expirationDate = data.expirationDate;
       if (data.lastMaintenance) cleanData.lastMaintenance = data.lastMaintenance;
@@ -262,6 +271,22 @@ export default function CrearInventarioPage() {
                   onSelectionChange={(keys) => {
                     const selected = Array.from(keys)[0] as string;
                     setItemFK(selected || "");
+                    const item = items.find((i) => String(i.id) === selected);
+                    if (item) {
+                      const mode = item.trackingMode;
+                      if (mode === "serialized_single") {
+                        setRemainingQuantity("1");
+                      } else if (
+                        (mode === "serialized_pack" || mode === "serialized_volumetric") &&
+                        item.packSize != null
+                      ) {
+                        setRemainingQuantity(String(item.packSize));
+                      } else {
+                        setRemainingQuantity("");
+                      }
+                    } else {
+                      setRemainingQuantity("");
+                    }
                   }}
                   isRequired
                   radius="lg"
@@ -289,6 +314,44 @@ export default function CrearInventarioPage() {
                   isRequired
                   radius="lg"
                 />
+                {(() => {
+                  const item = items.find((i) => String(i.id) === itemFK);
+                  if (!item) return null;
+                  const unit = item.unitOfMeasure || "unidad";
+                  if (item.trackingMode === "serialized_single") {
+                    return (
+                      <div className="flex items-center gap-2 px-1 py-2 rounded-lg bg-default-100 text-sm text-foreground/70 md:col-span-2">
+                        <span className="font-medium text-foreground">Cantidad inicial:</span>
+                        <span>1 {unit} (unidad individual)</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <Input
+                      type="number"
+                      label={`Cantidad inicial (${unit})`}
+                      placeholder={
+                        item.trackingMode === "bulk"
+                          ? "Ej: 100"
+                          : item.packSize != null
+                          ? String(item.packSize)
+                          : "Ej: 1"
+                      }
+                      value={remainingQuantity}
+                      onValueChange={setRemainingQuantity}
+                      min={0}
+                      radius="lg"
+                      description={
+                        item.trackingMode === "serialized_pack"
+                          ? `Dosis disponibles en este blíster / pack (capacidad: ${item.packSize ?? "—"} ${unit})`
+                          : item.trackingMode === "serialized_volumetric"
+                          ? `Volumen restante en este envase (capacidad: ${item.packSize ?? "—"} ${unit})`
+                          : `Unidades de este lote disponibles en stock`
+                      }
+                      className="md:col-span-2"
+                    />
+                  );
+                })()}
               </div>
             </div>
 

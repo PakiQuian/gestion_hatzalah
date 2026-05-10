@@ -24,9 +24,25 @@ import {
 } from "@heroui/react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { FaSearch, FaStethoscope, FaPlus, FaEye, FaEdit, FaTrash } from "react-icons/fa";
+import { FaSearch, FaStethoscope, FaPlus, FaEye, FaEdit, FaTrash, FaExclamationTriangle } from "react-icons/fa";
 import { getInventoryInstances, deleteInventoryInstance } from "@/services/inventoryInstances";
 import { InventoryInstance } from "@/types/inventoryInstance";
+
+function isLowStock(inst: InventoryInstance): boolean {
+  if (inst.remainingQuantity == null || inst.item?.lowStockThreshold == null)
+    return false;
+  return inst.remainingQuantity <= inst.item.lowStockThreshold;
+}
+
+function formatStock(inst: InventoryInstance): string {
+  if (inst.remainingQuantity == null) return "—";
+  const unit = inst.item?.unitOfMeasure ?? "";
+  const pack = inst.item?.packSize;
+  if (pack && (inst.item?.trackingMode === "serialized_pack" || inst.item?.trackingMode === "serialized_volumetric")) {
+    return `${inst.remainingQuantity} / ${pack} ${unit}`.trim();
+  }
+  return `${inst.remainingQuantity} ${unit}`.trim();
+}
 import ConfirmDialog from "@/components/ConfirmDialog";
 
 export default function InsumosPage() {
@@ -35,6 +51,7 @@ export default function InsumosPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [lowStockOnly, setLowStockOnly] = React.useState(false);
   const [page, setPage] = React.useState(1);
   const rowsPerPage = 10;
   const searchParams = useSearchParams();
@@ -70,15 +87,20 @@ export default function InsumosPage() {
     return () => clearTimeout(timeoutId);
   }, [fetchInstances]);
 
-  const pages = Math.max(1, Math.ceil(instances.length / rowsPerPage));
-  const pageItems = instances.slice(
+  const filteredInstances = React.useMemo(() => {
+    if (!lowStockOnly) return instances;
+    return instances.filter(isLowStock);
+  }, [instances, lowStockOnly]);
+
+  const pages = Math.max(1, Math.ceil(filteredInstances.length / rowsPerPage));
+  const pageItems = filteredInstances.slice(
     (page - 1) * rowsPerPage,
     page * rowsPerPage,
   );
 
   React.useEffect(() => {
     setPage(1);
-  }, [query, statusFilter]);
+  }, [query, statusFilter, lowStockOnly]);
 
   const handleDelete = async () => {
     if (itemToDelete === null) return;
@@ -118,9 +140,13 @@ export default function InsumosPage() {
       }
     > = {
       available: { label: "Disponible", color: "success" },
+      partially_used: { label: "Parcialmente usado", color: "warning" },
+      empty: { label: "Vacío", color: "default" },
+      consumed: { label: "Consumido", color: "default" },
+      expired: { label: "Vencido", color: "danger" },
+      discarded: { label: "Descartado", color: "danger" },
       in_use: { label: "En uso", color: "primary" },
       maintenance: { label: "En mantenimiento", color: "warning" },
-      expired: { label: "Vencido", color: "danger" },
       damaged: { label: "Dañado", color: "danger" },
     };
 
@@ -225,11 +251,22 @@ export default function InsumosPage() {
             >
               <SelectItem key="all">Todos</SelectItem>
               <SelectItem key="available">Disponible</SelectItem>
-              <SelectItem key="in_use">En uso</SelectItem>
-              <SelectItem key="maintenance">En mantenimiento</SelectItem>
+              <SelectItem key="partially_used">Parcialmente usado</SelectItem>
+              <SelectItem key="empty">Vacío</SelectItem>
+              <SelectItem key="consumed">Consumido</SelectItem>
               <SelectItem key="expired">Vencido</SelectItem>
-              <SelectItem key="damaged">Dañado</SelectItem>
+              <SelectItem key="discarded">Descartado</SelectItem>
             </Select>
+            <Button
+              variant={lowStockOnly ? "solid" : "flat"}
+              color={lowStockOnly ? "danger" : "default"}
+              radius="lg"
+              startContent={<FaExclamationTriangle />}
+              onPress={() => setLowStockOnly((v) => !v)}
+              className="md:w-44"
+            >
+              Stock bajo
+            </Button>
           </div>
         </div>
 
@@ -257,6 +294,7 @@ export default function InsumosPage() {
                 <TableColumn>Categoría</TableColumn>
                 <TableColumn>Lote</TableColumn>
                 <TableColumn>Serie</TableColumn>
+                <TableColumn>Stock</TableColumn>
                 <TableColumn>Estado</TableColumn>
                 <TableColumn>Ubicación</TableColumn>
                 <TableColumn>Vencimiento</TableColumn>
@@ -281,6 +319,21 @@ export default function InsumosPage() {
                     </TableCell>
                     <TableCell>{instance.lotNumber}</TableCell>
                     <TableCell>{instance.serialNumber}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span>{formatStock(instance)}</span>
+                        {isLowStock(instance) && (
+                          <Chip
+                            color="danger"
+                            variant="flat"
+                            size="sm"
+                            startContent={<FaExclamationTriangle />}
+                          >
+                            Bajo
+                          </Chip>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>{getStatusChip(instance.status)}</TableCell>
                     <TableCell className="text-foreground/70 text-sm">
                       {getLocationText(instance)}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
@@ -21,15 +22,26 @@ var ErrSignatureNotFound = errors.New("signature not found for this report")
 type ReportService struct {
 	repo             *repository.ReportRepository
 	emergencyService *EmergencyService
+	volunteerRepo    *repository.VolunteerRepository
+	inventoryRepo    *repository.InventoryInstanceRepository
 	uow              repository.UnitOfWork
 	hub              *websocket.Hub
 	signaturesDir    string
 }
 
-func NewReportService(repo *repository.ReportRepository, emergencyService *EmergencyService, uow repository.UnitOfWork, signaturesDir string) *ReportService {
+func NewReportService(
+	repo *repository.ReportRepository,
+	emergencyService *EmergencyService,
+	volunteerRepo *repository.VolunteerRepository,
+	inventoryRepo *repository.InventoryInstanceRepository,
+	uow repository.UnitOfWork,
+	signaturesDir string,
+) *ReportService {
 	return &ReportService{
 		repo:             repo,
 		emergencyService: emergencyService,
+		volunteerRepo:    volunteerRepo,
+		inventoryRepo:    inventoryRepo,
 		uow:              uow,
 		signaturesDir:    signaturesDir,
 	}
@@ -83,6 +95,9 @@ func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *m
 
 	// Set the emergency FK in the report
 	report.EmergencyFK = emergencyID
+	if report.InsumosCompletionStatus == "" {
+		report.InsumosCompletionStatus = "pending"
+	}
 
 	// Create the report using the transactional repository
 	if err := tx.Reports().Create(ctx, report); err != nil {
@@ -274,4 +289,104 @@ func signatureExtAndMIME(data []byte, declaredContentType string) (ext string, m
 
 func (s *ReportService) ListReportsByUserID(ctx context.Context, userID int64, startDate string, endDate string) ([]model.Report, error) {
 	return s.repo.GetByUserID(ctx, userID, startDate, endDate)
+}
+
+func (s *ReportService) ListPendingInsumosByUserID(ctx context.Context, userID int64) ([]model.Report, error) {
+	return s.repo.GetPendingInsumosByUserID(ctx, userID)
+}
+
+type InsumosCompletionItemInput struct {
+	InstanceFK       int64    `json:"instanceFK"`
+	QuantityConsumed *float64 `json:"quantityConsumed"`
+	QuantityUnit     *string  `json:"quantityUnit"`
+}
+
+func (s *ReportService) CompleteReportInsumos(
+	ctx context.Context,
+	reportID int64,
+	userID int64,
+	items []InsumosCompletionItemInput,
+) error {
+	if len(items) == 0 {
+		return fmt.Errorf("at least one consumed insumo item is required")
+	}
+
+	volunteer, err := s.volunteerRepo.GetByUserFK(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("volunteer profile not found for user: %w", err)
+	}
+
+	report, err := s.repo.GetByID(ctx, reportID)
+	if err != nil {
+		return fmt.Errorf("report not found: %w", err)
+	}
+	if report.InsumosCompletionStatus == "completed" {
+		return fmt.Errorf("insumos were already completed for this report")
+	}
+
+	tx, err := s.uow.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	for _, item := range items {
+		if item.InstanceFK <= 0 {
+			return fmt.Errorf("instanceFK is required")
+		}
+		if item.QuantityConsumed == nil || *item.QuantityConsumed <= 0 {
+			return fmt.Errorf("quantityConsumed must be greater than zero")
+		}
+
+		instance, err := tx.InventoryInstances().GetByID(ctx, item.InstanceFK)
+		if err != nil {
+			return fmt.Errorf("inventory instance %d not found: %w", item.InstanceFK, err)
+		}
+		if instance.VolunteerFK == nil && instance.InstitutionFK == nil {
+			return fmt.Errorf("inventory instance %d must belong to volunteer or institution", item.InstanceFK)
+		}
+
+		// Atomic stock decrement: rejects when remaining_quantity < requested.
+		consumed := *item.QuantityConsumed
+		rows, err := tx.InventoryInstances().DecrementRemaining(ctx, item.InstanceFK, consumed)
+		if err != nil {
+			return fmt.Errorf("decrement instance %d: %w", item.InstanceFK, err)
+		}
+		if rows == 0 {
+			return fmt.Errorf("inventory instance %d has insufficient stock to consume %.2f", item.InstanceFK, consumed)
+		}
+
+		// Recompute status based on the new remaining quantity.
+		newRemaining := 0.0
+		if instance.RemainingQuantity != nil {
+			newRemaining = *instance.RemainingQuantity - consumed
+		}
+		newStatus := model.ComputeStatusFromRemaining(instance.Item, newRemaining, instance.Status)
+		if newStatus != instance.Status {
+			if err := tx.InventoryInstances().SetStatus(ctx, item.InstanceFK, newStatus); err != nil {
+				return fmt.Errorf("update instance status: %w", err)
+			}
+		}
+
+		log := model.ConsumptionLog{
+			InstanceFK:       item.InstanceFK,
+			VolunteerFK:      volunteer.ID,
+			ReportFK:         reportID,
+			ConsumptionDate:  time.Now().UTC(),
+			QuantityConsumed: item.QuantityConsumed,
+			QuantityUnit:     item.QuantityUnit,
+		}
+		if err := tx.ConsumptionLogs().Create(ctx, &log); err != nil {
+			return fmt.Errorf("failed to create consumption log: %w", err)
+		}
+	}
+
+	if err := tx.Reports().MarkInsumosCompleted(ctx, reportID, time.Now().UTC()); err != nil {
+		return fmt.Errorf("failed to mark report insumos as completed: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+	return nil
 }

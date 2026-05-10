@@ -384,7 +384,7 @@ class _HomePageState extends State<HomePage> {
         'title': 'Pedidos',
         'icon': Icons.inventory_outlined,
         'color': Colors.teal,
-        'route': '/item-requests',
+        'route': '/orders',
       },
       {
         'title': 'Perfil',

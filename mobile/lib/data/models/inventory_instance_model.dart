@@ -1,5 +1,6 @@
 // Project imports:
 import 'item_model.dart';
+import 'institution_model.dart';
 import 'volunteer_model.dart';
 
 class InventoryInstance {
@@ -14,10 +15,12 @@ class InventoryInstance {
   final int? institutionFK;
   final int? volunteerFK;
   final String status;
+  final double? remainingQuantity;
   final DateTime createdAt;
   final DateTime updatedAt;
   final Item? item;
   final Volunteer? volunteer;
+  final Institution? institution;
 
   InventoryInstance({
     required this.id,
@@ -31,11 +34,22 @@ class InventoryInstance {
     this.institutionFK,
     this.volunteerFK,
     required this.status,
+    this.remainingQuantity,
     required this.createdAt,
     required this.updatedAt,
     this.item,
     this.volunteer,
+    this.institution,
   });
+
+  /// True when the parent item declares a `lowStockThreshold` and this instance
+  /// has dropped at or below it.
+  bool get isLowStock {
+    final threshold = item?.lowStockThreshold;
+    final remaining = remainingQuantity;
+    if (threshold == null || remaining == null) return false;
+    return remaining <= threshold;
+  }
 
   factory InventoryInstance.fromJson(Map<String, dynamic> json) {
     int parseId(dynamic idValue) {
@@ -67,6 +81,12 @@ class InventoryInstance {
       return null;
     }
 
+    double? parseNullableDouble(dynamic value) {
+      if (value == null) return null;
+      if (value is num) return value.toDouble();
+      return double.tryParse(value.toString());
+    }
+
     return InventoryInstance(
       id: parseId(json['id']),
       itemFK: parseId(json['itemFK'] ?? json['item_fk']),
@@ -84,6 +104,8 @@ class InventoryInstance {
           parseNullableId(json['institutionFK'] ?? json['institution_fk']),
       volunteerFK: parseNullableId(json['volunteerFK'] ?? json['volunteer_fk']),
       status: json['status'] ?? 'available',
+      remainingQuantity: parseNullableDouble(
+          json['remainingQuantity'] ?? json['remaining_quantity']),
       createdAt: DateTime.parse(
           json['createdAt'] ?? json['created_at'] ?? DateTime.now().toIso8601String()),
       updatedAt: DateTime.parse(
@@ -95,6 +117,9 @@ class InventoryInstance {
           : null,
       volunteer: json['volunteer'] != null
           ? Volunteer.fromJson(json['volunteer'])
+          : null,
+      institution: json['institution'] != null
+          ? Institution.fromJson(json['institution'])
           : null,
     );
   }
@@ -115,10 +140,12 @@ class InventoryInstance {
       if (institutionFK != null) 'institutionFK': institutionFK,
       if (volunteerFK != null) 'volunteerFK': volunteerFK,
       'status': status,
+      if (remainingQuantity != null) 'remainingQuantity': remainingQuantity,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       if (item != null) 'item': item!.toJson(),
       if (volunteer != null) 'volunteer': volunteer!.toJson(),
+      if (institution != null) 'institution': institution!.id,
     };
   }
 }

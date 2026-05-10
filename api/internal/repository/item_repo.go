@@ -8,10 +8,10 @@ import (
 )
 
 type ItemRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewItemRepository(db *bun.DB) *ItemRepository {
+func NewItemRepository(db bun.IDB) *ItemRepository {
 	return &ItemRepository{db: db}
 }
 
