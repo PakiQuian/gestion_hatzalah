@@ -261,7 +261,9 @@ class _ProfilePageState extends State<ProfilePage>
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
                                   children: [
                                     Chip(
                                       label: const Text(
@@ -274,7 +276,6 @@ class _ProfilePageState extends State<ProfilePage>
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
                                     if (user.createdAt != null)
                                       Chip(
                                         label: Text(
@@ -385,11 +386,13 @@ class _ProfilePageState extends State<ProfilePage>
                               size: 28,
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'Información de Voluntario',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                            const Flexible(
+                              child: Text(
+                                'Información de Voluntario',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],

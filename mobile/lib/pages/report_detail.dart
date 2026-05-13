@@ -382,11 +382,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.draw, color: Colors.deepPurple[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Firma de validación',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Firma de validación',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -470,11 +472,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.emergency, color: Colors.red[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información de la Emergencia',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información de la Emergencia',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -522,11 +526,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.info, color: Colors.blue[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información General',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información General',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -566,11 +572,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.history, color: Colors.purple[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Historia del Paciente',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Historia del Paciente',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -634,11 +642,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.favorite, color: Colors.red[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Signos Vitales',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Signos Vitales',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -681,11 +691,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.healing, color: Colors.orange[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Lesiones',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Lesiones',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -726,11 +738,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.medical_services, color: Colors.green[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Tratamientos Aplicados',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Tratamientos Aplicados',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -770,11 +784,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.psychology, color: Colors.indigo[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Escala de Glasgow',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Escala de Glasgow',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -816,11 +832,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.child_care, color: Colors.pink[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Puntuación APGAR',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Puntuación APGAR',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -865,11 +883,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.local_hospital, color: Colors.teal[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información de Transferencia',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información de Transferencia',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -941,11 +961,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.note, color: Colors.grey[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Observaciones Generales',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Observaciones Generales',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
