@@ -1,4 +1,5 @@
 {
+  "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.latex.autoClean.run": "onBuilt",
   "latex-workshop.latex.clean.fileTypes": [
     "*.aux",
@@ -18,7 +19,7 @@
   ],
   "latex-workshop.latex.recipes": [
     {
-      "name": "Clean Build",
+      "name": "pdflatex -> bibtex -> pdflatex*2",
       "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex", "remove-bbl"]
     }
   ],
@@ -27,17 +28,17 @@
       "name": "pdflatex",
       "command": "pdflatex",
       "args": [
-        "-synctex=0",
+        "-synctex=1",
         "-interaction=nonstopmode",
         "-file-line-error",
         "%DOC%"
       ]
     },
-    { "name": "bibtex", "command": "bibtex", "args": ["%DOC%"] },
+    { "name": "bibtex", "command": "bibtex", "args": ["%DOCFILE%"] },
     {
       "name": "remove-bbl",
       "command": "cmd",
-      "args": ["/c", "del", "/f", "/q", "Grupo03-1erCiclo.bbl"]
+      "args": ["/c", "del", "/f", "/q", "%DOCFILE%.bbl"]
     }
   ]
 }

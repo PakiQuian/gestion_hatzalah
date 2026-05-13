@@ -314,9 +314,9 @@ export default function EmergenciasPage() {
                   <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
-                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn className="w-36">Dirección</TableColumn>
                   <TableColumn>Motivo</TableColumn>
-                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="w-56">Fecha/Hora</TableColumn>
                   <TableColumn className="text-right">Acciones</TableColumn>
                 </TableHeader>
                 <TableBody
@@ -340,13 +340,13 @@ export default function EmergenciasPage() {
                         {e.patientLastName}, {e.patientName}
                       </TableCell>
                       <TableCell>{e.patientDNI}</TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.address}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.callReason}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {new Date(e.dateTime).toLocaleString("es-AR", {
                           day: "2-digit",
                           month: "2-digit",
@@ -436,9 +436,9 @@ export default function EmergenciasPage() {
                   <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
-                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn className="w-36">Dirección</TableColumn>
                   <TableColumn>Motivo</TableColumn>
-                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="w-56">Fecha/Hora</TableColumn>
                   <TableColumn className="text-right">Acciones</TableColumn>
                 </TableHeader>
                 <TableBody
@@ -462,13 +462,13 @@ export default function EmergenciasPage() {
                         {e.patientLastName}, {e.patientName}
                       </TableCell>
                       <TableCell>{e.patientDNI}</TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.address}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.callReason}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {new Date(e.dateTime).toLocaleString("es-AR", {
                           day: "2-digit",
                           month: "2-digit",
@@ -561,9 +561,9 @@ export default function EmergenciasPage() {
                   <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
-                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn className="w-36">Dirección</TableColumn>
                   <TableColumn>Motivo</TableColumn>
-                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="w-56">Fecha/Hora</TableColumn>
                   <TableColumn className="text-right">Acciones</TableColumn>
                 </TableHeader>
                 <TableBody
@@ -589,13 +589,13 @@ export default function EmergenciasPage() {
                         {e.patientLastName}, {e.patientName}
                       </TableCell>
                       <TableCell>{e.patientDNI}</TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.address}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.callReason}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {new Date(e.dateTime).toLocaleString("es-AR", {
                           day: "2-digit",
                           month: "2-digit",
@@ -688,9 +688,9 @@ export default function EmergenciasPage() {
                   <TableColumn>Triage / estado</TableColumn>
                   <TableColumn>Paciente</TableColumn>
                   <TableColumn>DNI</TableColumn>
-                  <TableColumn>Dirección</TableColumn>
+                  <TableColumn className="w-36">Dirección</TableColumn>
                   <TableColumn>Motivo</TableColumn>
-                  <TableColumn>Fecha/Hora</TableColumn>
+                  <TableColumn className="w-56">Fecha/Hora</TableColumn>
                   <TableColumn className="text-right">Acciones</TableColumn>
                 </TableHeader>
                 <TableBody
@@ -714,13 +714,13 @@ export default function EmergenciasPage() {
                         {e.patientLastName}, {e.patientName}
                       </TableCell>
                       <TableCell>{e.patientDNI}</TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.address}
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell className="max-w-[9rem] truncate">
                         {e.callReason}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {new Date(e.dateTime).toLocaleString("es-AR", {
                           day: "2-digit",
                           month: "2-digit",
