@@ -1,5 +1,10 @@
 import { apiClient } from "@/config/apiClient";
-import { CreateEventRequest, Event, UpdateEventRequest } from "@/types/event";
+import {
+  CreateEventRequest,
+  Event,
+  MandatoryEventMissed,
+  UpdateEventRequest,
+} from "@/types/event";
 import {
   getField,
   parseEventType,
@@ -104,4 +109,11 @@ export const updateEvent = async (
 
 export const deleteEvent = async (id: number): Promise<void> => {
   await apiClient.delete(`/events/${id}`);
+};
+
+export const getMandatoryMissedAttendance = async (): Promise<
+  MandatoryEventMissed[]
+> => {
+  const res = await apiClient.get("/events/mandatory/missed-attendance");
+  return res.data;
 };

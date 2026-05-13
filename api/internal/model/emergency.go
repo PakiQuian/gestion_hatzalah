@@ -28,8 +28,9 @@ type Emergency struct {
 	EndServiceDateTime *time.Time `bun:"column:end_service_datetime,nullzero" json:"endServiceDateTime,omitempty"`
 	Active             bool       `bun:",notnull,default:true" json:"active"`
 
-	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
-	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
+	DeletedAt *time.Time `bun:",soft_delete,nullzero" json:"deletedAt,omitempty"`
+	CreatedAt time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
+	UpdatedAt time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 
 	// Relación con Report
 	Report *Report `bun:"rel:belongs-to,join:report_fk=id" json:"report,omitempty"`

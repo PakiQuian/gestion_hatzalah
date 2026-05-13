@@ -73,3 +73,26 @@ func (r *VolunteersXEmergencyRepository) Delete(ctx context.Context, volunteerFK
 		Exec(ctx)
 	return err
 }
+
+// GetAssignedVolunteerStatuses returns the status of every volunteer assigned to an emergency.
+func (r *VolunteersXEmergencyRepository) GetAssignedVolunteerStatuses(ctx context.Context, emergencyFK int64) ([]string, error) {
+	var statuses []string
+	err := r.db.NewSelect().
+		TableExpr("volunteers_x_emergencies vxe").
+		ColumnExpr("v.status").
+		Join("JOIN volunteers v ON v.id = vxe.volunteer_fk").
+		Where("vxe.emergency_fk = ?", emergencyFK).
+		Scan(ctx, &statuses)
+	return statuses, err
+}
+
+// GetAssignedVolunteerIDs returns the IDs of all volunteers assigned to an emergency.
+func (r *VolunteersXEmergencyRepository) GetAssignedVolunteerIDs(ctx context.Context, emergencyFK int64) ([]int64, error) {
+	var ids []int64
+	err := r.db.NewSelect().
+		TableExpr("volunteers_x_emergencies vxe").
+		ColumnExpr("vxe.volunteer_fk").
+		Where("vxe.emergency_fk = ?", emergencyFK).
+		Scan(ctx, &ids)
+	return ids, err
+}

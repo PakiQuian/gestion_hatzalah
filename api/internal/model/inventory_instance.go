@@ -15,6 +15,9 @@ const (
 	InstanceStatusConsumed      = "consumed"
 	InstanceStatusExpired       = "expired"
 	InstanceStatusDiscarded     = "discarded"
+	// InstanceStatusInTransit marks instances that have been picked up from HQ
+	// for a refill order but not yet deposited at the destination.
+	InstanceStatusInTransit = "in_transit"
 )
 
 type InventoryInstance struct {
@@ -50,8 +53,12 @@ type InventoryInstance struct {
 	ConsumptionLogs []ConsumptionLog `bun:"rel:has-many,join:id=instance_fk" json:"consumptionLogs,omitempty"`
 }
 
-// ValidateLocationFKs valida que solo uno de los FKs de ubicación sea válido
+// ValidateLocationFKs valida que solo uno de los FKs de ubicación sea válido.
+// In-transit instances are exempt: they have no location FK while en route.
 func (ii *InventoryInstance) ValidateLocationFKs() error {
+	if ii.Status == InstanceStatusInTransit {
+		return nil
+	}
 	nonNullCount := 0
 	if ii.HeadquarterFK != nil {
 		nonNullCount++

@@ -519,14 +519,15 @@ class _InventoryPageState extends State<InventoryPage> {
         return Colors.blue;
       case 'in_use':
         return Colors.blue;
+      case 'in_transit':
+        return Colors.indigo;
       case 'maintenance':
         return Colors.orange;
+      case 'depleted':
       case 'empty':
-        return Colors.grey;
       case 'consumed':
         return Colors.grey;
       case 'expired':
-        return Colors.red;
       case 'damaged':
         return Colors.red;
       case 'discarded':
@@ -544,8 +545,12 @@ class _InventoryPageState extends State<InventoryPage> {
         return 'PARCIAL';
       case 'in_use':
         return 'EN USO';
+      case 'in_transit':
+        return 'EN TRÁNSITO';
       case 'maintenance':
         return 'MANTENIMIENTO';
+      case 'depleted':
+        return 'AGOTADO';
       case 'empty':
         return 'VACÍO';
       case 'consumed':

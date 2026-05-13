@@ -24,6 +24,7 @@ type ReportService struct {
 	emergencyService *EmergencyService
 	volunteerRepo    *repository.VolunteerRepository
 	inventoryRepo    *repository.InventoryInstanceRepository
+	vxeRepo          *repository.VolunteersXEmergencyRepository
 	uow              repository.UnitOfWork
 	hub              *websocket.Hub
 	signaturesDir    string
@@ -34,6 +35,7 @@ func NewReportService(
 	emergencyService *EmergencyService,
 	volunteerRepo *repository.VolunteerRepository,
 	inventoryRepo *repository.InventoryInstanceRepository,
+	vxeRepo *repository.VolunteersXEmergencyRepository,
 	uow repository.UnitOfWork,
 	signaturesDir string,
 ) *ReportService {
@@ -42,6 +44,7 @@ func NewReportService(
 		emergencyService: emergencyService,
 		volunteerRepo:    volunteerRepo,
 		inventoryRepo:    inventoryRepo,
+		vxeRepo:          vxeRepo,
 		uow:              uow,
 		signaturesDir:    signaturesDir,
 	}
@@ -69,8 +72,18 @@ func (s *ReportService) CreateReport(ctx context.Context, report *model.Report) 
 	return nil
 }
 
-// CreateReportWithEmergency creates a report and deactivates the emergency in a transaction
-func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *model.Report, emergencyID int64) error {
+// CreateReportWithEmergency creates a report and deactivates the emergency in a transaction.
+// The calling volunteer becomes the reporter; only graduated (active) volunteers may claim a report.
+func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *model.Report, emergencyID int64, userID int64) error {
+	// Verify the calling volunteer is graduated (active, not in_training).
+	volunteer, err := s.volunteerRepo.GetByUserFK(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("volunteer profile not found: %w", err)
+	}
+	if volunteer.Status == "in_training" {
+		return fmt.Errorf("volunteers in training cannot claim or write reports")
+	}
+
 	// Begin transaction using UnitOfWork
 	tx, err := s.uow.Begin()
 	if err != nil {
@@ -84,7 +97,7 @@ func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *m
 		return fmt.Errorf("failed to check existing report: %w", err)
 	}
 	if exists {
-		return fmt.Errorf("a report already exists for emergency ID %d", emergencyID)
+		return fmt.Errorf("a report has already been claimed for emergency ID %d", emergencyID)
 	}
 
 	// Get the emergency using the transactional repository
@@ -93,8 +106,9 @@ func (s *ReportService) CreateReportWithEmergency(ctx context.Context, report *m
 		return fmt.Errorf("failed to get emergency: %w", err)
 	}
 
-	// Set the emergency FK in the report
+	// Set the emergency FK and reporter in the report
 	report.EmergencyFK = emergencyID
+	report.ReporterVolunteerFK = &volunteer.ID
 	if report.InsumosCompletionStatus == "" {
 		report.InsumosCompletionStatus = "pending"
 	}
@@ -203,10 +217,30 @@ func (s *ReportService) UpdateReport(ctx context.Context, report *model.Report) 
 
 func (s *ReportService) DeleteReport(ctx context.Context, id int64) error {
 	rep, err := s.repo.GetByID(ctx, id)
-	if err == nil && rep != nil && rep.SignatureImagePath != nil && *rep.SignatureImagePath != "" {
+	if err != nil {
+		return fmt.Errorf("report not found: %w", err)
+	}
+
+	// Remove signature file if present.
+	if rep.SignatureImagePath != nil && *rep.SignatureImagePath != "" {
 		_ = os.Remove(filepath.Join(s.signaturesDir, *rep.SignatureImagePath))
 	}
-	return s.repo.Delete(ctx, id)
+
+	// Soft-delete the report and release the emergency claim in one transaction.
+	tx, err := s.uow.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	if err := tx.Reports().Delete(ctx, id); err != nil {
+		return fmt.Errorf("failed to delete report: %w", err)
+	}
+	if err := tx.Reports().ClearEmergencyReportFK(ctx, rep.EmergencyFK); err != nil {
+		return fmt.Errorf("failed to release emergency report claim: %w", err)
+	}
+
+	return tx.Commit()
 }
 
 func (s *ReportService) SaveSignatureImage(ctx context.Context, reportID int64, data []byte, declaredContentType string) error {
@@ -324,6 +358,21 @@ func (s *ReportService) CompleteReportInsumos(
 		return fmt.Errorf("insumos were already completed for this report")
 	}
 
+	// Only the designated reporter may complete insumos.
+	if report.ReporterVolunteerFK == nil || *report.ReporterVolunteerFK != volunteer.ID {
+		return fmt.Errorf("only the designated reporter may complete insumos for this report")
+	}
+
+	// Build the set of volunteer IDs assigned to this emergency for source validation.
+	assignedIDs, err := s.vxeRepo.GetAssignedVolunteerIDs(ctx, report.EmergencyFK)
+	if err != nil {
+		return fmt.Errorf("failed to load emergency assignments: %w", err)
+	}
+	assignedSet := make(map[int64]bool, len(assignedIDs))
+	for _, id := range assignedIDs {
+		assignedSet[id] = true
+	}
+
 	tx, err := s.uow.Begin()
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
@@ -342,8 +391,17 @@ func (s *ReportService) CompleteReportInsumos(
 		if err != nil {
 			return fmt.Errorf("inventory instance %d not found: %w", item.InstanceFK, err)
 		}
+
+		// Validate source: must be from an assigned volunteer's backpack or an institution.
+		// HQ stock cannot be consumed directly via a report.
+		if instance.HeadquarterFK != nil {
+			return fmt.Errorf("inventory instance %d belongs to a headquarter and cannot be consumed via a report", item.InstanceFK)
+		}
+		if instance.VolunteerFK != nil && !assignedSet[*instance.VolunteerFK] {
+			return fmt.Errorf("inventory instance %d belongs to a volunteer not assigned to this emergency", item.InstanceFK)
+		}
 		if instance.VolunteerFK == nil && instance.InstitutionFK == nil {
-			return fmt.Errorf("inventory instance %d must belong to volunteer or institution", item.InstanceFK)
+			return fmt.Errorf("inventory instance %d has no valid source location", item.InstanceFK)
 		}
 
 		// Atomic stock decrement: rejects when remaining_quantity < requested.

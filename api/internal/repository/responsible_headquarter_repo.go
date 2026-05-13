@@ -33,6 +33,13 @@ func (r *ResponsibleHeadquarterRepository) Create(ctx context.Context, item *mod
 	return err
 }
 
+func (r *ResponsibleHeadquarterRepository) ExistsByUserAndHeadquarter(ctx context.Context, userFK, headquarterFK int64) (bool, error) {
+	return r.db.NewSelect().
+		Model((*model.ResponsibleHeadquarter)(nil)).
+		Where("user_fk = ? AND headquarter_fk = ?", userFK, headquarterFK).
+		Exists(ctx)
+}
+
 func (r *ResponsibleHeadquarterRepository) Delete(ctx context.Context, userFK, headquarterFK int64) error {
 	_, err := r.db.NewDelete().
 		Model((*model.ResponsibleHeadquarter)(nil)).

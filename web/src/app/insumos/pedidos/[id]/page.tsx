@@ -24,11 +24,12 @@ import {
   Input,
   Checkbox,
 } from "@heroui/react";
-import { FaArrowLeft, FaCheck, FaTimes, FaTruckLoading } from "react-icons/fa";
+import { FaArrowLeft, FaCheck, FaTimes, FaTruckLoading, FaBoxOpen } from "react-icons/fa";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import {
   approveOrder,
+  deliverOrder,
   fulfillOrder,
   getAvailability,
   getOrderById,
@@ -137,9 +138,29 @@ export default function OrderDetailPage() {
 
   if (!order) return null;
 
+  const isRefillOrder =
+    order.destinationInstitutionFK != null ||
+    order.destinationHeadquarterFK != null;
   const canApprove = order.status === "pending";
   const canReject = order.status === "pending" || order.status === "approved";
   const canFulfill = order.status === "approved";
+  const canDeliver = order.status === "fulfilled" && isRefillOrder;
+
+  const onDeliver = async () => {
+    if (!order) return;
+    setBusy(true);
+    try {
+      const updated = await deliverOrder(order.id);
+      setOrder(updated);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      const e = err as { response?: { data?: { error?: string } } };
+      setError(e.response?.data?.error ?? "No se pudo confirmar la entrega.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -191,14 +212,40 @@ export default function OrderDetailPage() {
               `Sede #${order.sourceHeadquarterFK}`
             }
           />
-          <Field
-            label="Voluntario destino"
-            value={
-              order.destinationVolunteer?.user
-                ? `${order.destinationVolunteer.user.lastName}, ${order.destinationVolunteer.user.name}`
-                : `Voluntario #${order.destinationVolunteerFK}`
-            }
-          />
+          {order.destinationVolunteerFK != null && (
+            <Field
+              label="Voluntario destino"
+              value={
+                order.destinationVolunteer?.user
+                  ? `${order.destinationVolunteer.user.lastName}, ${order.destinationVolunteer.user.name}`
+                  : `Voluntario #${order.destinationVolunteerFK}`
+              }
+            />
+          )}
+          {order.destinationInstitutionFK != null && (
+            <Field
+              label="Institución destino"
+              value={
+                order.destinationInstitution?.name ??
+                `Institución #${order.destinationInstitutionFK}`
+              }
+            />
+          )}
+          {order.destinationHeadquarterFK != null && (
+            <Field
+              label="Sede destino"
+              value={
+                order.destinationHeadquarter?.name ??
+                `Sede #${order.destinationHeadquarterFK}`
+              }
+            />
+          )}
+          {order.deliveredAt && (
+            <Field
+              label="Entregado el"
+              value={new Date(order.deliveredAt).toLocaleString("es-AR")}
+            />
+          )}
           <Field
             label="Solicitado el"
             value={new Date(order.requestedAt).toLocaleString("es-AR")}
@@ -287,6 +334,17 @@ export default function OrderDetailPage() {
               onPress={() => setIsFulfillOpen(true)}
             >
               Cumplir pedido
+            </Button>
+          )}
+          {canDeliver && (
+            <Button
+              color="success"
+              radius="lg"
+              startContent={<FaBoxOpen />}
+              isLoading={busy}
+              onPress={onDeliver}
+            >
+              Confirmar entrega
             </Button>
           )}
         </div>

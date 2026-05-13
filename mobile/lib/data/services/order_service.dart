@@ -76,6 +76,17 @@ class OrderService {
     }
   }
 
+  Future<OrderModel> deliver(int id) async {
+    try {
+      return await _authService.makeAuthenticatedRequest<OrderModel>(
+        (token) => _api.deliver(id, token: token),
+      );
+    } catch (e) {
+      debugPrint('Error delivering order $id: $e');
+      throw Exception('Error delivering order $id: $e');
+    }
+  }
+
   Future<AvailabilitySummary> getAvailability({
     required int headquarterFK,
     required int itemFK,

@@ -33,6 +33,13 @@ func (r *ResponsibleInstitutionRepository) Create(ctx context.Context, item *mod
 	return err
 }
 
+func (r *ResponsibleInstitutionRepository) ExistsByUserAndInstitution(ctx context.Context, userFK, institutionFK int64) (bool, error) {
+	return r.db.NewSelect().
+		Model((*model.ResponsibleInstitution)(nil)).
+		Where("user_fk = ? AND institution_fk = ?", userFK, institutionFK).
+		Exists(ctx)
+}
+
 func (r *ResponsibleInstitutionRepository) Delete(ctx context.Context, userFK, institutionFK int64) error {
 	_, err := r.db.NewDelete().
 		Model((*model.ResponsibleInstitution)(nil)).

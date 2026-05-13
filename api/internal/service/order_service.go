@@ -8,6 +8,7 @@ import (
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/repository"
+	"gestion-hatzalah/internal/websocket"
 )
 
 // OrderLineInput is the per-line payload accepted when creating an order.
@@ -18,10 +19,27 @@ type OrderLineInput struct {
 
 // CreateOrderInput is the body for creating a refill order from the mobile app.
 type CreateOrderInput struct {
-	SourceHeadquarterFK    int64            `json:"sourceHeadquarterFK"`
-	DestinationVolunteerFK *int64           `json:"destinationVolunteerFK,omitempty"`
-	Notes                  *string          `json:"notes,omitempty"`
-	Lines                  []OrderLineInput `json:"lines"`
+	SourceHeadquarterFK      int64            `json:"sourceHeadquarterFK"`
+	DestinationVolunteerFK   *int64           `json:"destinationVolunteerFK,omitempty"`
+	DestinationInstitutionFK *int64           `json:"destinationInstitutionFK,omitempty"`
+	DestinationHeadquarterFK *int64           `json:"destinationHeadquarterFK,omitempty"`
+	Notes                    *string          `json:"notes,omitempty"`
+	Lines                    []OrderLineInput `json:"lines"`
+}
+
+// destinationCount returns how many destination FKs are set in the input.
+func (in *CreateOrderInput) destinationCount() int {
+	n := 0
+	if in.DestinationVolunteerFK != nil {
+		n++
+	}
+	if in.DestinationInstitutionFK != nil {
+		n++
+	}
+	if in.DestinationHeadquarterFK != nil {
+		n++
+	}
+	return n
 }
 
 // FulfillmentAllocation is one (line, instance, qty) tuple in a fulfillment payload.
@@ -57,14 +75,19 @@ var (
 	ErrInstanceWrongLocation  = errors.New("instance does not belong to source headquarter")
 	ErrInstanceWrongItem      = errors.New("instance does not match order line item")
 	ErrFulfillmentUnderquoted = errors.New("fulfillment allocations do not cover the requested line quantity")
+	ErrNotRefillOrder         = errors.New("delivery confirmation is only valid for institution or headquarter destination orders")
+	ErrNotAuthorized          = errors.New("not authorized to perform this action on the order")
 )
 
 type OrderService struct {
-	repo                 *repository.OrderRepository
-	inventoryRepo        *repository.InventoryInstanceRepository
-	volunteerRepo        *repository.VolunteerRepository
-	itemRepo             *repository.ItemRepository
-	uow                  repository.UnitOfWork
+	repo                        *repository.OrderRepository
+	inventoryRepo               *repository.InventoryInstanceRepository
+	volunteerRepo               *repository.VolunteerRepository
+	itemRepo                    *repository.ItemRepository
+	responsibleInstitutionRepo  *repository.ResponsibleInstitutionRepository
+	responsibleHeadquarterRepo  *repository.ResponsibleHeadquarterRepository
+	uow                         repository.UnitOfWork
+	hub                         *websocket.Hub
 }
 
 func NewOrderService(
@@ -72,15 +95,23 @@ func NewOrderService(
 	inventoryRepo *repository.InventoryInstanceRepository,
 	volunteerRepo *repository.VolunteerRepository,
 	itemRepo *repository.ItemRepository,
+	responsibleInstitutionRepo *repository.ResponsibleInstitutionRepository,
+	responsibleHeadquarterRepo *repository.ResponsibleHeadquarterRepository,
 	uow repository.UnitOfWork,
 ) *OrderService {
 	return &OrderService{
-		repo:          repo,
-		inventoryRepo: inventoryRepo,
-		volunteerRepo: volunteerRepo,
-		itemRepo:      itemRepo,
-		uow:           uow,
+		repo:                       repo,
+		inventoryRepo:              inventoryRepo,
+		volunteerRepo:              volunteerRepo,
+		itemRepo:                   itemRepo,
+		responsibleInstitutionRepo: responsibleInstitutionRepo,
+		responsibleHeadquarterRepo: responsibleHeadquarterRepo,
+		uow:                        uow,
 	}
+}
+
+func (s *OrderService) SetHub(hub *websocket.Hub) {
+	s.hub = hub
 }
 
 // CreateOrderForUser builds a multi-line order for the volunteer linked to userID.
@@ -97,9 +128,32 @@ func (s *OrderService) CreateOrderForUser(ctx context.Context, userID int64, in 
 		return nil, fmt.Errorf("volunteer profile not found for user: %w", err)
 	}
 
-	destinationFK := volunteer.ID
-	if in.DestinationVolunteerFK != nil && *in.DestinationVolunteerFK > 0 {
-		destinationFK = *in.DestinationVolunteerFK
+	// Default destination is the requesting volunteer's own backpack.
+	if in.destinationCount() == 0 {
+		in.DestinationVolunteerFK = &volunteer.ID
+	}
+	if in.destinationCount() != 1 {
+		return nil, fmt.Errorf("exactly one destination must be set (volunteer, institution, or headquarter)")
+	}
+
+	// Responsible validation for institution/HQ destinations.
+	if in.DestinationInstitutionFK != nil {
+		ok, err := s.responsibleInstitutionRepo.ExistsByUserAndInstitution(ctx, volunteer.UserFK, *in.DestinationInstitutionFK)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check institution responsibility: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("%w: you are not responsible for institution %d", ErrNotAuthorized, *in.DestinationInstitutionFK)
+		}
+	}
+	if in.DestinationHeadquarterFK != nil {
+		ok, err := s.responsibleHeadquarterRepo.ExistsByUserAndHeadquarter(ctx, volunteer.UserFK, *in.DestinationHeadquarterFK)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check headquarter responsibility: %w", err)
+		}
+		if !ok {
+			return nil, fmt.Errorf("%w: you are not responsible for headquarter %d", ErrNotAuthorized, *in.DestinationHeadquarterFK)
+		}
 	}
 
 	tx, err := s.uow.Begin()
@@ -109,12 +163,14 @@ func (s *OrderService) CreateOrderForUser(ctx context.Context, userID int64, in 
 	defer tx.Rollback()
 
 	order := &model.Order{
-		RequesterVolunteerFK:   volunteer.ID,
-		SourceHeadquarterFK:    in.SourceHeadquarterFK,
-		DestinationVolunteerFK: destinationFK,
-		Status:                 model.OrderStatusPending,
-		RequestedAt:            time.Now().UTC(),
-		Notes:                  in.Notes,
+		RequesterVolunteerFK:     volunteer.ID,
+		SourceHeadquarterFK:      in.SourceHeadquarterFK,
+		DestinationVolunteerFK:   in.DestinationVolunteerFK,
+		DestinationInstitutionFK: in.DestinationInstitutionFK,
+		DestinationHeadquarterFK: in.DestinationHeadquarterFK,
+		Status:                   model.OrderStatusPending,
+		RequestedAt:              time.Now().UTC(),
+		Notes:                    in.Notes,
 	}
 	if err := tx.Orders().Create(ctx, order); err != nil {
 		return nil, fmt.Errorf("create order: %w", err)
@@ -183,7 +239,11 @@ func (s *OrderService) ApproveOrder(ctx context.Context, orderID int64, adminUse
 	order.DecidedAt = &now
 	order.DecidedByUserFK = &adminUserID
 	order.DecisionReason = nil
-	return s.repo.Update(ctx, order)
+	if err := s.repo.Update(ctx, order); err != nil {
+		return err
+	}
+	s.broadcastOrderStatus(order, "order_approved")
+	return nil
 }
 
 // RejectOrder moves an order to rejected, recording the reason.
@@ -203,7 +263,22 @@ func (s *OrderService) RejectOrder(ctx context.Context, orderID int64, adminUser
 		r := reason
 		order.DecisionReason = &r
 	}
-	return s.repo.Update(ctx, order)
+	if err := s.repo.Update(ctx, order); err != nil {
+		return err
+	}
+	s.broadcastOrderStatus(order, "order_rejected")
+	return nil
+}
+
+// broadcastOrderStatus sends a WebSocket notification to the order requester.
+func (s *OrderService) broadcastOrderStatus(order *model.Order, msgType string) {
+	if s.hub == nil || order.RequesterVolunteer == nil {
+		return
+	}
+	s.hub.SendToUser(order.RequesterVolunteer.UserFK, msgType, map[string]interface{}{
+		"order_id": order.ID,
+		"status":   order.Status,
+	})
 }
 
 // FulfillOrder moves stock from the source headquarter to the destination volunteer
@@ -281,9 +356,10 @@ func (s *OrderService) FulfillOrder(
 
 		isBulk := instance.Item != nil && instance.Item.TrackingMode == model.TrackingModeBulk
 		fullTransfer := remaining-a.Quantity <= 1e-9
+		isRefill := order.IsRefillOrder()
 
 		if isBulk && !fullTransfer {
-			// Split the lot: decrement source, create a new bulk row at the volunteer.
+			// Split the lot: decrement source, create a new bulk row at the destination.
 			rows, err := tx.InventoryInstances().DecrementRemaining(ctx, instance.ID, a.Quantity)
 			if err != nil {
 				return err
@@ -307,10 +383,15 @@ func (s *OrderService) FulfillOrder(
 				ExpirationDate:    instance.ExpirationDate,
 				LastMaintenance:   instance.LastMaintenance,
 				NextMaintenance:   instance.NextMaintenance,
-				Status:            model.InstanceStatusAvailable,
 				RemainingQuantity: &qty,
 			}
-			split.SetLocationFK("volunteer", order.DestinationVolunteerFK)
+			if isRefill {
+				split.Status = model.InstanceStatusInTransit
+				// No location FK — instance is in transit with the responsible.
+			} else {
+				split.Status = model.InstanceStatusAvailable
+				split.SetLocationFK("volunteer", *order.DestinationVolunteerFK)
+			}
 			if err := tx.InventoryInstances().Create(ctx, split); err != nil {
 				return err
 			}
@@ -326,13 +407,19 @@ func (s *OrderService) FulfillOrder(
 				return err
 			}
 		} else {
-			// Full transfer: move the existing instance to the volunteer; remaining stays intact.
+			// Full transfer: move the existing instance; remaining stays intact.
 			if !isBulk && !fullTransfer {
 				return fmt.Errorf("serialized item %d: allocation must equal the instance's remaining quantity (%.2f), got %.2f",
 					instance.Item.ID, remaining, a.Quantity)
 			}
-			if err := tx.InventoryInstances().MoveToVolunteer(ctx, instance.ID, order.DestinationVolunteerFK); err != nil {
-				return err
+			if isRefill {
+				if err := tx.InventoryInstances().MoveToInTransit(ctx, instance.ID); err != nil {
+					return err
+				}
+			} else {
+				if err := tx.InventoryInstances().MoveToVolunteer(ctx, instance.ID, *order.DestinationVolunteerFK); err != nil {
+					return err
+				}
 			}
 
 			userPtr := adminUserID
@@ -366,7 +453,65 @@ func (s *OrderService) FulfillOrder(
 		return err
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	s.broadcastOrderStatus(order, "order_fulfilled")
+	return nil
+}
+
+// DeliverOrder confirms that the responsible has physically deposited the supplies
+// at the destination institution or headquarter. Moves instances from in_transit
+// to their destination and advances the order to delivered.
+func (s *OrderService) DeliverOrder(ctx context.Context, orderID int64, userID int64) (*model.Order, error) {
+	order, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return nil, ErrOrderNotFound
+	}
+	if !order.IsRefillOrder() {
+		return nil, ErrNotRefillOrder
+	}
+	if !model.CanTransitionOrderStatus(order.Status, model.OrderStatusDelivered) {
+		return nil, fmt.Errorf("%w: %s -> delivered (must be fulfilled first)", ErrInvalidOrderStatus, order.Status)
+	}
+
+	// Authorization (requester vs admin) is enforced in the handler before calling this method.
+
+	tx, err := s.uow.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	for _, line := range order.Lines {
+		for _, fulfillment := range line.Fulfillments {
+			if order.DestinationInstitutionFK != nil {
+				if err := tx.InventoryInstances().MoveToInstitution(ctx, fulfillment.InventoryInstanceFK, *order.DestinationInstitutionFK); err != nil {
+					return nil, fmt.Errorf("failed to move instance %d to institution: %w", fulfillment.InventoryInstanceFK, err)
+				}
+			} else if order.DestinationHeadquarterFK != nil {
+				if err := tx.InventoryInstances().MoveToHeadquarter(ctx, fulfillment.InventoryInstanceFK, *order.DestinationHeadquarterFK); err != nil {
+					return nil, fmt.Errorf("failed to move instance %d to headquarter: %w", fulfillment.InventoryInstanceFK, err)
+				}
+			}
+		}
+	}
+
+	now := time.Now().UTC()
+	order.Status = model.OrderStatusDelivered
+	order.DeliveredAt = &now
+	order.DeliveredByUserFK = &userID
+	if err := tx.Orders().Update(ctx, order); err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
+	s.broadcastOrderStatus(order, "order_delivered")
+	return s.repo.GetByID(ctx, orderID)
 }
 
 // CheckLineAvailability returns the candidate instances at the given headquarter for an item

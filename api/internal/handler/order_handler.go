@@ -163,6 +163,38 @@ func (h *OrderHandler) Fulfill(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
+// Deliver POST /orders/:id/deliver — confirms physical delivery of a refill order.
+// Accessible by inventory_admin or the order's requester volunteer.
+func (h *OrderHandler) Deliver(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid order id"})
+		return
+	}
+	userID, _ := currentUserID(c)
+
+	// Load order to check requester before calling service (for non-admin callers).
+	order, err := h.service.GetOrderByID(context.Background(), id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	isAdmin := auth.HasAnyRole(c, "inventory_admin")
+	isRequester := order.RequesterVolunteer != nil && order.RequesterVolunteer.UserFK == userID
+	if !isAdmin && !isRequester {
+		c.JSON(http.StatusForbidden, gin.H{"error": "only the requester or an inventory admin may confirm delivery"})
+		return
+	}
+
+	updated, err := h.service.DeliverOrder(context.Background(), id, userID)
+	if err != nil {
+		c.JSON(orderErrStatus(err), gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, updated)
+}
+
 // Availability GET /headquarters/:id/availability?itemFK=...
 func (h *OrderHandler) Availability(c *gin.Context) {
 	hqID, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -192,11 +224,14 @@ func orderErrStatus(err error) int {
 	switch {
 	case errors.Is(err, service.ErrOrderNotFound):
 		return http.StatusNotFound
+	case errors.Is(err, service.ErrNotAuthorized):
+		return http.StatusForbidden
 	case errors.Is(err, service.ErrInvalidOrderStatus),
 		errors.Is(err, service.ErrInsufficientStock),
 		errors.Is(err, service.ErrInstanceWrongLocation),
 		errors.Is(err, service.ErrInstanceWrongItem),
-		errors.Is(err, service.ErrFulfillmentUnderquoted):
+		errors.Is(err, service.ErrFulfillmentUnderquoted),
+		errors.Is(err, service.ErrNotRefillOrder):
 		return http.StatusBadRequest
 	default:
 		return http.StatusBadRequest

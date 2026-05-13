@@ -336,7 +336,7 @@ class _AddItemSheetState extends State<_AddItemSheet> {
     final unit = _selectedItem?.unitOfMeasure ?? 'unidad';
     return Padding(
       padding: EdgeInsets.only(
-        bottom: mediaQuery.viewInsets.bottom,
+        bottom: mediaQuery.viewInsets.bottom + mediaQuery.padding.bottom + 16,
         left: 16,
         right: 16,
         top: 16,
@@ -390,9 +390,11 @@ class _AddItemSheetState extends State<_AddItemSheet> {
                 children: [
                   Icon(Icons.info_outline, size: 18, color: Colors.grey[600]),
                   const SizedBox(width: 8),
-                  Text(
-                    'Cantidad fija: 1 $unit (unidad individual)',
-                    style: TextStyle(color: Colors.grey[700]),
+                  Expanded(
+                    child: Text(
+                      'Cantidad fija: 1 $unit (unidad individual)',
+                      style: TextStyle(color: Colors.grey[700]),
+                    ),
                   ),
                 ],
               ),

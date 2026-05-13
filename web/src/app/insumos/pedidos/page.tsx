@@ -72,6 +72,7 @@ export default function PedidosPage() {
       approved: 0,
       rejected: 0,
       fulfilled: 0,
+      delivered: 0,
       cancelled: 0,
     };
     for (const o of orders) c[o.status] = (c[o.status] ?? 0) + 1;
@@ -126,6 +127,7 @@ export default function PedidosPage() {
             <SelectItem key="approved">Aprobados</SelectItem>
             <SelectItem key="rejected">Rechazados</SelectItem>
             <SelectItem key="fulfilled">Cumplidos</SelectItem>
+            <SelectItem key="delivered">Entregados</SelectItem>
             <SelectItem key="cancelled">Cancelados</SelectItem>
           </Select>
         </div>

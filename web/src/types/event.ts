@@ -1,6 +1,7 @@
 import { EventType } from "./eventType";
 import { Institution } from "./institution";
 import { Headquarters } from "./headquarters";
+import { Volunteer } from "./volunteer";
 
 export type Event = {
   id: number;
@@ -28,6 +29,11 @@ export type CreateEventRequest = {
   eventTypeFK: number;
   institutionLocationFK?: number;
   headquarterLocationFK?: number;
+};
+
+export type MandatoryEventMissed = {
+  event: Event;
+  missedVolunteers: Volunteer[];
 };
 
 export type UpdateEventRequest = {

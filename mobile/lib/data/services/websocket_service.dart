@@ -56,11 +56,16 @@ class WebSocketService {
 
       _channel!.stream.listen(
         (message) {
-          try {
-            final data = json.decode(message as String) as Map<String, dynamic>;
-            _messageController?.add(data);
-          } catch (e) {
-            debugPrint('Error parsing WebSocket message: $e');
+          final parts = (message as String).split('\n');
+          for (final part in parts) {
+            final trimmed = part.trim();
+            if (trimmed.isEmpty) continue;
+            try {
+              final data = json.decode(trimmed) as Map<String, dynamic>;
+              _messageController?.add(data);
+            } catch (e) {
+              debugPrint('Error parsing WebSocket message: $e');
+            }
           }
         },
         onError: (error) {

@@ -599,83 +599,132 @@ Para dar cumplimiento a la agenda institucional (RF-W9), se implementó el módu
 
 \subsubsection{Trazabilidad y Alertas del Sistema}
 
+El sistema emite alertas automáticas por correo electrónico ante eventos críticos relacionados con el inventario y la agenda institucional.
+
+\paragraph{Alertas de Inventario}
+
+Cuando un insumo está próximo a vencer o su stock cae por debajo del umbral configurado, el sistema notifica a los responsables según la ubicación del insumo. Si el insumo pertenece al kit personal de un voluntario, la alerta se envía únicamente a dicho voluntario (Figura~\ref{fig:mail-inventario-personal}). Si el insumo pertenece a una sede, la notificación llega a todos los responsables designados de esa sede (Figura~\ref{fig:mail-inventario-sede}). Si pertenece a una institución, se notifica a todos los responsables de dicha institución (Figura~\ref{fig:mail-inventario-institucion}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/mail-inventario-personal.png}
+    \caption{Alerta de inventario enviada al voluntario dueño del insumo}
+    \label{fig:mail-inventario-personal}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/mail-inventario-sede.png}
+    \caption{Alerta de inventario a responsables de sede}
+    \label{fig:mail-inventario-sede}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/mail-inventario-institucion.png}
+    \caption{Alerta de inventario a responsables de institución}
+    \label{fig:mail-inventario-institucion}
+\end{figure}
+
+\paragraph{Alertas de Nuevos Eventos}
+
+Cuando un administrador publica un nuevo evento o capacitación, el sistema envía una notificación por correo a todos los voluntarios activos de la organización, invitándolos a inscribirse. La Figura~\ref{fig:mail-evento} muestra el formato de dicho correo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/mail-evento.png}
+    \caption{Notificación por correo de nuevo evento publicado}
+    \label{fig:mail-evento}
+\end{figure}
+
 \subsection{Interfaces de la Aplicación Móvil}
 
-% En esta subsección se presentan las capturas de pantalla de la aplicación móvil, diseñada como la herramienta principal para los voluntarios en campo. La interfaz prioriza la usabilidad en contextos de emergencia y facilita la carga de datos, gestión de inventario y organización personal.
+En esta subsección se presentan las capturas de pantalla de la aplicación móvil, diseñada como la herramienta principal para los voluntarios en campo. La interfaz prioriza la usabilidad en contextos de emergencia y facilita la carga de datos, gestión de inventario y organización personal.
 
-% El \textit{dashboard} principal es la pantalla de inicio que los voluntarios visualizan tras autenticarse. Esta interfaz muestra un resumen de las emergencias asignadas, permitiendo un acceso rápido a la información operativa.
+\subsubsection{Dashboard Principal}
 
-% La Figura~\ref{fig:mobile-dashboard} muestra el estado del \textit{dashboard} sin emergencias asignadas, proporcionando una experiencia clara y directa. La Figura~\ref{fig:mobile-dashboard-con-emerg} ilustra el estado con emergencias activas, listando información vital como dirección y fecha, y permitiendo el acceso rápido para iniciar el reporte médico.
+El \textit{dashboard} es la pantalla de inicio que los voluntarios visualizan tras autenticarse. La Figura~\ref{fig:mobile-dashboard-con-emerg} ilustra el estado con emergencias activas, listando información vital como dirección y fecha, y permitiendo el acceso rápido para iniciar el reporte médico.
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-dashboard.png}
-%     \caption{Dashboard de la aplicación móvil sin emergencias asignadas}
-%     \label{fig:mobile-dashboard}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figs/mobile-dashboard-con-emerg.jpeg}
+    \caption{Dashboard de la aplicación móvil con emergencias asignadas}
+    \label{fig:mobile-dashboard-con-emerg}
+\end{figure}
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-dashboard-con-emerg.jpeg}
-%     \caption{Dashboard de la aplicación móvil con emergencias asignadas}
-%     \label{fig:mobile-dashboard-con-emerg}
-% \end{figure}
+\subsubsection{Detalle de Emergencia y Reporte Médico}
 
-% \subsubsection{Registro de Reportes Médicos y Firma Digital}
+Al seleccionar una emergencia, el voluntario accede a la información completa del paciente, dirección y datos del evento. Las Figuras~\ref{fig:mobile-emergencia-1} y \ref{fig:mobile-emergencia-2} muestran estas pantallas. Desde allí, se inicia el flujo de carga del reporte médico (RF-A1, RF-A3, RF-A4), cuyo detalle completo se presenta en el \textbf{Anexo D: Flujo Completo de Reporte Médico Móvil}.
 
-% Para satisfacer la necesidad de un registro inmediato en campo (RF-A1 y RF-A3), la aplicación cuenta con un flujo guiado de carga de reportes. La Figura~\ref{fig:mobile-reporte-inicio} muestra la pantalla principal de este formulario modular. Debido a la exhaustividad de los datos médicos recopilados, el flujo completo consta de múltiples pantallas que pueden consultarse en el \textbf{Anexo B: Flujo Completo de Reporte Médico Móvil}. 
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-emergencia-1.jpeg}
+        \caption{Detalle de emergencia asignada}
+        \label{fig:mobile-emergencia-1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-emergencia-2.jpeg}
+        \caption{Información del paciente en la emergencia}
+        \label{fig:mobile-emergencia-2}
+    \end{minipage}
+\end{figure}
 
-% Adicionalmente, cumpliendo con el RF-A4, la Figura~\ref{fig:mobile-firma} presenta la interfaz que permite capturar la firma digital del paciente o familiar directamente sobre la pantalla del dispositivo, validando legalmente la atención brindada.
+\subsubsection{Gestión de Mi Kit e Inventario Personal}
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-reporte-inicio.png}
-%     \caption{Pantalla principal de carga de reporte médico}
-%     \label{fig:mobile-reporte-inicio}
-% \end{figure}
+La aplicación permite a los voluntarios administrar los insumos de su mochila personal (RF-A2). La Figura~\ref{fig:mobile-inventario} muestra la consulta de stock actual. Además, el sistema facilita la reposición operativa permitiendo enviar pedidos directos a la sede central (RF-A6), tal como se observa en la Figura~\ref{fig:mobile-pedidos-de-inventario}.
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-firma.png}
-%     \caption{Captura de firma digital del paciente en campo}
-%     \label{fig:mobile-firma}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-inventario.jpeg}
+        \caption{Consulta de stock del kit personal}
+        \label{fig:mobile-inventario}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-pedidos-de-inventario.jpeg}
+        \caption{Solicitud de reposición de insumos}
+        \label{fig:mobile-pedidos-de-inventario}
+    \end{minipage}
+\end{figure}
 
-% \subsubsection{Gestión de Mi Kit e Inventario Personal}
+\subsubsection{Agenda Personal y Eventos}
 
-% La aplicación permite a los voluntarios administrar los insumos de su mochila personal (RF-A2). La Figura~\ref{fig:mobile-inventario} muestra la consulta de stock actual. Además, el sistema facilita la reposición operativa permitiendo enviar pedidos directos a la sede central (RF-A6), tal como se observa en la Figura~\ref{fig:mobile-pedidos}.
+Para fomentar la participación en capacitaciones, la aplicación incluye un módulo de eventos. La Figura~\ref{fig:mobile-eventos} muestra la agenda personal del voluntario, permitiéndole inscribirse a las capacitaciones publicadas por la sede central (RF-A7, RF-A8).
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-inventario.png}
-%     \caption{Consulta de stock del kit personal}
-%     \label{fig:mobile-inventario}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figs/mobile-eventos.jpeg}
+    \caption{Agenda personal e inscripción a eventos}
+    \label{fig:mobile-eventos}
+\end{figure}
 
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-pedidos.png}
-%     \caption{Interfaz de solicitud de reposición de insumos}
-%     \label{fig:mobile-pedidos}
-% \end{figure}
+\subsubsection{Perfil y Directorio de Voluntarios}
 
-% \subsubsection{Agenda Personal y Notificaciones}
+La Figura~\ref{fig:mobile-perfil} muestra la pantalla de perfil del voluntario, donde puede consultar sus datos personales y estado de actividad. La Figura~\ref{fig:mobile-voluntarios} presenta el directorio de voluntarios de la organización.
 
-% Finalmente, para fomentar la participación y el mantenimiento de los kits, la aplicación incluye un módulo de notificaciones y calendario. La Figura~\ref{fig:mobile-notificaciones} ilustra cómo el voluntario recibe alertas sobre el vencimiento próximo de sus insumos (RF-A5) y notificaciones de nuevos eventos (RF-A8). La Figura~\ref{fig:mobile-agenda} muestra la agenda personal del voluntario, permitiéndole inscribirse a las capacitaciones publicadas por la sede central (RF-A7).
-
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-notificaciones.png}
-%     \caption{Centro de alertas y notificaciones}
-%     \label{fig:mobile-notificaciones}
-% \end{figure}
-
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.5\textwidth]{figs/mobile-agenda.png}
-%     \caption{Agenda personal e inscripción a eventos}
-%     \label{fig:mobile-agenda}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-perfil.jpeg}
+        \caption{Perfil del voluntario}
+        \label{fig:mobile-perfil}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-voluntarios.jpeg}
+        \caption{Directorio de voluntarios}
+        \label{fig:mobile-voluntarios}
+    \end{minipage}
+\end{figure}
 
 \clearpage
 
@@ -1781,5 +1830,171 @@ Adicionalmente a los casos de prueba técnicos, se realizarán sesiones de valid
     \item[Triage] Proceso de clasificación y priorización de pacientes en emergencias médicas según la urgencia de su condición.
     \item[User Stories] Descripciones simples y concretas de funcionalidades desde la perspectiva del usuario final.
 \end{description}
+
+\clearpage
+\section*{Anexo D: Flujo Completo de Reporte Médico Móvil}
+\addcontentsline{toc}{section}{Anexo D: Flujo Completo de Reporte Médico Móvil}
+
+Esta sección presenta el flujo completo de carga de un reporte médico desde la aplicación móvil (RF-A1, RF-A3, RF-A4). El formulario está dividido en múltiples pantallas modulares para facilitar la carga de datos en contextos de emergencia.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-1.jpeg}
+        \caption{Reporte médico — pantalla 1}
+        \label{fig:mobile-reporte-1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-2.jpeg}
+        \caption{Reporte médico — pantalla 2}
+        \label{fig:mobile-reporte-2}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-3a.jpeg}
+        \caption{Reporte médico — pantalla 3a}
+        \label{fig:mobile-reporte-3a}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-3b.jpeg}
+        \caption{Reporte médico — pantalla 3b}
+        \label{fig:mobile-reporte-3b}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-3c.jpeg}
+        \caption{Reporte médico — pantalla 3c}
+        \label{fig:mobile-reporte-3c}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-4a.jpeg}
+        \caption{Reporte médico — pantalla 4a}
+        \label{fig:mobile-reporte-4a}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-4b.jpeg}
+        \caption{Reporte médico — pantalla 4b}
+        \label{fig:mobile-reporte-4b}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-5a.jpeg}
+        \caption{Reporte médico — pantalla 5a}
+        \label{fig:mobile-reporte-5a}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-5b.jpeg}
+        \caption{Reporte médico — pantalla 5b}
+        \label{fig:mobile-reporte-5b}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-6a.jpeg}
+        \caption{Reporte médico — pantalla 6a}
+        \label{fig:mobile-reporte-6a}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-6b.jpeg}
+        \caption{Reporte médico — pantalla 6b}
+        \label{fig:mobile-reporte-6b}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-7a.jpeg}
+        \caption{Reporte médico — pantalla 7a}
+        \label{fig:mobile-reporte-7a}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-7b.jpeg}
+        \caption{Reporte médico — pantalla 7b}
+        \label{fig:mobile-reporte-7b}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-8.jpeg}
+        \caption{Reporte médico — pantalla 8}
+        \label{fig:mobile-reporte-8}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-9.jpeg}
+        \caption{Reporte médico — pantalla 9}
+        \label{fig:mobile-reporte-9}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-11.jpeg}
+        \caption{Reporte médico — pantalla 11}
+        \label{fig:mobile-reporte-11}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-visualizacion-1.jpeg}
+        \caption{Visualización de reporte — pantalla 1}
+        \label{fig:mobile-reporte-visualizacion-1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/mobile-reporte-visualizacion-2.jpeg}
+        \caption{Visualización de reporte — pantalla 2}
+        \label{fig:mobile-reporte-visualizacion-2}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figs/mobile-reporte-visualizacion-3.jpeg}
+    \caption{Visualización de reporte — pantalla 3}
+    \label{fig:mobile-reporte-visualizacion-3}
+\end{figure}
 
 \end{document}

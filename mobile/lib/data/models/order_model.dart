@@ -1,4 +1,5 @@
 import 'headquarters_model.dart';
+import 'institution_model.dart';
 import 'inventory_instance_model.dart';
 import 'item_model.dart';
 import 'volunteer_model.dart';
@@ -8,6 +9,7 @@ class OrderStatus {
   static const String approved = 'approved';
   static const String rejected = 'rejected';
   static const String fulfilled = 'fulfilled';
+  static const String delivered = 'delivered';
   static const String cancelled = 'cancelled';
 }
 
@@ -110,15 +112,22 @@ class OrderModel {
   final int id;
   final int requesterVolunteerFK;
   final int sourceHeadquarterFK;
-  final int destinationVolunteerFK;
+  final int? destinationVolunteerFK;
+  final int? destinationInstitutionFK;
+  final int? destinationHeadquarterFK;
   final String status;
   final DateTime? requestedAt;
   final DateTime? decidedAt;
   final String? decisionReason;
   final DateTime? fulfilledAt;
+  final DateTime? deliveredAt;
+  final int? deliveredByUserFK;
   final String? notes;
+  final DateTime? deletedAt;
   final Volunteer? requesterVolunteer;
   final Volunteer? destinationVolunteer;
+  final Institution? destinationInstitution;
+  final Headquarters? destinationHeadquarter;
   final Headquarters? sourceHeadquarter;
   final List<OrderLineModel> lines;
 
@@ -126,18 +135,28 @@ class OrderModel {
     required this.id,
     required this.requesterVolunteerFK,
     required this.sourceHeadquarterFK,
-    required this.destinationVolunteerFK,
+    this.destinationVolunteerFK,
+    this.destinationInstitutionFK,
+    this.destinationHeadquarterFK,
     required this.status,
     this.requestedAt,
     this.decidedAt,
     this.decisionReason,
     this.fulfilledAt,
+    this.deliveredAt,
+    this.deliveredByUserFK,
     this.notes,
+    this.deletedAt,
     this.requesterVolunteer,
     this.destinationVolunteer,
+    this.destinationInstitution,
+    this.destinationHeadquarter,
     this.sourceHeadquarter,
     this.lines = const [],
   });
+
+  bool get isRefillOrder =>
+      destinationInstitutionFK != null || destinationHeadquarterFK != null;
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     return OrderModel(
@@ -147,20 +166,36 @@ class OrderModel {
       sourceHeadquarterFK:
           _parseId(json['sourceHeadquarterFK'] ?? json['source_headquarter_fk']) ?? 0,
       destinationVolunteerFK:
-          _parseId(json['destinationVolunteerFK'] ?? json['destination_volunteer_fk']) ?? 0,
+          _parseId(json['destinationVolunteerFK'] ?? json['destination_volunteer_fk']),
+      destinationInstitutionFK:
+          _parseId(json['destinationInstitutionFK'] ?? json['destination_institution_fk']),
+      destinationHeadquarterFK:
+          _parseId(json['destinationHeadquarterFK'] ?? json['destination_headquarter_fk']),
       status: (json['status'] ?? OrderStatus.pending).toString(),
       requestedAt: _parseDate(json['requestedAt'] ?? json['requested_at']),
       decidedAt: _parseDate(json['decidedAt'] ?? json['decided_at']),
       decisionReason: json['decisionReason']?.toString() ??
           json['decision_reason']?.toString(),
       fulfilledAt: _parseDate(json['fulfilledAt'] ?? json['fulfilled_at']),
+      deliveredAt: _parseDate(json['deliveredAt'] ?? json['delivered_at']),
+      deliveredByUserFK:
+          _parseId(json['deliveredByUserFK'] ?? json['delivered_by_user_fk']),
       notes: json['notes']?.toString(),
+      deletedAt: _parseDate(json['deletedAt'] ?? json['deleted_at']),
       requesterVolunteer: json['requesterVolunteer'] is Map<String, dynamic>
           ? Volunteer.fromJson(json['requesterVolunteer'])
           : null,
       destinationVolunteer: json['destinationVolunteer'] is Map<String, dynamic>
           ? Volunteer.fromJson(json['destinationVolunteer'])
           : null,
+      destinationInstitution:
+          json['destinationInstitution'] is Map<String, dynamic>
+              ? Institution.fromJson(json['destinationInstitution'])
+              : null,
+      destinationHeadquarter:
+          json['destinationHeadquarter'] is Map<String, dynamic>
+              ? Headquarters.fromJson(json['destinationHeadquarter'])
+              : null,
       sourceHeadquarter: json['sourceHeadquarter'] is Map<String, dynamic>
           ? Headquarters.fromJson(json['sourceHeadquarter'])
           : null,

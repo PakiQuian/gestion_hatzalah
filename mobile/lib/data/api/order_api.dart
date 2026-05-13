@@ -105,6 +105,23 @@ class OrderApi {
     throw Exception('Failed to create order: ${response.statusCode}');
   }
 
+  /// Confirm physical delivery of a fulfilled refill order.
+  Future<OrderModel> deliver(int id, {String? token}) async {
+    final dio = ApiClient.I.dio;
+    final headers =
+        token != null ? ApiConfig.getAuthHeaders(token) : ApiConfig.headers;
+
+    final response = await dio.post(
+      '/orders/$id/deliver',
+      options: Options(headers: headers),
+    );
+
+    if (response.statusCode == 200) {
+      return OrderModel.fromJson(response.data);
+    }
+    throw Exception('Failed to deliver order: ${response.statusCode}');
+  }
+
   /// Per (headquarter, item) availability, used by the create-order screen
   /// to warn the user when the selected HQ doesn't carry enough stock.
   Future<AvailabilitySummary> getAvailability({

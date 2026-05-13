@@ -3,7 +3,9 @@ import {
   getReportById as apiGetReportById,
   getReportByReportNumber as apiGetReportByReportNumber,
   getReportByEmergencyId as apiGetReportByEmergencyId,
+  getConsumptionLogsByReport as apiGetConsumptionLogsByReport,
 } from "@/api/reports";
+import { ConsumptionLog } from "@/types/consumptionLog";
 import { Report } from "@/types/report";
 
 export const getReports = async (startDate?: string, endDate?: string): Promise<Report[]> => {
@@ -24,4 +26,10 @@ export const getReportByEmergencyId = async (
   emergencyId: number
 ): Promise<Report> => {
   return await apiGetReportByEmergencyId(emergencyId);
+};
+
+export const getConsumptionLogsByReport = async (
+  reportId: number
+): Promise<ConsumptionLog[]> => {
+  return await apiGetConsumptionLogsByReport(reportId);
 };
