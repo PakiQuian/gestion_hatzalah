@@ -141,7 +141,7 @@ La solución planteada consiste en el desarrollo de dos aplicaciones complementa
 La aplicación web será utilizada por los distintos responsables de la organización en función de sus roles: gestión de inventarios, administración de eventos y capacitaciones, y administración de voluntarios (registro, validación, altas).
 
 \subparagraph{Autenticación y gestión de usuarios administradores.}
-El sistema implementará un sistema de autenticación seguro para los administradores mediante JWT (JSON Web Token). Los usuarios administradores serán creados y gestionados por un superadministrador o mediante un proceso de registro inicial validado. Cada administrador tendrá un perfil asociado que determinará sus permisos y acceso a funcionalidades específicas del sistema. La autenticación incluirá:
+El sistema implementará un sistema de autenticación seguro para todos los usuarios (administradores y voluntarios) mediante JWT (JSON Web Token). Los usuarios administradores serán creados y gestionados por un superadministrador o mediante un proceso de registro inicial validado. Cada administrador tendrá un perfil asociado que determinará sus permisos y acceso a funcionalidades específicas del sistema. La autenticación incluirá:
 \begin{itemize}
     \item Registro inicial de administradores con validación por parte de superadministradores.
     \item Login seguro con credenciales (email y contraseña) protegidas mediante hash.
@@ -163,21 +163,25 @@ El diseño considera distintos perfiles de usuario, de modo que cada administrad
 La aplicación móvil será la principal herramienta para los voluntarios en el terreno. Desde allí podrán:
 \begin{itemize}
     \item Acceder a las emergencias médicas registradas a las cuales el voluntario fue asignado.
-    \item Completar \textit{reportes} médicos. Actualmente, aunque la planilla oficial de la organización posee decenas de campos, los voluntarios suelen completar solo algunos generando un ida y vuelta entre el voluntario y la organización por la falta de información crítica. Por ello, la aplicación exigirá la obligatoriedad de dichos campos, priorizando rapidez y facilidad de uso en contextos de emergencia, pero posibilitando el ingreso del resto de los datos no prioritarios.
-    \item Al finalizar el \textit{reporte}, tendrán la opción (no obligatoria) de registrar los insumos utilizados durante la atención. Esta funcionalidad busca mejorar la trazabilidad de los elementos de cada mochila de voluntario, aunque se reconoce que en la práctica muchos voluntarios no suelen informar este aspecto por resultarles tedioso.
+    \item Completar \textit{reportes} médicos. Actualmente, aunque la planilla oficial de la organización posee decenas de campos, los voluntarios suelen completar solo algunos, generando retrasos operativos y la necesidad de comunicaciones adicionales entre el voluntario y la organización por la falta de información crítica. Por ello, la aplicación exigirá la obligatoriedad de dichos campos, priorizando rapidez y facilidad de uso en contextos de emergencia, pero posibilitando el ingreso del resto de los datos no prioritarios.
+    \item Al finalizar el \textit{reporte}, tendrán la opción (no obligatoria) de registrar los insumos utilizados durante la atención. Esta funcionalidad busca mejorar la trazabilidad de los elementos de cada mochila de voluntario, aunque se reconoce que en la práctica existe una baja adopción de este registro debido a la alta fricción en la interfaz manual anterior.
     \item Gestionar su inventario personal de insumos, con alertas de vencimientos y pedidos a la sede central.
     \item Gestionar su agenda personal y grupal, con inscripción a eventos y capacitaciones organizadas por la sede central.
     \item Recibir notificaciones de nuevos eventos, capacitaciones y alertas importantes.
 \end{itemize}
 
-\paragraph{Compatibilidad y exportación de documentos.}
-La solución implementada se consolida como la plataforma central y autónoma para la gestión integral de la organización. No obstante, para garantizar la transición digital y la compatibilidad con los procesos administrativos e históricos de la ONG, el sistema permite que los \textit{reportes} médicos generados desde la aplicación móvil se exporten automáticamente en formato PDF. Estos archivos replican fielmente la estructura y los campos de la planilla física utilizada tradicionalmente por la institución. Esta funcionalidad asegura la disponibilidad de la información en formatos estandarizados, permitiendo su archivo externo o impresión sin requerir la duplicación de esfuerzos manuales y facilitando el cumplimiento de requerimientos documentales previos.
+\paragraph{Reemplazo Total de Sistemas Legacy y Autonomía Operativa.}
+El sistema propuesto sustituye íntegramente las herramientas digitales y procesos manuales previos de la ONG, descartando cualquier tipo de sincronización o integración técnica con sistemas heredados. La continuidad administrativa y la compatibilidad con el archivo histórico se garantizan exclusivamente mediante la exportación automatizada de reportes médicos a formato PDF, los cuales replican fielmente la estructura de la planilla física tradicional.
+
+\medskip
+
+Es imperativo aclarar que esta modernización se centra en la gestión de datos, trazabilidad de insumos y registros clínicos, pero no altera el flujo de contacto inicial y despacho de voluntarios. La comunicación operativa continuará realizándose mediante radiofrecuencia (walkie-talkies), ya que este canal ha demostrado ser el método más ágil, robusto y confiable para la movilización inmediata en situaciones de emergencia crítica. De esta manera, la solución se acopla al protocolo de comunicación vigente por su alta eficacia probada, limitando el reemplazo tecnológico a los módulos de reportes, inventario y administración central.
 
 \paragraph{Gestión de inventario.}
 Aunque la organización ya cuenta con un módulo de inventario en su sistema actual, se constató que este no se utiliza en la práctica. Por lo tanto, se realizará una investigación para comprender las causas de esta falta de adopción. A partir de los problemas identificados, se desarrollará un módulo de inventario propio, que inicialmente cubrirá las necesidades más urgentes: pedidos de insumos por parte de los voluntarios (actualmente realizados de forma informal por correo electrónico o mensajería instantánea) y el control de mochilas distribuidas en instituciones externas. A futuro, este módulo podrá extenderse para resolver las demás dificultades que se detecten.
 \medskip
 
-En conjunto, esta solución busca optimizar los procesos internos de la ONG, reducir la fricción en la carga de información y mejorar la trazabilidad de insumos y emergencias, garantizando al mismo tiempo la integración con los sistemas ya existentes.
+En conjunto, esta solución busca optimizar los procesos internos de la ONG, reducir la fricción en la carga de información y mejorar la trazabilidad de insumos y emergencias, consolidándose como una plataforma autónoma que reemplaza de manera integral a las herramientas previamente utilizadas.
 
 \clearpage
 
@@ -195,15 +199,15 @@ Definición del proyecto y requerimientos & \cellcolor{blue!20} & \cellcolor{blu
 
 Diseño de arquitectura y prototipado (móvil + web) &  & \cellcolor{blue!20} & \cellcolor{blue!20} &  &  &  &  &  &  &  \\ \hline
 
-\textbf{Desarrollo App móvil – MVP} (\textit{reportes} básicos + inventario personal simple) &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  &  \\ \hline
+\textbf{Desarrollo App móvil – Versión Inicial} (\textit{reportes} básicos + inventario personal simple) &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  &  \\ \hline
 
-\textbf{Desarrollo App web – MVP} (gestión mínima de insumos + registro voluntarios) &  &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  \\ \hline
+\textbf{Desarrollo App web – Versión Inicial} (gestión mínima de insumos + registro voluntarios) &  &  &  & \cellcolor{green!20} & \cellcolor{green!20} &  &  &  &  &  \\ \hline
 
-Pruebas internas y validación del MVP (móvil + web) &  &  &  &  & \cellcolor{green!20} &  &  &  &  &  \\ \hline
+Pruebas internas y validación de la Versión Inicial (móvil + web) &  &  &  &  & \cellcolor{green!20} &  &  &  &  &  \\ \hline
 
-\textbf{Desarrollo App móvil – Producto Final} (agendas, alertas, procedimientos) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
+\textbf{Desarrollo App móvil – Versión Release} (agendas, alertas, procedimientos) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
 
-\textbf{Desarrollo App web – Producto Final} (inventario completo, equipos médicos, trazabilidad) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
+\textbf{Desarrollo App web – Versión Release} (inventario completo, equipos médicos, trazabilidad) &  &  &  &  & \cellcolor{yellow!30} & \cellcolor{yellow!30} & \cellcolor{yellow!30} &  &  &  \\ \hline
 
 Integración y pruebas de sistema (performance, seguridad, usabilidad) &  &  &  &  &  &  & \cellcolor{red!20} & \cellcolor{red!20} &  &  \\ \hline
 
@@ -217,11 +221,11 @@ Mantenimiento y mejoras continuas &  &  &  &  &  &  &  &  & \cellcolor{gray!20} 
 
 \clearpage
 
-El desarrollo del proyecto se estructuró en hitos incrementales para asegurar una correcta validación. Para la segunda entrega, se consolidó un Producto Mínimo Viable (MVP) que incluyó las funcionalidades esenciales para el registro de reportes médicos y la gestión básica de inventario en la aplicación móvil, respaldado por un backend (API) completamente funcional. A su vez, se implementó una interfaz web inicial orientada al registro de emergencias, la asignación de voluntarios y la visualización de los reportes emitidos. Este MVP fue fundamental para validar la solución con los usuarios finales y realizar ajustes arquitectónicos y de usabilidad basados en su feedback temprano.
+El desarrollo del proyecto se estructuró en hitos incrementales para asegurar una correcta validación. Durante la fase inicial de desarrollo, se consolidó una primera versión funcional que incluyó las características esenciales para el registro de reportes médicos y la gestión básica de inventario en la aplicación móvil, respaldada por un backend (API) completamente operativo. A su vez, se implementó una interfaz web inicial orientada al registro de emergencias, la asignación de voluntarios y la visualización de los reportes emitidos. Esta primera iteración fue fundamental para validar la solución con los usuarios finales y realizar ajustes arquitectónicos y de usabilidad basados en su feedback temprano.
 
 \medskip
 
-Para esta tercera y última entrega, el documento presenta el desarrollo y la consolidación del Producto Final. Esta fase abarca la implementación de todas las funcionalidades avanzadas detalladas en los requerimientos: la gestión de agendas, notificaciones y procedimientos; así como el módulo de inventario integral, la trazabilidad completa de equipos médicos y la gestión avanzada de voluntarios en la plataforma web. Asimismo, esta etapa final contempla la integración total de los servicios, la ejecución de pruebas exhaustivas (rendimiento, seguridad y usabilidad) y el despliegue definitivo de la solución.
+Como resultado de este proceso evolutivo, el documento presenta el desarrollo y la consolidación del Producto Final. Esta fase de escalado y cierre abarca la implementación de todas las funcionalidades avanzadas detalladas en los requerimientos: la gestión de agendas, notificaciones y procedimientos; así como el módulo de inventario integral, la trazabilidad completa de equipos médicos y la gestión avanzada de voluntarios en la plataforma web. Asimismo, esta etapa definitiva contempla la integración total de los servicios, la ejecución de pruebas exhaustivas (rendimiento, seguridad y usabilidad) y el despliegue en producción de la solución.
 
 \clearpage
 
@@ -248,9 +252,9 @@ Durante la ejecución, se monitorearon y gestionaron los siguientes riesgos oper
 
     \item \textbf{Disponibilidad del contacto con la organización:} Frente a festividades o eventos especiales que redujeron la ventana de validación, se anticipó el relevamiento de requerimientos críticos y se flexibilizó el calendario de demostraciones.
 
-    \item \textbf{Agotamiento y carga académica del equipo:} Al tratarse de un entorno académico con fluctuaciones en la carga horaria, se aplicó una planificación de capacidad flexible, redistribuyendo las tareas más complejas durante los picos de exámenes y entregas.
+    \item \textbf{Fluctuaciones en la disponibilidad del equipo de desarrollo:} Se aplicó una planificación de capacidad flexible, redistribuyendo las tareas más complejas durante los picos de menor disponibilidad operativa del equipo.
 
-    \item \textbf{Complejidad en la integración con el sistema existente:} Se abordó de manera incremental. Para evitar bloqueos tempranos, se implementó inicialmente una solución de exportación manual a PDF, escalando hacia una sincronización progresiva.
+    \item \textbf{Resistencia a la transición digital / Dependencia del papel:} Se abordó de manera incremental. Para evitar rechazo por parte de la administración y mantener la compatibilidad con el archivo histórico de la ONG, se implementó la exportación automática de reportes a un PDF estandarizado que replica la planilla física, sirviendo como puente entre el proceso analógico y el nuevo sistema digital.
 
     \item \textbf{Baja adopción por parte de los usuarios finales (Voluntarios):} Para minimizar la fricción frente al cambio tecnológico, el desarrollo se centró fuertemente en la usabilidad (UX/UI). Se diseñaron interfaces intuitivas y se contemplaron sesiones piloto para demostrar el valor añadido frente al proceso manual.
 \end{itemize}
@@ -272,8 +276,8 @@ Para garantizar la mantenibilidad y robustez de la solución, la gestión se com
 
 \subsection{Requerimientos funcionales}
 
-\subsubsection{MVP}
-El Producto Mínimo Viable debe ser lo suficientemente simple para garantizar un primer funcionamiento, permitiendo validar la solución en la organización y promover su adopción inicial. Incluye:
+\subsubsection{Versión Funcional Inicial (Primera Iteración)}
+Esta primera iteración funcional debe contemplar las características esenciales, permitiendo validar la solución en la organización y promover su adopción inicial. Incluye:
 
 \paragraph{Aplicación móvil (voluntarios)}
 \begin{itemize}
@@ -290,7 +294,7 @@ El Producto Mínimo Viable debe ser lo suficientemente simple para garantizar un
     \item \textbf{RF-W5.} Asignación de insumos a voluntarios.
 \end{itemize}
 
-\subsubsection{Producto Final}
+\subsubsection{Versión Release (Producto Completo)}
 El producto completo ampliará las funcionalidades, integrando todas las áreas de gestión que la organización requiere. Incluye:
 
 \paragraph{Aplicación móvil (voluntarios)}
@@ -390,7 +394,7 @@ Los requerimientos no funcionales se presentan en orden de prioridad, dado que c
 
 \section{Documentación de Interfaces}
 
-En esta sección se presentan se describen las interacciónes entre los diferentes actores y sistemas involucrados, así como el flujo de información a través de las interfaces definidas.
+En esta sección se describen las interacciónes entre los diferentes actores y sistemas involucrados, así como el flujo de información a través de las interfaces definidas.
 
 \subsection{Flujo principal de la información}
 
@@ -597,46 +601,6 @@ Para dar cumplimiento a la agenda institucional (RF-W9), se implementó el módu
     \label{fig:web-agenda}
 \end{figure}
 
-\subsubsection{Trazabilidad y Alertas del Sistema}
-
-El sistema emite alertas automáticas por correo electrónico ante eventos críticos relacionados con el inventario y la agenda institucional.
-
-\paragraph{Alertas de Inventario}
-
-Cuando un insumo está próximo a vencer o su stock cae por debajo del umbral configurado, el sistema notifica a los responsables según la ubicación del insumo. Si el insumo pertenece al kit personal de un voluntario, la alerta se envía únicamente a dicho voluntario (Figura~\ref{fig:mail-inventario-personal}). Si el insumo pertenece a una sede, la notificación llega a todos los responsables designados de esa sede (Figura~\ref{fig:mail-inventario-sede}). Si pertenece a una institución, se notifica a todos los responsables de dicha institución (Figura~\ref{fig:mail-inventario-institucion}).
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{figs/mail-inventario-personal.png}
-    \caption{Alerta de inventario enviada al voluntario dueño del insumo}
-    \label{fig:mail-inventario-personal}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{figs/mail-inventario-sede.png}
-    \caption{Alerta de inventario a responsables de sede}
-    \label{fig:mail-inventario-sede}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{figs/mail-inventario-institucion.png}
-    \caption{Alerta de inventario a responsables de institución}
-    \label{fig:mail-inventario-institucion}
-\end{figure}
-
-\paragraph{Alertas de Nuevos Eventos}
-
-Cuando un administrador publica un nuevo evento o capacitación, el sistema envía una notificación por correo a todos los voluntarios activos de la organización, invitándolos a inscribirse. La Figura~\ref{fig:mail-evento} muestra el formato de dicho correo.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{figs/mail-evento.png}
-    \caption{Notificación por correo de nuevo evento publicado}
-    \label{fig:mail-evento}
-\end{figure}
-
 \subsection{Interfaces de la Aplicación Móvil}
 
 En esta subsección se presentan las capturas de pantalla de la aplicación móvil, diseñada como la herramienta principal para los voluntarios en campo. La interfaz prioriza la usabilidad en contextos de emergencia y facilita la carga de datos, gestión de inventario y organización personal.
@@ -726,12 +690,50 @@ La Figura~\ref{fig:mobile-perfil} muestra la pantalla de perfil del voluntario, 
     \end{minipage}
 \end{figure}
 
+\subsection{Interfaces de Notificación y Comunicación}
+
+Más allá de las aplicaciones cliente, el sistema integra un motor de notificaciones asíncronas que actúa como interfaz de comunicación directa con los usuarios. Este servicio, gestionado íntegramente desde el \textit{backend}, asegura la trazabilidad y el flujo de información mediante correos electrónicos automáticos.
+
+\subsubsection{Alertas Automáticas de Inventario}
+
+El sistema monitorea constantemente los niveles de stock y las fechas de vencimiento (RF-W8, RF-A5). Ante la detección de una anomalía, el motor de notificaciones despacha alertas específicas según la ubicación y responsabilidad del insumo:
+
+\begin{itemize}
+    \item \textbf{Gestión de Mochilas Personales:} Cuando un insumo del kit de un voluntario requiere atención, se envía una notificación privada al usuario (Figura~\ref{fig:mail-inventario-personal}). Esta alerta es el disparador para el proceso de reposición (RF-A6).
+    \item \textbf{Gestión de Sedes e Instituciones:} Para los insumos críticos en almacenes centrales o instituciones externas, el sistema notifica a los administradores responsables de dicha zona (Figuras~\ref{fig:mail-inventario-sede} y \ref{fig:mail-inventario-institucion}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/mail-inventario-personal.png}
+    \caption{Alerta de inventario enviada al voluntario responsable}
+    \label{fig:mail-inventario-personal}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/mail-inventario-sede.png}
+    \caption{Notificación de stock crítico enviada a responsables de sede}
+    \label{fig:mail-inventario-sede}
+\end{figure}
+
+\subsubsection{Comunicación de Agenda y Eventos}
+
+Como parte de la gestión integral de voluntarios (RF-A8), el sistema automatiza la difusión de nuevas actividades. Al publicarse un evento en la web, el \textit{backend} distribuye una invitación formal vía correo electrónico a todos los voluntarios (Figura~\ref{fig:mail-evento}), garantizando que la información llegue de manera efectiva independientemente del uso activo de la aplicación móvil.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/mail-evento.png}
+    \caption{Notificación automática de nueva capacitación disponible}
+    \label{fig:mail-evento}
+\end{figure}
+
 \clearpage
 
 \section{Arquitectura del Sistema}
 \label{arquitectura}
 
-En base a los requisitos funcionales y no funcionales definidos en la sección anterior, se plantea la siguiente arquitectura inicial para el proyecto. Esta se diseñó con el objetivo de garantizar seguridad, disponibilidad y usabilidad en contextos críticos como emergencias médicas.
+En base a los requisitos funcionales y no funcionales definidos en la sección anterior, se plantea la siguiente arquitectura de referencia para su despliegue en producción. Si bien la validación inicial del sistema se ejecuta en un entorno local simulado para optimizar costos operativos durante la fase de desarrollo, la Arquitectura de Referencia (Objetivo) presentada está diseñada para ser desplegada íntegramente en producción sobre el ecosistema de AWS. El modelo propuesto tiene como fin garantizar los niveles de seguridad, alta disponibilidad y escalabilidad que son estrictamente necesarios al operar en contextos críticos como la gestión de emergencias médicas.
 
 \begin{figure}[H]
     \centering
@@ -893,16 +895,15 @@ Los servicios de negocio encapsulan la lógica de dominio del sistema y actúan 
 
 Todos los servicios utilizan el patrón de repositorio para el acceso a datos, lo que permite mantener la lógica de negocio separada de los detalles de implementación de la base de datos. Además, se utiliza un patrón de Unit of Work para garantizar la consistencia transaccional en operaciones que involucran múltiples entidades.
 
-\subsubsection{Servicios de Integración}
+\subsubsection{Interoperabilidad y Extensibilidad}
 
-El sistema incluye mecanismos para integrarse con sistemas externos, principalmente con el sistema existente de la organización:
+El sistema fue diseñado bajo principios de arquitectura abierta para garantizar su capacidad de interactuar con otros ecosistemas digitales en el futuro, asegurando que la solución sea escalable y compatible.
 
 \begin{itemize}
-    \item \textbf{Sincronización de emergencias:} Se implementa un proceso automático (\textit{cron job}) que periódicamente consulta el sistema externo de la organización para sincronizar las emergencias registradas, asegurando que ambas plataformas mantengan información actualizada.
-    \item \textbf{Exportación de reportes:} Los \textit{reportes} generados desde la aplicación móvil pueden exportarse en formato PDF siguiendo el formato de la planilla oficial de la organización, facilitando la integración con sus procesos existentes.
+    \item \textbf{Interfaz de Programación de Aplicaciones (API REST):} El pilar de la interoperabilidad del sistema reside en su backend desacoplado. Al exponer la lógica de negocio mediante una API REST estándar que utiliza JSON para el intercambio de datos, se facilita la integración futura con sistemas hospitalarios o de gestión de emergencias estatales. Esta arquitectura permite que terceros autorizados consuman o envíen información de manera segura sin requerir modificaciones en el núcleo del sistema.
+    
+    \item \textbf{Portabilidad de Datos y Compatibilidad Legacy:} Como mecanismo de transición digital, se implementó la generación de documentos en formato PDF estandarizado. Esto garantiza la portabilidad de los reportes clínicos hacia sistemas externos que no posean capacidades de integración digital directa, permitiendo que la información generada por los voluntarios sea incorporada manualmente en registros históricos o administrativos de la organización.
 \end{itemize}
-
-Esta arquitectura de servicios permite mantener el sistema modular y extensible, facilitando la incorporación de nuevas funcionalidades o la modificación de las existentes sin afectar otros componentes del sistema.
 
 \subsection{Plataformas y Tecnologías}
 
@@ -941,12 +942,12 @@ El backend se implementa utilizando \textbf{Go} (Golang) junto con el framework 
     \item Facilidad para implementar middleware personalizado, como el sistema de autenticación JWT.
 \end{itemize}
 
-\subsubsection{Infraestructura en la Nube}
+\subsubsection{Infraestructura en la Nube (Arquitectura Objetivo)}
 
-La infraestructura del sistema se despliega en \textbf{AWS (Amazon Web Services)}, aprovechando diversos servicios de la plataforma:
+La infraestructura del sistema está diseñada para desplegarse en \textbf{AWS (Amazon Web Services)}, aprovechando diversos servicios gestionados de la plataforma para su entorno de producción:
 
 \begin{itemize}
-    \item \textbf{AWS RDS (Relational Database Service):} Servicio gestionado de bases de datos que aloja la instancia MySQL. RDS proporciona:
+    \item \textbf{AWS RDS (Relational Database Service):} Servicio gestionado de bases de datos para alojar la instancia MySQL. En el entorno de producción, RDS proporciona:
     \begin{itemize}
         \item Configuración Multi-AZ para alta disponibilidad y redundancia.
         \item Backups automáticos y puntos de recuperación.
@@ -954,14 +955,14 @@ La infraestructura del sistema se despliega en \textbf{AWS (Amazon Web Services)
         \item Escalado vertical y horizontal según las necesidades del sistema.
     \end{itemize}
 
-    \item \textbf{Balanceo de carga:} Utilización de servicios como Elastic Load Balancer (ELB) o Application Load Balancer (ALB) para distribuir el tráfico entre múltiples instancias del backend, mejorando la disponibilidad y el rendimiento.
+    \item \textbf{Balanceo de carga:} Utilización de servicios como Elastic Load Balancer (ELB) o Application Load Balancer (ALB) para distribuir el tráfico entre múltiples instancias del backend, mejorando la disponibilidad, el rendimiento y la tolerancia a fallos.
 
     \item \textbf{AWS KMS (Key Management Service):} Para la gestión segura de claves de cifrado utilizadas en la protección de datos sensibles.
 
-    \item \textbf{Infraestructura como código:} Posibilidad de gestionar y desplegar la infraestructura mediante herramientas de AWS, facilitando la replicación y el mantenimiento del entorno.
+    \item \textbf{Infraestructura como código (IaC):} Gestión y despliegue planificado de la infraestructura mediante herramientas de AWS (o compatibles como Terraform), facilitando la replicación, el control de versiones y el mantenimiento del entorno.
 \end{itemize}
 
-Esta combinación de tecnologías y plataformas proporciona una base sólida, escalable y mantenible para el sistema, permitiendo cumplir con los requisitos de seguridad, disponibilidad y rendimiento establecidos para una aplicación crítica de gestión de emergencias médicas.
+Esta combinación de tecnologías y plataformas propuestas proporciona una base sólida, escalable y mantenible para el sistema, permitiendo cumplir con los requisitos definitivos de seguridad, disponibilidad y rendimiento establecidos para una aplicación crítica de gestión de emergencias médicas.
 
 \subsection{Relaciones entre Componentes}
 
@@ -972,7 +973,7 @@ Los diferentes componentes del sistema se relacionan mediante protocolos y mecan
 La comunicación entre las aplicaciones cliente (móvil y web) y el backend se realiza mediante una API REST sobre protocolos HTTP/HTTPS:
 
 \begin{itemize}
-    \item \textbf{Autenticación:} Las aplicaciones cliente envían credenciales (numero de voluntario y contraseña) al endpoint de autenticación del backend. El servidor valida las credenciales y responde con tokens JWT (token de acceso y token de actualización), que se almacenan localmente en las aplicaciones cliente.
+    \item \textbf{Autenticación:} Las aplicaciones cliente envían credenciales (email y contraseña) al endpoint de autenticación del backend. El servidor valida las credenciales y responde con tokens JWT (token de acceso y token de actualización), que se almacenan localmente en las aplicaciones cliente.
     \item \textbf{Peticiones autenticadas:} Todas las peticiones subsiguientes incluyen el token JWT en el header \texttt{Authorization} con el formato \texttt{Bearer <token>}. El middleware de autenticación del backend valida el token antes de procesar la petición.
     \item \textbf{Operaciones CRUD:} Las aplicaciones cliente realizan operaciones de creación, lectura, actualización y eliminación mediante peticiones HTTP estándar (POST, GET, PUT, DELETE) a los endpoints correspondientes del backend.
     \item \textbf{Manejo de errores:} El backend responde con códigos de estado HTTP apropiados y mensajes de error estructurados en formato JSON, permitiendo que las aplicaciones cliente manejen adecuadamente los diferentes escenarios.
@@ -997,17 +998,7 @@ La aplicación móvil implementa un mecanismo de sincronización para operar sin
     \item \textbf{Almacenamiento local:} Cuando no hay conectividad, la aplicación móvil almacena los datos localmente en una base de datos SQLite, permitiendo que los voluntarios continúen trabajando normalmente.
     \item \textbf{Detección de conectividad:} La aplicación monitorea el estado de la conexión a internet y detecta cuando se restablece la conectividad.
     \item \textbf{Sincronización:} Una vez restablecida la conexión, la aplicación sincroniza automáticamente los datos locales con el backend, enviando las operaciones pendientes y actualizando la información local con los cambios del servidor.
-    \item \textbf{Resolución de conflictos:} En caso de conflictos entre datos locales y remotos, la aplicación implementa estrategias de resolución (por ejemplo, priorizar los datos del servidor o solicitar intervención del usuario).
-\end{itemize}
-
-\subsubsection{Integración con Sistemas Externos}
-
-El sistema se integra con el sistema existente de la organización mediante procesos automatizados:
-
-\begin{itemize}
-    \item \textbf{Sincronización de emergencias:} Un proceso automatizado (\textit{cron job}) consulta periódicamente el sistema externo para obtener información sobre nuevas emergencias registradas, actualizando la base de datos del sistema con esta información.
-    \item \textbf{Exportación de reportes:} Los \textit{reportes} médicos generados en la aplicación móvil pueden exportarse en formato PDF siguiendo el formato oficial de la organización, facilitando su integración con los procesos administrativos existentes.
-    \item \textbf{API REST:} La arquitectura basada en API REST facilita futuras integraciones con otros sistemas, como sistemas hospitalarios o plataformas de gestión, mediante el consumo de los endpoints públicos del backend.
+    \item \textbf{Resolución de conflictos:} En caso de conflictos entre datos locales y remotos, la aplicación implementa \textit{last-write-wins} donde se prioriza la última escritura realizada.
 \end{itemize}
 
 \subsubsection{Flujo de Datos Típico}
@@ -1031,8 +1022,24 @@ Esta arquitectura de comunicación desacoplada permite que cada componente evolu
 
 \clearpage
 
-\section{Diseño de Bajo Nivel (MVP)}
+\section{Diseño de Bajo Nivel}
 \label{diseno-bajo-nivel}
+
+Esta sección presenta el diseño detallado de los módulos funcionales que componen el sistema integral. Para garantizar la mantenibilidad, escalabilidad y la correcta separación de responsabilidades (\textit{Separation of Concerns}), el \textit{backend} implementa un diseño basado en capas, característico del \textit{framework} Gin en Go. 
+
+La Figura~\ref{fig:arquitectura-bajo-nivel} ilustra el flujo de los datos a través de esta arquitectura:
+
+\begin{itemize}
+    \item \textbf{Capa de Ruteo y \textit{Middlewares}:} Es el punto de entrada de todas las peticiones HTTP. El enrutador intercepta el tráfico y lo somete al \textit{middleware} de autenticación JWT. Para los \textit{endpoints} protegidos, este componente valida la integridad y vigencia del \textit{token}; si es inválido, la petición se rechaza inmediatamente. Si es válido, la solicitud avanza.
+    
+    \item \textbf{Capa de Presentación (\textit{Handlers}):} Una vez que el \textit{middleware} autoriza el paso, los \textit{handlers} reciben la petición. Su responsabilidad exclusiva es procesar los datos de entrada (JSON/parámetros) y derivar la ejecución hacia los servicios. La única excepción al flujo de validación previa es el \texttt{AuthHandler}, el cual interactúa directamente con el módulo JWT para la generación de nuevos \textit{tokens} tras un inicio de sesión exitoso.
+    
+    \item \textbf{Capa de Lógica de Negocio (\textit{Services}):} Los servicios encapsulan todas las reglas operativas del dominio (validación de límites, cálculos, asignaciones). Esta capa procesa la información de manera totalmente agnóstica al protocolo HTTP, garantizando una alta cohesión funcional y facilitando las pruebas unitarias.
+    
+    \item \textbf{Capa de Acceso a Datos (\textit{Repositories}):} Para interactuar con la persistencia, los servicios delegan la tarea en los repositorios. Estos componentes emplean \textbf{Bun ORM} para ejecutar consultas seguras y estructuradas sobre la base de datos MySQL, abstrayendo la complejidad de las sentencias SQL puras y mapeando los resultados a las estructuras nativas de Go.
+\end{itemize}
+
+Esta estructura modular asegura que cada componente cumpla una única responsabilidad, permitiendo que la plataforma evolucione de manera robusta sin generar acoplamientos innecesarios entre la lógica de red, las reglas de negocio y la persistencia de datos.
 
 \begin{figure}[H]
     \centering
@@ -1040,10 +1047,6 @@ Esta arquitectura de comunicación desacoplada permite que cada componente evolu
     \caption{Arquitectura de bajo nivel: flujo de datos entre capas del backend}
     \label{fig:arquitectura-bajo-nivel}
 \end{figure}
-
-La Figura~\ref{fig:arquitectura-bajo-nivel} ilustra el flujo de datos a través de las diferentes capas del backend. Las peticiones HTTP ingresan al sistema a través de los \textit{handlers}, que procesan las solicitudes y las dirigen hacia los servicios correspondientes. Para endpoints protegidos, el middleware JWT valida los tokens de autenticación antes de permitir el acceso. Los servicios encapsulan la lógica de negocio y utilizan los repositorios para acceder a los datos. Los repositorios, a su vez, utilizan Bun ORM para interactuar con la base de datos MySQL. Este diseño de capas garantiza la separación de responsabilidades y facilita el mantenimiento y la escalabilidad del sistema.
-
-Esta sección presenta el diseño detallado de todos los módulos que componen el MVP del sistema, incluyendo la especificación de cada componente, su lógica de negocio, y los flujos de operación. El diseño se estructura por módulos funcionales, cada uno con sus componentes internos (handlers, servicios, repositorios) y sus interacciones.
 
 \subsection{Módulo de Autenticación y Autorización}
 
@@ -1073,38 +1076,6 @@ El flujo de autenticación sigue estos pasos:
     \item \textbf{Refresh Token:} Cuando un token de acceso expira, el cliente puede utilizar el token de actualización para obtener un nuevo par de tokens. El sistema valida el token de actualización, lo invalida (agregándolo a la lista negra), y genera nuevos tokens de acceso y actualización.
     \item \textbf{Logout:} Al realizar logout, el sistema invalida el token de acceso actual agregándolo a la lista negra, impidiendo su uso futuro incluso si aún no ha expirado.
 \end{enumerate}
-
-\subsubsection{Endpoints y API}
-
-El módulo expone los siguientes endpoints:
-
-\begin{itemize}
-    \item \textbf{POST /auth/login:} Autentica un usuario y retorna tokens JWT.
-    \begin{itemize}
-        \item \textbf{Request Body:} \texttt{\{email: string, password: string\}}
-        \item \textbf{Response (200):} \texttt{\{accessToken: string, refreshToken: string, user: User\}}
-        \item \textbf{Response (401):} Credenciales inválidas
-    \end{itemize}
-
-    \item \textbf{POST /auth/refresh:} Obtiene nuevos tokens utilizando un token de actualización válido.
-    \begin{itemize}
-        \item \textbf{Request Body:} \texttt{\{refreshToken: string\}}
-        \item \textbf{Response (200):} \texttt{\{accessToken: string, refreshToken: string\}}
-        \item \textbf{Response (401):} Token inválido o expirado
-    \end{itemize}
-
-    \item \textbf{POST /auth/logout:} Invalida el token de acceso actual.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} \texttt{\{message: "logged out successfully"\}}
-    \end{itemize}
-
-    \item \textbf{GET /auth/profile:} Obtiene información del usuario autenticado.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} \texttt{\{user\_id: number, email: string\}}
-    \end{itemize}
-\end{itemize}
 
 \subsubsection{Flujos de Operación}
 
@@ -1163,48 +1134,6 @@ Las principales reglas de negocio implementadas son:
     \item \textbf{Ocultamiento de Contraseña:} En las respuestas JSON, el campo \texttt{password} se omite mediante el tag \texttt{json:"-"} para evitar exponer información sensible.
 \end{itemize}
 
-\subsubsection{Endpoints y API}
-
-El módulo expone los siguientes endpoints:
-
-\begin{itemize}
-    \item \textbf{GET /users:} Lista todos los usuarios del sistema.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} Array de objetos \texttt{User} (sin contraseñas)
-    \end{itemize}
-
-    \item \textbf{POST /users:} Crea un nuevo usuario.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} \texttt{\{email: string, password: string, name: string, lastName: string\}}
-        \item \textbf{Response (201):} Objeto \texttt{User} creado (sin contraseña)
-        \item \textbf{Response (400):} Datos inválidos o email duplicado
-    \end{itemize}
-
-    \item \textbf{GET /users/:id:} Obtiene un usuario por su ID.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} Objeto \texttt{User}
-        \item \textbf{Response (404):} Usuario no encontrado
-    \end{itemize}
-
-    \item \textbf{PUT /users/:id:} Actualiza un usuario existente.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} Objeto \texttt{User} con los campos a actualizar
-        \item \textbf{Response (200):} Objeto \texttt{User} actualizado
-        \item \textbf{Response (404):} Usuario no encontrado
-    \end{itemize}
-
-    \item \textbf{DELETE /users/:id:} Elimina un usuario del sistema.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (204):} Sin contenido
-        \item \textbf{Response (404):} Usuario no encontrado
-    \end{itemize}
-\end{itemize}
-
 \subsubsection{Modelo de Datos}
 
 El modelo \texttt{User} tiene la siguiente estructura:
@@ -1246,38 +1175,6 @@ Las principales reglas de negocio son:
     \item \textbf{Número de Voluntario Único:} El campo \texttt{volunteerNumber} debe ser único en la base de datos.
     \item \textbf{Fecha de Ingreso:} Si no se proporciona una fecha de ingreso al crear un voluntario, se establece automáticamente la fecha actual.
     \item \textbf{Relación con Usuario:} Cada voluntario debe estar asociado a un usuario existente mediante el campo \texttt{UserFK}.
-\end{itemize}
-
-\subsubsection{Endpoints y API}
-
-El módulo expone los siguientes endpoints:
-
-\begin{itemize}
-    \item \textbf{GET /volunteers:} Lista todos los voluntarios.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} Array de objetos \texttt{Volunteer}
-    \end{itemize}
-
-    \item \textbf{POST /volunteers:} Crea un nuevo voluntario (requiere que el usuario ya exista).
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} \texttt{\{volunteerNumber: string, userFK: number, entryDate: string\}}
-        \item \textbf{Response (201):} Objeto \texttt{Volunteer} creado
-    \end{itemize}
-
-    \item \textbf{POST /volunteers/full:} Crea un usuario y un voluntario en una sola operación transaccional.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} \texttt{\{user: \{email, password, name, lastName\}, volunteer: \{volunteerNumber, entryDate\}\}}
-        \item \textbf{Response (201):} Objeto con \texttt{user} y \texttt{volunteer} creados
-    \end{itemize}
-
-    \item \textbf{GET /volunteers/:id:} Obtiene un voluntario por su ID.
-    \item \textbf{GET /volunteers/number/:volunteerNumber:} Obtiene un voluntario por su número de voluntario.
-    \item \textbf{GET /volunteers/user/:userFK:} Obtiene un voluntario por el ID de su usuario asociado.
-    \item \textbf{PUT /volunteers/:id:} Actualiza un voluntario existente.
-    \item \textbf{DELETE /volunteers/:id:} Elimina un voluntario.
 \end{itemize}
 
 \subsubsection{Modelo de Datos}
@@ -1324,41 +1221,6 @@ Las principales reglas de negocio son:
     \item \textbf{Información del Paciente:} La información del paciente (nombre, apellido, edad, DNI, sexo, teléfono) se almacena de forma desnormalizada en la tabla de emergencias para facilitar consultas rápidas.
     \item \textbf{Relación con Reporte:} Una emergencia puede estar asociada a un \textit{reporte} médico mediante el campo \texttt{ReportFK}, que es opcional (puede ser null).
     \item \textbf{Fechas de Servicio:} El módulo gestiona la fecha y hora de la emergencia (\texttt{DateTime}), la fecha de llegada (\texttt{ArrivalDateTime}) y la fecha de finalización del servicio (\texttt{EndServiceDateTime}).
-\end{itemize}
-
-\subsubsection{Endpoints y API}
-
-El módulo expone los siguientes endpoints:
-
-\begin{itemize}
-    \item \textbf{GET /emergencies:} Lista todas las emergencias.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} Array de objetos \texttt{Emergency}
-    \end{itemize}
-
-    \item \textbf{POST /emergencies:} Crea una nueva emergencia sin asignar voluntarios.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} Objeto \texttt{Emergency} con información del paciente y la emergencia
-        \item \textbf{Response (201):} Objeto \texttt{Emergency} creado
-    \end{itemize}
-
-    \item \textbf{POST /emergencies/with-volunteers:} Crea una emergencia y asigna voluntarios en una sola operación transaccional.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} \texttt{\{emergency: Emergency, volunteerIds: number[]\}}
-        \item \textbf{Response (201):} Objeto \texttt{Emergency} creado
-        \item \textbf{Response (400):} Error si se intenta asignar más de 10 voluntarios
-    \end{itemize}
-
-    \item \textbf{GET /emergencies/:id:} Obtiene una emergencia por su ID.
-    \item \textbf{GET /emergencies/report/:reportFK:} Obtiene una emergencia por el ID de su \textit{reporte} asociado.
-    \item \textbf{GET /emergencies/patient/:dni:} Obtiene todas las emergencias de un paciente por su DNI.
-    \item \textbf{GET /emergencies/date-range?start\_date=\&end\_date=:} Obtiene emergencias en un rango de fechas.
-    \item \textbf{GET /emergencies/:id/volunteers:} Obtiene los voluntarios asignados a una emergencia.
-    \item \textbf{PUT /emergencies/:id:} Actualiza una emergencia existente.
-    \item \textbf{DELETE /emergencies/:id:} Elimina una emergencia.
 \end{itemize}
 
 \subsubsection{Modelo de Datos}
@@ -1431,36 +1293,6 @@ Las principales reglas de negocio son:
     \item \textbf{Campos Obligatorios:} Todos los campos del \textit{reporte} son obligatorios y deben completarse al crear un nuevo \textit{reporte}.
     \item \textbf{Relación con Emergencia:} Un \textit{reporte} puede estar asociado a una emergencia mediante la relación inversa (la emergencia tiene un \texttt{ReportFK} opcional).
     \item \textbf{Componentes Auxiliares:} Los componentes auxiliares (signos vitales, escalas, etc.) se gestionan de forma independiente pero están relacionados con el \textit{reporte} mediante claves foráneas.
-\end{itemize}
-
-\subsubsection{Endpoints y API}
-
-El módulo expone los siguientes endpoints:
-
-\begin{itemize}
-    \item \textbf{GET /reports:} Lista todos los \textit{reportes}.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Response (200):} Array de objetos \texttt{Report}
-    \end{itemize}
-
-    \item \textbf{POST /reports:} Crea un nuevo \textit{reporte} médico.
-    \begin{itemize}
-        \item \textbf{Headers:} \texttt{Authorization: Bearer <token>}
-        \item \textbf{Request Body:} Objeto \texttt{Report} con todos los campos requeridos
-        \item \textbf{Response (201):} Objeto \texttt{Report} creado
-    \end{itemize}
-
-    \item \textbf{GET /reports/:id:} Obtiene un \textit{reporte} por su ID.
-    \begin{itemize}
-        \item \textbf{Response (200):} Objeto \texttt{Report}
-        \item \textbf{Response (404):} \textit{Reporte} no encontrado
-    \end{itemize}
-
-    \item \textbf{GET /reports/report-number/:reportNumber:} Obtiene un \textit{reporte} por su número de \textit{reporte}.
-    \item \textbf{GET /reports/emergency/:emergencyID:} Obtiene el \textit{reporte} asociado a una emergencia.
-    \item \textbf{PUT /reports/:id:} Actualiza un \textit{reporte} existente.
-    \item \textbf{DELETE /reports/:id:} Elimina un \textit{reporte}.
 \end{itemize}
 
 \subsubsection{Componentes Auxiliares}
@@ -1538,60 +1370,6 @@ Las principales reglas de negocio son:
     \item \textbf{Registro de Consumo:} Cada consumo de insumo se registra con información del voluntario que lo utilizó, la fecha y hora, y la cantidad consumida, permitiendo auditoría y control de inventario.
 \end{itemize}
 
-\subsubsection{Endpoints y API}
-
-El módulo expone endpoints para cada componente:
-
-\textbf{Insumos (Items):}
-\begin{itemize}
-    \item \textbf{GET /items:} Lista todos los insumos
-    \item \textbf{POST /items:} Crea un nuevo insumo
-    \item \textbf{GET /items/:id:} Obtiene un insumo por ID
-    \item \textbf{GET /items/category/:categoryFK:} Obtiene insumos por categoría
-    \item \textbf{GET /items/name/:name:} Obtiene un insumo por nombre
-    \item \textbf{GET /items/traceable:} Obtiene insumos rastreables
-    \item \textbf{GET /items/maintenance:} Obtiene insumos que requieren mantenimiento
-    \item \textbf{PUT /items/:id:} Actualiza un insumo
-    \item \textbf{DELETE /items/:id:} Elimina un insumo
-\end{itemize}
-
-\textbf{Categorías de Insumos:}
-\begin{itemize}
-    \item \textbf{GET /item-categories:} Lista todas las categorías
-    \item \textbf{POST /item-categories:} Crea una nueva categoría
-    \item \textbf{GET /item-categories/:id:} Obtiene una categoría por ID
-    \item \textbf{GET /item-categories/name/:name:} Obtiene una categoría por nombre
-    \item \textbf{PUT /item-categories/:id:} Actualiza una categoría
-    \item \textbf{DELETE /item-categories/:id:} Elimina una categoría
-\end{itemize}
-
-\textbf{Instancias de Inventario:}
-\begin{itemize}
-    \item \textbf{GET /inventory-instances:} Lista todas las instancias
-    \item \textbf{POST /inventory-instances:} Crea una nueva instancia
-    \item \textbf{GET /inventory-instances/:id:} Obtiene una instancia por ID
-    \item \textbf{PUT /inventory-instances/:id:} Actualiza una instancia
-    \item \textbf{DELETE /inventory-instances/:id:} Elimina una instancia
-\end{itemize}
-
-\textbf{Solicitudes de Insumos:}
-\begin{itemize}
-    \item \textbf{GET /item-requests:} Lista todas las solicitudes
-    \item \textbf{POST /item-requests:} Crea una nueva solicitud
-    \item \textbf{GET /item-requests/:id:} Obtiene una solicitud por ID
-    \item \textbf{PUT /item-requests/:id:} Actualiza una solicitud
-    \item \textbf{DELETE /item-requests/:id:} Elimina una solicitud
-\end{itemize}
-
-\textbf{Registros de Consumo:}
-\begin{itemize}
-    \item \textbf{GET /consumption-logs:} Lista todos los registros de consumo
-    \item \textbf{POST /consumption-logs:} Crea un nuevo registro de consumo
-    \item \textbf{GET /consumption-logs/:id:} Obtiene un registro por ID
-    \item \textbf{PUT /consumption-logs/:id:} Actualiza un registro
-    \item \textbf{DELETE /consumption-logs/:id:} Elimina un registro
-\end{itemize}
-
 \subsubsection{Modelo de Datos}
 
 Los principales modelos del módulo son:
@@ -1644,145 +1422,199 @@ Los principales modelos del módulo son:
     \item \textbf{Timestamps:} \texttt{CreatedAt} y \texttt{UpdatedAt}
 \end{itemize}
 
-% \clearpage
+\subsection{Módulo de Gestión de Eventos y Capacitaciones}
 
-% \section{Pruebas con Usuarios}
+\subsubsection{Descripción General}
 
-% Como parte del proceso de desarrollo y validación del sistema, se planifica realizar pruebas con usuarios reales tanto voluntarios como administradores. Estas pruebas permitirán identificar problemas de usabilidad, validar que las funcionalidades cumplan con las expectativas de los usuarios, y recopilar feedback para realizar mejoras iterativas.
+El módulo de eventos administra la agenda institucional de la organización, permitiendo a la sede central organizar capacitaciones, simulacros y actividades operativas. Este módulo facilita la publicación de eventos, el control de cupos máximos y la gestión de las inscripciones de los voluntarios, asegurando que la fuerza operativa se mantenga capacitada.
 
-% \subsection{Metodología de pruebas}
+\subsubsection{Componentes}
 
-% Las pruebas con usuarios se realizarán en diferentes etapas del desarrollo:
+El módulo está compuesto por:
 
-% \begin{itemize}
-%     \item \textbf{Pruebas del MVP:} Una vez completado el Producto Mínimo Viable, se realizarán sesiones de prueba con un grupo reducido de voluntarios y administradores para validar las funcionalidades básicas.
-%     \item \textbf{Pruebas del producto final:} Antes del despliegue definitivo, se llevarán a cabo pruebas más exhaustivas con un grupo más amplio de usuarios para validar todas las funcionalidades implementadas.
-% \end{itemize}
+\begin{itemize}
+    \item \textbf{EventHandler:} Handler HTTP que gestiona las peticiones de la agenda. Expone endpoints para la creación de eventos, consulta de la agenda disponible y gestión de inscripciones de los voluntarios.
+    \item \textbf{EventService:} Servicio de negocio que encapsula la lógica de dominio. Es responsable de validar las fechas, controlar la disponibilidad de cupos antes de confirmar una inscripción y coordinar con el servicio de notificaciones para alertar a los usuarios.
+    \item \textbf{EventRepository:} Repositorio que abstrae el acceso a la base de datos para las entidades \texttt{Event} y \texttt{EventAttender}, utilizando el ORM Bun.
+\end{itemize}
 
-% \subsection{Perfiles de usuarios participantes}
+\subsubsection{Lógica de Negocio}
 
-% \begin{itemize}
-%     \item \textbf{Voluntarios:} Se seleccionará un grupo representativo de voluntarios con diferentes niveles de experiencia tecnológica y antigüedad en la organización. Se buscará incluir tanto voluntarios con alta familiaridad con tecnología como aquellos con menor experiencia.
-%     \item \textbf{Administradores:} Se incluirán diferentes perfiles administrativos (gestión de inventario, coordinación de emergencias, administración de voluntarios) para validar que cada rol pueda utilizar eficientemente las funcionalidades correspondientes.
-% \end{itemize}
+Las principales reglas de negocio son:
 
-% \subsection{Actividades de prueba}
+\begin{itemize}
+    \item \textbf{Control de Cupos:} Al intentar registrar a un voluntario en un evento, el sistema verifica transaccionalmente que la cantidad de inscritos actuales sea estrictamente menor al cupo máximo definido.
+    \item \textbf{Inscripción Única:} Un voluntario no puede inscribirse más de una vez en el mismo evento.
+    \item \textbf{Integración de Notificaciones:} La publicación exitosa de un nuevo evento dispara un evento interno que instruye al módulo de notificaciones a enviar correos masivos a los voluntarios activos.
+\end{itemize}
 
-% Las sesiones de prueba incluirán:
+\subsubsection{Modelo de Datos}
 
-% \begin{itemize}
-%     \item \textbf{Tareas guiadas:} Se solicitará a los usuarios que completen tareas específicas del sistema (por ejemplo, registrar un \textit{reporte}, gestionar inventario, asignar voluntarios a emergencias) mientras se observa su interacción.
-%     \item \textbf{Entrevistas:} Después de las tareas, se realizarán entrevistas para recopilar impresiones, dificultades encontradas, y sugerencias de mejora.
-%     \item \textbf{Cuestionarios:} Se aplicarán cuestionarios estructurados para evaluar aspectos específicos como usabilidad, satisfacción, y facilidad de aprendizaje.
-% \end{itemize}
+Los principales modelos del módulo son:
 
-% \subsection{Documentación de findings y mejoras}
+\textbf{Event (Evento):}
+\begin{itemize}
+    \item \textbf{ID:} Identificador único autoincremental (int64)
+    \item \textbf{Title:} Título o nombre de la capacitación (string)
+    \item \textbf{Description:} Detalles de la actividad (string)
+    \item \textbf{Date:} Fecha y hora programada (timestamp)
+    \item \textbf{Location:} Ubicación física o enlace virtual (string)
+    \item \textbf{MaxCapacity:} Cupo máximo de asistentes (int)
+    \item \textbf{Timestamps:} \texttt{CreatedAt} y \texttt{UpdatedAt}
+\end{itemize}
 
-% Los resultados de las pruebas serán documentados de forma sistemática, incluyendo:
+\textbf{EventAttender (Inscripción):}
+\begin{itemize}
+    \item \textbf{EventFK:} Clave foránea al evento (int64, parte de PK compuesta)
+    \item \textbf{VolunteerFK:} Clave foránea al voluntario inscrito (int64, parte de PK compuesta)
+    \item \textbf{RegistrationDate:} Fecha en la que el voluntario confirmó asistencia (timestamp)
+\end{itemize}
 
-% \begin{itemize}
-%     \item \textbf{Problemas identificados:} Listado detallado de dificultades encontradas por los usuarios, clasificadas por severidad (crítico, alto, medio, bajo).
-%     \item \textbf{Findings de usabilidad:} Observaciones sobre la facilidad de uso, claridad de las interfaces, y flujos de trabajo.
-%     \item \textbf{Sugerencias de mejora:} Propuestas de cambios y mejoras recopiladas de los usuarios.
-%     \item \textbf{Métricas cuantitativas:} Tiempos de completitud de tareas, tasa de éxito en tareas, y puntuaciones de satisfacción.
-% \end{itemize}
+\subsection{Servicio de Notificaciones y Tareas Programadas}
 
-% Las mejoras identificadas serán priorizadas e incorporadas en iteraciones posteriores del desarrollo, asegurando que el sistema final responda efectivamente a las necesidades reales de los usuarios.
+\subsubsection{Descripción General}
 
-% % Nota: En futuras entregas, cuando se realicen las pruebas, se deberá incluir aquí una sección detallada con los resultados específicos, capturas de pantalla de las interfaces probadas, y documentación de las mejoras implementadas.
+El sistema de notificaciones es un componente transversal encargado de la comunicación asíncrona hacia los usuarios mediante correo electrónico. En lugar de establecer un módulo aislado con su propia capa de persistencia, se diseñó como un servicio utilitario integrado directamente con la lógica de negocio. Este enfoque pragmático y eficiente aprovecha la concurrencia nativa de Go para enviar alertas críticas sin bloquear las peticiones HTTP de la API.
 
-%Secciones Fin
+\subsubsection{Componentes}
+
+Al no requerir persistencia en la base de datos, este servicio está compuesto por los siguientes elementos de software:
+
+\begin{itemize}
+    \item \textbf{Módulo Mailer (\texttt{mailer.go}):} Utilidad centralizada que encapsula la lógica para dar formato a los correos electrónicos y establecer la conexión segura con el proveedor SMTP externo.
+    \item \textbf{Proceso en Segundo Plano (\textit{Goroutine}):} Tarea asíncrona inicializada durante el arranque de la aplicación (en la función \texttt{main}) que emula el comportamiento de un \textit{cron job} utilizando exclusivamente los paquetes nativos \texttt{time} y \texttt{context} de Go.
+\end{itemize}
+
+\subsubsection{Lógica de Negocio y Flujos de Operación}
+
+Las reglas de ejecución y disparo de notificaciones se dividen según su origen:
+
+\begin{itemize}
+    \item \textbf{Ejecución por Evento (Módulo de Agenda):} Cuando el administrador publica una nueva capacitación, el \texttt{EventService} invoca directamente al módulo \texttt{mailer} a través de una \textit{goroutine}. Esto asegura que el cliente reciba una respuesta HTTP 201 (Created) de manera inmediata, mientras la aplicación procesa el envío masivo de correos a los voluntarios en segundo plano.
+    
+    \item \textbf{Ejecución Programada (Módulo de Inventario):} El control de stock de la organización se realiza de forma autónoma. Al iniciar el \textit{backend}, se lanza un hilo de ejecución (\textit{goroutine}) que calcula el tiempo exacto restante hasta las 08:00 a.m. del día en curso o del día siguiente. La rutina entra en estado de suspensión (\texttt{time.Sleep}) hasta alcanzar esa hora y, al despertar, invoca los métodos de auditoría del \texttt{InventoryInstanceService} (\texttt{NotifyAlerts}, \texttt{NotifyLocationAlerts} y \texttt{NotifyLowStockAlerts}). 
+    
+    A partir de esa primera ejecución exitosa, un \texttt{time.Ticker} toma el control para asegurar que esta verificación de vencimientos, control de ubicaciones y alertas de stock mínimo se repita en un ciclo exacto de 24 horas, despachando los correos correspondientes a los administradores de sede o a los voluntarios según la ubicación del insumo afectado.
+\end{itemize}
+
+\textbf{Nota sobre el entorno de ejecución y escalabilidad:} Cabe destacar que la implementación actual del motor de tareas programadas mediante goroutines y time.Ticker, fue diseñada para operar en la fase de pruebas iniciales, optimizando la asignación de recursos frente a las restricciones académicas de licenciamiento cloud. Esta solución permite emular el comportamiento de producción en un entorno local simulado. No obstante, en la Arquitectura Objetivo diseñada para producción en AWS, este componente está diseñado para ser fácilmente desacoplado y reemplazado por servicios gestionados nativos de la nube (como AWS EventBridge o AWS Lambda), los cuales garantizarán la persistencia, redundancia y evitarán la duplicación de eventos en un entorno balanceado.
 
 \clearpage
 
-\section{Especificación de Casos de Prueba (MVP)}
+\section{Especificación de Casos de Prueba}
 \label{casos-prueba}
 
-Esta sección describe los casos de prueba definidos para validar el funcionamiento correcto del MVP del sistema. Los casos de prueba se organizan en diferentes categorías: funcionalidad, seguridad, y validación de interfaz de usuario. Dado que el MVP es acotado, se han definido casos de prueba esenciales que cubren los flujos principales y las validaciones críticas de cada módulo.
+Esta sección describe los casos de prueba definidos para validar el correcto funcionamiento del sistema integral. Los casos se organizan en diferentes categorías: funcionalidad, seguridad y validación de interfaz de usuario. Se han definido pruebas esenciales que cubren los flujos principales, las reglas de negocio y las validaciones críticas de cada módulo del \textit{backend} y \textit{frontend}.
 
 \subsection{Casos de Prueba de Funcionalidad}
 
-Los casos de prueba de funcionalidad validan que cada módulo del MVP cumple con sus requisitos y opera correctamente.
+Los casos de prueba de funcionalidad validan que cada módulo cumple con los requisitos lógicos y opera correctamente sobre la base de datos.
 
 \subsubsection{Módulo de Autenticación y Autorización}
-
 \begin{itemize}
-    \item \textbf{CP-AUTH-01: Login exitoso.} Verificar que un usuario con credenciales válidas puede autenticarse y recibir tokens JWT (access token y refresh token).
+    \item \textbf{CP-AUTH-01: Login exitoso.} Verificar que un usuario con credenciales válidas puede autenticarse y recibir \textit{tokens} JWT (\textit{access token} y \textit{refresh token}).
     \item \textbf{CP-AUTH-02: Login con credenciales inválidas.} Verificar que el sistema rechaza credenciales incorrectas y retorna error 401.
-    \item \textbf{CP-AUTH-03: Validación de token JWT.} Verificar que las peticiones con token válido son procesadas correctamente, mientras que las peticiones sin token o con token inválido son rechazadas.
-    \item \textbf{CP-AUTH-04: Refresh token.} Verificar que un token de actualización válido puede utilizarse para obtener un nuevo par de tokens.
-    \item \textbf{CP-AUTH-05: Logout e invalidación de token.} Verificar que al realizar logout, el token actual se invalida y no puede utilizarse en peticiones posteriores.
+    \item \textbf{CP-AUTH-03: Validación de token JWT.} Verificar que las peticiones con \textit{token} válido son procesadas correctamente, mientras que aquellas sin \textit{token} o con \textit{token} inválido/expirado son rechazadas.
+    \item \textbf{CP-AUTH-04: Refresh token.} Verificar que un \textit{token} de actualización válido puede utilizarse para obtener un nuevo par de \textit{tokens}.
+    \item \textbf{CP-AUTH-05: Logout e invalidación de token.} Verificar que al realizar \textit{logout}, el \textit{token} actual se añade a la lista negra y no puede utilizarse en peticiones posteriores.
 \end{itemize}
 
-\subsubsection{Módulo de Gestión de Usuarios}
-
+\subsubsection{Módulo de Gestión de Usuarios y Voluntarios}
 \begin{itemize}
-    \item \textbf{CP-USER-01: Creación de usuario.} Verificar que se puede crear un nuevo usuario con datos válidos, y que la contraseña se almacena hasheada.
-    \item \textbf{CP-USER-02: Validación de email único.} Verificar que el sistema rechaza la creación de usuarios con emails duplicados.
-    \item \textbf{CP-USER-03: Consulta de usuarios.} Verificar que se pueden listar y consultar usuarios, y que las contraseñas no se exponen en las respuestas JSON.
-    \item \textbf{CP-USER-04: Actualización de usuario.} Verificar que se pueden actualizar los datos de un usuario existente.
-    \item \textbf{CP-USER-05: Eliminación de usuario.} Verificar que se puede eliminar un usuario del sistema.
+    \item \textbf{CP-USER-01: Creación de usuario y hash.} Verificar que al crear un usuario, la contraseña se almacena con un hash seguro y nunca en texto plano.
+    \item \textbf{CP-USER-02: Validación de email único.} Verificar que el sistema rechaza la creación de usuarios con correos electrónicos ya registrados.
+    \item \textbf{CP-VOL-01: Creación transaccional de voluntario.} Verificar que la creación conjunta de usuario y voluntario (\texttt{CreateFullVolunteer}) funciona como una transacción atómica (hace \textit{rollback} si falla algún paso).
+    \item \textbf{CP-VOL-02: Número de voluntario único.} Verificar que el sistema rechaza la creación de voluntarios con números de identificación duplicados.
 \end{itemize}
 
-\subsubsection{Módulo de Gestión de Voluntarios}
-
+\subsubsection{Módulo de Gestión de Emergencias y Reportes}
 \begin{itemize}
-    \item \textbf{CP-VOL-01: Creación completa de voluntario.} Verificar que se puede crear un usuario y un voluntario en una sola transacción, y que si falla algún paso, toda la operación se revierte.
-    \item \textbf{CP-VOL-02: Validación de número de voluntario único.} Verificar que el sistema rechaza la creación de voluntarios con números duplicados.
-    \item \textbf{CP-VOL-03: Consulta de voluntarios.} Verificar que se pueden consultar voluntarios por ID, número de voluntario, o userFK.
-    \item \textbf{CP-VOL-04: Fecha de ingreso automática.} Verificar que si no se proporciona una fecha de ingreso, se establece automáticamente la fecha actual.
+    \item \textbf{CP-EMER-01: Creación transaccional.} Verificar que se puede crear una emergencia y asignar voluntarios simultáneamente en una sola transacción.
+    \item \textbf{CP-EMER-02: Límite de voluntarios.} Verificar que el sistema rechaza estrictamente la asignación de más de 10 voluntarios a una misma emergencia.
+    \item \textbf{CP-REP-01: Creación de reporte médico.} Verificar que se puede crear un reporte médico modular (signos vitales, Glasgow, etc.) vinculado correctamente a la emergencia correspondiente.
+    \item \textbf{CP-REP-02: Número de reporte único.} Verificar que el sistema rechaza la creación de reportes con números identificadores duplicados.
 \end{itemize}
 
-\subsubsection{Módulo de Gestión de Emergencias}
-
+\subsubsection{Módulo de Inventario y Eventos}
 \begin{itemize}
-    \item \textbf{CP-EMER-01: Creación de emergencia.} Verificar que se puede crear una emergencia con información del paciente y detalles del servicio.
-    \item \textbf{CP-EMER-02: Creación de emergencia con voluntarios.} Verificar que se puede crear una emergencia y asignar voluntarios en una sola transacción.
-    \item \textbf{CP-EMER-03: Validación de límite de voluntarios.} Verificar que el sistema rechaza la asignación de más de 10 voluntarios a una emergencia.
-    \item \textbf{CP-EMER-04: Consulta de emergencias.} Verificar que se pueden consultar emergencias por ID, DNI del paciente, rango de fechas, o ID de reporte asociado.
-    \item \textbf{CP-EMER-05: Consulta de voluntarios asignados.} Verificar que se pueden obtener los voluntarios asignados a una emergencia específica.
-\end{itemize}
-
-\subsubsection{Módulo de Reportes Médicos}
-
-\begin{itemize}
-    \item \textbf{CP-REP-01: Creación de reporte.} Verificar que se puede crear un \textit{reporte} médico con todos los campos requeridos.
-    \item \textbf{CP-REP-02: Validación de número de reporte único.} Verificar que el sistema rechaza la creación de \textit{reportes} con números duplicados.
-    \item \textbf{CP-REP-03: Consulta de reportes.} Verificar que se pueden consultar \textit{reportes} por ID, número de reporte, o ID de emergencia asociada.
-    \item \textbf{CP-REP-04: Actualización de reporte.} Verificar que se pueden actualizar los datos de un \textit{reporte} existente.
+    \item \textbf{CP-INV-01: Trazabilidad de insumos.} Verificar que se pueden registrar instancias de inventario especificando ubicación (sede o institución) y lotes.
+    \item \textbf{CP-INV-02: Lógica de consumo.} Verificar que al registrar un consumo (\texttt{ConsumptionLog}), el stock de la instancia correspondiente se descuenta correctamente.
+    \item \textbf{CP-EVT-01: Control de cupos en eventos.} Verificar que el sistema impide la inscripción de un voluntario a una capacitación si esta ya ha alcanzado su capacidad máxima (\texttt{MaxCapacity}).
+    \item \textbf{CP-NOT-01: Alertas asíncronas.} Verificar que al cumplirse la condición de vencimiento o stock mínimo de un insumo, la tarea programada emite correctamente el correo de notificación sin bloquear el hilo principal.
 \end{itemize}
 
 \subsection{Casos de Prueba de Seguridad}
 
-Los casos de prueba de seguridad validan que el sistema protege adecuadamente los datos y el acceso a las funcionalidades.
-
 \begin{itemize}
-    \item \textbf{CP-SEC-01: Protección de endpoints.} Verificar que todos los endpoints protegidos requieren autenticación y rechazan peticiones sin token JWT válido.
-    \item \textbf{CP-SEC-02: Expiración de tokens.} Verificar que los tokens de acceso expiran después de 15 minutos y no pueden utilizarse después de su expiración.
-    \item \textbf{CP-SEC-03: Hash de contraseñas.} Verificar que las contraseñas se almacenan hasheadas y nunca en texto plano.
-    \item \textbf{CP-SEC-04: Invalidación de tokens.} Verificar que los tokens invalidados (por logout o compromiso) no pueden utilizarse, incluso si aún no han expirado.
-    \item \textbf{CP-SEC-05: Validación de datos de entrada.} Verificar que el sistema valida y rechaza datos de entrada malformados o inválidos (por ejemplo, emails con formato incorrecto, campos requeridos faltantes).
-    \item \textbf{CP-SEC-06: Ocultamiento de información sensible.} Verificar que las contraseñas y otros datos sensibles no se exponen en las respuestas JSON del API.
+    \item \textbf{CP-SEC-01: Protección de endpoints.} Verificar que las rutas privadas del \textit{router} requieran obligatoriamente el \textit{middleware} de autenticación.
+    \item \textbf{CP-SEC-02: Control de Accesos (RBAC).} Verificar que un voluntario con permisos estándar no pueda acceder a \textit{endpoints} exclusivos de administradores (ej. borrado de categorías de inventario).
+    \item \textbf{CP-SEC-03: Validación de entrada (Sanitización).} Verificar que el sistema valida formatos estrictos (ej. correos válidos) e ignora datos malformados en los JSON de entrada.
+    \item \textbf{CP-SEC-04: Ocultamiento de información sensible.} Verificar que el campo \texttt{password} u otros datos críticos jamás viajen en el \textit{payload} de respuesta de la API.
 \end{itemize}
 
-\subsection{Casos de Prueba de Interfaz de Usuario}
-
-Los casos de prueba de interfaz de usuario validan que las interfaces del sistema son funcionales y usables. Estos casos se aplican principalmente a la aplicación web del MVP.
+\subsection{Casos de Prueba de Interfaz de Usuario (Frontend)}
 
 \begin{itemize}
-    \item \textbf{CP-UI-01: Login en aplicación web.} Verificar que un administrador puede iniciar sesión en la aplicación web mediante el formulario de login.
-    \item \textbf{CP-UI-02: Navegación entre secciones.} Verificar que la navegación entre diferentes secciones de la aplicación web (voluntarios, emergencias, reportes, inventario) funciona correctamente.
-    \item \textbf{CP-UI-03: Formulario de creación de voluntario.} Verificar que el formulario de creación de voluntario permite ingresar todos los datos requeridos y valida los campos antes de enviar.
-    \item \textbf{CP-UI-04: Listado de emergencias.} Verificar que se puede visualizar un listado de emergencias con información relevante y que se pueden filtrar o buscar emergencias.
-    \item \textbf{CP-UI-05: Visualización de reportes.} Verificar que se pueden visualizar los \textit{reportes} médicos recibidos desde la aplicación móvil con todos sus datos.
-    \item \textbf{CP-UI-06: Gestión de inventario.} Verificar que se pueden crear y consultar categorías de insumos, insumos, e instancias de inventario desde la interfaz web.
-    \item \textbf{CP-UI-07: Manejo de errores en interfaz.} Verificar que los errores del backend se muestran de forma clara y comprensible en la interfaz web.
-    \item \textbf{CP-UI-08: Responsividad.} Verificar que la aplicación web se adapta correctamente a diferentes tamaños de pantalla (desktop, tablet).
+    \item \textbf{CP-UI-WEB-01: Navegación y Sesión.} Verificar que el administrador puede iniciar sesión, visualizar el \textit{dashboard} web y navegar entre módulos de manera responsiva.
+    \item \textbf{CP-UI-WEB-02: Gestión de Inventario.} Verificar que los modales de creación de categorías, \textit{items} e insumos reaccionan correctamente y muestran alertas de confirmación al intentar eliminar registros.
+    \item \textbf{CP-UI-MOB-01: Visualización de Emergencias.} Verificar que en la aplicación móvil, el voluntario solo visualiza en su \textit{dashboard} las emergencias que le han sido asignadas.
+    \item \textbf{CP-UI-MOB-02: Flujo de Reporte Médico.} Verificar que el voluntario puede navegar sin bloqueos por las múltiples pantallas del formulario de reporte médico, guardando los datos en cada paso.
+    \item \textbf{CP-UI-MOB-03: Captura de Firma.} Verificar que el componente del lienzo digital (\textit{canvas}) en la app móvil registra correctamente la firma del paciente y la adjunta al \textit{payload} del reporte.
 \end{itemize}
 
-\subsection{Validación con Usuarios}
 
-Adicionalmente a los casos de prueba técnicos, se realizarán sesiones de validación con usuarios reales (voluntarios y administradores) para verificar que las funcionalidades del MVP cumplen con sus expectativas y necesidades. Estas sesiones incluirán tareas guiadas, observación de la interacción, y recopilación de feedback para identificar mejoras prioritarias antes del desarrollo del producto final.
+\clearpage
+\section{Pruebas y Validación con Usuarios}
+\label{pruebas-usuarios}
+
+Esta sección documenta los resultados de las sesiones de validación cualitativa realizadas con usuarios para evaluar la usabilidad, eficiencia y claridad de las interfaces del sistema. El objetivo principal de esta etapa es observar la interacción real con la plataforma ---tanto en su versión web como móvil--- para identificar puntos de fricción, validar la navegación y detectar oportunidades de mejora antes del despliegue final.
+
+\subsection{Metodología y Escenarios de Prueba}
+
+Las pruebas se llevaron a cabo bajo la modalidad de observación directa, solicitando a cada participante que completara una serie de tareas específicas mientras verbalizaba su proceso de pensamiento (\textit{Think-Aloud Protocol}). Para no sesgar los resultados y evaluar la intuición natural de las interfaces, no se les brindó capacitación previa sobre el uso del software.
+
+Se definieron tres flujos críticos de operación (escenarios) que abarcan el ciclo de vida principal de la información en el sistema:
+
+\begin{itemize}
+    \item \textbf{Escenario 1: Despacho de Emergencias (Web).} El usuario asume el rol de operador de la sede central. Se le solicita iniciar sesión en la plataforma web, navegar al módulo de emergencias, registrar un nuevo incidente con datos ficticios de un paciente y asignarle al menos dos voluntarios disponibles.
+    \item \textbf{Escenario 2: Atención en Campo y Reporte (Móvil).} El usuario asume el rol de voluntario. Debe ingresar a la aplicación móvil, identificar la emergencia que le fue asignada en el escenario anterior, navegar por las distintas pantallas modulares del reporte médico (signos vitales, tratamientos, etc.) y finalizar el flujo capturando una firma en la pantalla del dispositivo.
+    \item \textbf{Escenario 3: Auditoría y Consulta de Inventario (Web).} El usuario retoma el rol administrativo en la web. Su objetivo es localizar y visualizar el detalle completo del reporte médico generado en el paso anterior. Finalmente, se le pide que navegue al módulo de inventario y verifique el stock de un insumo específico.
+\end{itemize}
+
+\subsection{Resultados de las Sesiones}
+
+A continuación, se detallan las observaciones registradas durante la ejecución de las pruebas con tres usuarios seleccionados.
+
+\subsubsection{Usuario 1}
+\begin{itemize}
+    \item \textbf{Perfil del participante:} [Completar: Rango de edad, nivel de familiaridad general con el uso de sistemas web/móviles]
+    \item \textbf{Escenario 1 (Web - Emergencias):} [Completar: ¿Encontró rápido el botón de crear? ¿Le resultó clara la forma de asignar voluntarios en el formulario?]
+    \item \textbf{Escenario 2 (Móvil - Reporte):} [Completar: ¿Pudo avanzar por las pantallas modulares sin perderse? ¿Tuvo algún inconveniente usando el canvas para la firma?]
+    \item \textbf{Escenario 3 (Web - Auditoría e Inventario):} [Completar: ¿Entendió cómo buscar el reporte? ¿Le resultó intuitiva la jerarquía de Categorías > Items > Insumos en el inventario?]
+    \item \textbf{Feedback general:} [Completar: Comentario global del usuario sobre la experiencia, qué le gustó más y qué le resultó confuso]
+\end{itemize}
+
+\subsubsection{Usuario 2}
+\begin{itemize}
+    \item \textbf{Perfil del participante:} [Completar perfil]
+    \item \textbf{Escenario 1 (Web - Emergencias):} [Completar observaciones]
+    \item \textbf{Escenario 2 (Móvil - Reporte):} [Completar observaciones]
+    \item \textbf{Escenario 3 (Web - Auditoría e Inventario):} [Completar observaciones]
+    \item \textbf{Feedback general:} [Completar apreciaciones finales]
+\end{itemize}
+
+\subsubsection{Usuario 3}
+\begin{itemize}
+    \item \textbf{Perfil del participante:} [Completar perfil]
+    \item \textbf{Escenario 1 (Web - Emergencias):} [Completar observaciones]
+    \item \textbf{Escenario 2 (Móvil - Reporte):} [Completar observaciones]
+    \item \textbf{Escenario 3 (Web - Auditoría e Inventario):} [Completar observaciones]
+    \item \textbf{Feedback general:} [Completar apreciaciones finales]
+\end{itemize}
+
+\subsection{Conclusiones de Usabilidad y Oportunidades de Mejora}
+
+\textit{[ESPACIO PARA COMPLETAR AL FINALIZAR LAS PRUEBAS: Aquí deberán redactar un resumen analítico. Por ejemplo, si notaron que los 3 usuarios dudaron en el mismo botón, deben mencionarlo como un "patrón encontrado". Luego, explican brevemente qué ajuste de diseño (UI/UX) proponen implementar o ya implementaron para solucionar esas fricciones].}
 
 \clearpage
 \bibliographystyle{ieeetr} % for IEEE
@@ -1811,7 +1643,6 @@ Adicionalmente a los casos de prueba técnicos, se realizarán sesiones de valid
     \item[KMS (Key Management Service)] Servicio de gestión de claves de cifrado que permite crear y controlar las claves criptográficas utilizadas para proteger los datos.
     \item[Load balancer] Dispositivo o software que distribuye el tráfico de red entre múltiples servidores para optimizar el uso de recursos y garantizar alta disponibilidad.
     \item[Multi-AZ (Multi-Availability Zone)] Configuración de alta disponibilidad en AWS donde los recursos se replican en múltiples zonas de disponibilidad para garantizar continuidad del servicio.
-    \item[MVP (Minimum Viable Product)] Producto Mínimo Viable que incluye sólo las funcionalidades esenciales para validar una solución con usuarios reales.
     \item[MySQL] Sistema de gestión de bases de datos relacional de código abierto ampliamente utilizado para aplicaciones web.
     \item[Next.js] Framework de React para desarrollar aplicaciones web con renderizado del lado del servidor.
     \item[OAuth2] Protocolo estándar de autorización que permite a las aplicaciones obtener acceso limitado a cuentas de usuario.
@@ -1832,8 +1663,87 @@ Adicionalmente a los casos de prueba técnicos, se realizarán sesiones de valid
 \end{description}
 
 \clearpage
-\section*{Anexo D: Flujo Completo de Reporte Médico Móvil}
-\addcontentsline{toc}{section}{Anexo D: Flujo Completo de Reporte Médico Móvil}
+\section*{Anexos}
+\addcontentsline{toc}{section}{Anexos}
+
+\subsection*{Anexo A: Detalle Extendido de Reportes Médicos (Web)}
+\addcontentsline{toc}{subsection}{Anexo A: Detalle Extendido de Reportes Médicos (Web)}
+
+Esta sección presenta de manera exhaustiva las distintas vistas que componen el detalle de un reporte médico en la plataforma web (RF-W3). Dado el volumen de información clínica recabada en el campo, el sistema divide la visualización en bloques lógicos para facilitar la auditoría y lectura por parte de los administradores.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-reporte-ext-1.png}
+    \caption{Detalle de reporte web — Información general y datos del paciente}
+    \label{fig:web-reporte-ext-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-reporte-ext-2.png}
+    \caption{Detalle de reporte web — Traslados y observaciones del servicio}
+    \label{fig:web-reporte-ext-2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-reporte-ext-3.png}
+    \caption{Detalle de reporte web — Signos vitales y lesiones registradas}
+    \label{fig:web-reporte-ext-3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-reporte-ext-4.png}
+    \caption{Detalle de reporte web — Tratamientos aplicados y escala de Glasgow}
+    \label{fig:web-reporte-ext-4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-reporte-ext-5.png}
+    \caption{Detalle de reporte web — Puntaje de Apgar e insumos utilizados}
+    \label{fig:web-reporte-ext-5}
+\end{figure}
+
+\clearpage
+
+\subsection*{Anexo B: Formulario de Creación de Items de Inventario}
+\addcontentsline{toc}{subsection}{Anexo B: Formulario de Creación de Items de Inventario}
+
+Este anexo detalla la interfaz utilizada por los administradores para dar de alta nuevos insumos o equipos médicos (\textit{items}) en el catálogo de la organización. Como se observa en la Figura~\ref{fig:anexo-item-create}, el formulario permite asociar el elemento a una categoría existente y configurar parámetros críticos de la lógica de negocio, tales como la trazabilidad individual y la necesidad de mantenimientos preventivos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-items-create.png}
+    \caption{Formulario detallado para la creación y parametrización de un nuevo item}
+    \label{fig:anexo-item-create}
+\end{figure}
+
+\clearpage
+\subsection*{Anexo C: Registro de Instancias de Inventario}
+\addcontentsline{toc}{subsection}{Anexo C: Registro de Instancias de Inventario}
+
+En este anexo se presenta el flujo de la aplicación web utilizado para el ingreso físico de los insumos al sistema mediante la creación de ``instancias'' de inventario. Estas interfaces permiten a la administración asentar la entrada de lotes específicos de un \textit{item} previamente creado, indicando su cantidad, el lote de origen y su ubicación física (asignación a una sede de la ONG o a una institución externa).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-insumos-create-1.png}
+    \caption{Formulario de registro de instancia de inventario — Parte 1}
+    \label{fig:anexo-insumos-create-1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figs/web-insumos-create-2.png}
+    \caption{Formulario de registro de instancia de inventario — Parte 2 (Asignación y confirmación)}
+    \label{fig:anexo-insumos-create-2}
+\end{figure}
+
+\clearpage
+
+\subsection*{Anexo D: Flujo Completo de Reporte Médico (Móvil)}
+\addcontentsline{toc}{subsection}{Anexo D: Flujo Completo de Reporte Médico (Móvil)}
 
 Esta sección presenta el flujo completo de carga de un reporte médico desde la aplicación móvil (RF-A1, RF-A3, RF-A4). El formulario está dividido en múltiples pantallas modulares para facilitar la carga de datos en contextos de emergencia.
 
