@@ -700,7 +700,7 @@ El sistema monitorea constantemente los niveles de stock y las fechas de vencimi
 
 \begin{itemize}
     \item \textbf{Gestión de Mochilas Personales:} Cuando un insumo del kit de un voluntario requiere atención, se envía una notificación privada al usuario (Figura~\ref{fig:mail-inventario-personal}). Esta alerta es el disparador para el proceso de reposición (RF-A6).
-    \item \textbf{Gestión de Sedes e Instituciones:} Para los insumos críticos en almacenes centrales o instituciones externas, el sistema notifica a los administradores responsables de dicha zona (Figuras~\ref{fig:mail-inventario-sede} y \ref{fig:mail-inventario-institucion}).
+    \item \textbf{Gestión de Sedes e Instituciones:} Para los insumos críticos en almacenes centrales o instituciones externas, el sistema notifica a los administradores responsables de dicha zona (Figuras~\ref{fig:mail-inventario-sede}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -749,7 +749,7 @@ La arquitectura propuesta se compone de dos frontends, un backend desacoplado y 
     \item \textbf{Aplicación móvil (Flutter):} desarrollada en Flutter, soporta funcionamiento offline mediante una base local SQLite. Sincroniza con el backend cuando hay conectividad disponible, lo que garantiza la continuidad de la operación en escenarios de emergencia.
     \item \textbf{Aplicación web (Next.js):} permite a los administradores gestionar insumos, equipos médicos, voluntarios y \textit{reportes} de manera centralizada, accesible desde navegadores modernos.
     \item \textbf{Backend (Go + Gin):} expone una API REST a través de un API Gateway. Implementa la lógica de negocio, maneja autenticación y autorización.
-    \item \textbf{Base de datos (AWS RDS – MySQL):} configurada en un esquema maestro–réplica, donde la base primaria gestiona las escrituras y la secundaria soporta lecturas intensivas. Incluye backups automáticos y cifrado en reposo.
+    \item \textbf{Base de datos (AWS RDS – MySQL):} configurada en un esquema primaria–réplica, donde la base primaria gestiona las escrituras y la secundaria soporta lecturas intensivas. Incluye backups automáticos y cifrado en reposo.
 \end{itemize}
 
 \subsection{Stack tecnológico}
