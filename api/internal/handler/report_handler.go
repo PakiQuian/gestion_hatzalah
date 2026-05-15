@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -246,6 +247,7 @@ func (h *ReportHandler) CompleteInsumos(c *gin.Context) {
 	}
 
 	if err := h.service.CompleteReportInsumos(context.Background(), reportID, userIDInt64, req.Items); err != nil {
+		log.Printf("CompleteInsumos report=%d user=%d: %v", reportID, userIDInt64, err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 // Project imports:
+import 'package:mobile/data/local/local_database.dart';
 import 'package:mobile/data/models/emergency_model.dart';
 import 'package:mobile/data/models/inventory_instance_model.dart';
 import 'package:mobile/data/services/websocket_service.dart';
@@ -12,6 +13,7 @@ class EmergencyProvider with ChangeNotifier {
   List<InventoryInstance> _expiringItems = [];
   bool _isLoading = false;
   bool _isConnected = false;
+  bool _fromCache = false;
   String? _error;
   String? _currentToken;
 
@@ -21,13 +23,11 @@ class EmergencyProvider with ChangeNotifier {
   List<InventoryInstance> get expiringItems => _expiringItems;
   bool get isLoading => _isLoading;
   bool get isConnected => _isConnected;
+  bool get fromCache => _fromCache;
   String? get error => _error;
 
   Future<void> connect(String token) async {
-    // Only skip if already connected with the same token
-    if (_isConnected && _currentToken == token) {
-      return;
-    }
+    if (_isConnected && _currentToken == token) return;
 
     _isLoading = true;
     _error = null;
@@ -36,6 +36,7 @@ class EmergencyProvider with ChangeNotifier {
     try {
       await _webSocketService.connect(token);
       _isConnected = true;
+      _fromCache = false;
       _currentToken = token;
 
       _webSocketService.messageStream?.listen(
@@ -46,6 +47,7 @@ class EmergencyProvider with ChangeNotifier {
           _error = error.toString();
           _isConnected = false;
           _currentToken = null;
+          _loadFromCache();
           notifyListeners();
         },
       );
@@ -54,6 +56,7 @@ class EmergencyProvider with ChangeNotifier {
       _isConnected = false;
       _currentToken = null;
       debugPrint('Error connecting to WebSocket: $e');
+      await _loadFromCache();
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -70,30 +73,39 @@ class EmergencyProvider with ChangeNotifier {
             .map((json) => Emergency.fromJson(json as Map<String, dynamic>))
             .where((emergency) => emergency.active)
             .toList();
+        _fromCache = false;
         _error = null;
         notifyListeners();
+        // Persist to local cache for offline use
+        LocalDatabase.instance.cacheEmergencies(_activeEmergencies);
       }
     } else if (type == 'emergency_completed') {
-      // Handle emergency completion event
       if (payload is Map<String, dynamic>) {
         final emergencyId = payload['emergency_id'] as int?;
         if (emergencyId != null) {
-          // Remove the completed emergency from the active list
-          _activeEmergencies.removeWhere(
-            (emergency) => emergency.id == emergencyId,
-          );
+          _activeEmergencies.removeWhere((e) => e.id == emergencyId);
           _error = null;
           notifyListeners();
+          LocalDatabase.instance.cacheEmergencies(_activeEmergencies);
         }
       }
     } else if (type == 'expiring_items') {
       if (payload is List) {
         _expiringItems = payload
-            .map((json) => InventoryInstance.fromJson(json as Map<String, dynamic>))
+            .map((json) =>
+                InventoryInstance.fromJson(json as Map<String, dynamic>))
             .toList();
         _error = null;
         notifyListeners();
       }
+    }
+  }
+
+  Future<void> _loadFromCache() async {
+    final cached = await LocalDatabase.instance.getCachedEmergencies();
+    if (cached.isNotEmpty) {
+      _activeEmergencies = cached;
+      _fromCache = true;
     }
   }
 
@@ -108,7 +120,6 @@ class EmergencyProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // Disconnect and reconnect the websocket to refresh the connection
     final refreshToken = token ?? _currentToken;
     if (refreshToken != null) {
       await disconnect();
