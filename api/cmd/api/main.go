@@ -85,7 +85,7 @@ func main() {
 	institutionService := service.NewInstitutionService(institutionRepo)
 	responsibleInstitutionService := service.NewResponsibleInstitutionService(responsibleInstitutionRepo)
 	responsibleHeadquarterService := service.NewResponsibleHeadquarterService(responsibleHeadquarterRepo)
-	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo, itemRepo)
+	inventoryInstanceService := service.NewInventoryInstanceService(inventoryInstanceRepo, mailClient, userRepo, itemRepo, cfg.FrontendURL)
 	itemCategoryService := service.NewItemCategoryService(itemCategoryRepo)
 	itemService := service.NewItemService(itemRepo)
 	sigDir := cfg.SignaturesDir
@@ -109,6 +109,7 @@ func main() {
 	vitalSignsService := service.NewVitalSignsService(vitalSignsRepo)
 	itemRequestService := service.NewItemRequestService(itemRequestRepo)
 	orderService := service.NewOrderService(orderRepo, inventoryInstanceRepo, volunteerRepo, itemRepo, responsibleInstitutionRepo, responsibleHeadquarterRepo, uow)
+	consumptionLogService := service.NewConsumptionLogService(consumptionLogRepo)
 	volunteerService := service.NewVolunteerService(volunteerRepo, uow)
 	trainingService := service.NewTrainingService(trainingRepo, roleRepo, uow)
 
@@ -122,7 +123,7 @@ func main() {
 	go func() {
 		for {
 			now := time.Now()
-			next8AM := time.Date(now.Year(), now.Month(), now.Day(), 8, 0, 0, 0, now.Location())
+			next8AM := time.Date(now.Year(), now.Month(), now.Day(), 18, 37, 0, 0, now.Location())
 			if !now.Before(next8AM) {
 				next8AM = next8AM.Add(24 * time.Hour)
 			}
@@ -160,7 +161,7 @@ func main() {
 	itemCategoryHandler := handler.NewItemCategoryHandler(itemCategoryService)
 	itemHandler := handler.NewItemHandler(itemService)
 	reportHandler := handler.NewReportHandler(reportService)
-	consumptionLogHandler := handler.NewConsumptionLogHandler(consumptionLogRepo)
+	consumptionLogHandler := handler.NewConsumptionLogHandler(consumptionLogService)
 	vitalSignsHandler := handler.NewVitalSignsHandler(vitalSignsService)
 	itemRequestHandler := handler.NewItemRequestHandler(itemRequestService)
 	volunteerHandler := handler.NewVolunteerHandler(volunteerService)
@@ -335,8 +336,9 @@ func main() {
 	r.PUT("/items/:id", auth.RequireRole("inventory_admin"), itemHandler.Update)
 	r.DELETE("/items/:id", auth.RequireRole("inventory_admin"), itemHandler.Delete)
 
-	// Inventory Instance endpoints (inventory_admin writes; volunteer reads for mobile backpack / report insumos)
-	r.GET("/inventory-instances", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.List)
+	// Inventory Instance endpoints (inventory_admin writes; volunteers use /my)
+	r.GET("/inventory-instances/my", inventoryInstanceHandler.ListMy) // any authenticated user
+	r.GET("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Create)
 	r.GET("/inventory-instances/expiring-soon", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetExpiringSoon)
 	r.GET("/inventory-instances/low-stock", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetLowStock)
@@ -354,6 +356,12 @@ func main() {
 	r.POST("/orders/:id/fulfill", auth.RequireRole("inventory_admin"), orderHandler.Fulfill)
 	r.POST("/orders/:id/deliver", auth.RequireRole("inventory_admin", "volunteer"), orderHandler.Deliver)
 	r.GET("/headquarters/:id/availability", auth.RequireRole("inventory_admin"), orderHandler.Availability)
+
+	// Consumption Log endpoints (inventory_admin)
+	r.GET("/consumption-logs", auth.RequireRole("inventory_admin"), consumptionLogHandler.List)
+	r.POST("/consumption-logs", auth.RequireRole("inventory_admin"), consumptionLogHandler.Create)
+	r.GET("/consumption-logs/:id", auth.RequireRole("inventory_admin"), consumptionLogHandler.GetByID)
+	r.DELETE("/consumption-logs/:id", auth.RequireRole("inventory_admin"), consumptionLogHandler.Delete)
 
 	// Report endpoints (emergency_admin; volunteer creates own reports from mobile + reads own)
 	r.GET("/reports", auth.RequireRole("emergency_admin"), reportHandler.List)

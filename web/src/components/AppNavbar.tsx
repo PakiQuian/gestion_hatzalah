@@ -59,7 +59,7 @@ export default function AppNavbar() {
     { href: "/incorporacion", label: "Incorporación", icon: FaUserGraduate, allowedRoles: ["admin", "volunteer_admin"] },
     { href: "/emergencias", label: "Emergencias", icon: FaAmbulance, allowedRoles: ["admin", "emergency_admin"] },
     { href: "/eventos", label: "Eventos", icon: FaCalendarAlt, allowedRoles: ["admin", "event_admin", "volunteer"] },
-    { href: "/insumos", label: "Insumos", icon: FaBoxes, allowedRoles: ["admin", "inventory_admin"] },
+    { href: "/insumos", label: "Insumos", icon: FaBoxes, allowedRoles: ["admin", "inventory_admin", "volunteer"] },
     { href: "/sedes", label: "Sedes", icon: FaBuilding, allowedRoles: ["admin"] },
     { href: "/reportes", label: "Reportes", icon: FaChartBar, allowedRoles: ["admin", "emergency_admin", "volunteer"] },
   ];

@@ -22,8 +22,9 @@ type Config struct {
 		From     string
 		Password string
 	}
-	Debug bool
-	SignaturesDir string
+	Debug         bool
+	SignaturesDir  string
+	FrontendURL   string
 }
 
 func LoadConfig() *Config {
@@ -48,6 +49,10 @@ func LoadConfig() *Config {
 	cfg.SignaturesDir = viper.GetString("SIGNATURE_UPLOAD_DIR")
 	if cfg.SignaturesDir == "" {
 		cfg.SignaturesDir = "data/signatures"
+	}
+	cfg.FrontendURL = viper.GetString("FRONTEND_URL")
+	if cfg.FrontendURL == "" {
+		cfg.FrontendURL = "http://localhost:3000"
 	}
 	return &cfg
 }

@@ -4,9 +4,24 @@ import React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
-import { Button, Chip, Spinner, Card, CardBody } from "@heroui/react";
+import {
+  Button,
+  Chip,
+  Spinner,
+  Card,
+  CardBody,
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@heroui/react";
+import Link from "next/link";
 import { getInventoryInstanceById } from "@/services/inventoryInstances";
+import { getConsumptionLogs } from "@/services/consumptionLogs";
 import { InventoryInstance } from "@/types/inventoryInstance";
+import { ConsumptionLog } from "@/types/consumptionLog";
 import {
   formatArgentinaDateTime,
   formatArgentinaDateTimeFull,
@@ -23,6 +38,7 @@ import {
   FaExclamationTriangle,
   FaTimesCircle,
   FaUser,
+  FaHistory,
 } from "react-icons/fa";
 
 export default function InventarioDetallePage() {
@@ -35,9 +51,9 @@ export default function InventarioDetallePage() {
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [instance, setInstance] = React.useState<InventoryInstance | null>(
-    null,
-  );
+  const [instance, setInstance] = React.useState<InventoryInstance | null>(null);
+  const [consumptionLogs, setConsumptionLogs] = React.useState<ConsumptionLog[]>([]);
+  const [logsLoading, setLogsLoading] = React.useState(false);
 
   React.useEffect(() => {
     const fetchInstance = async () => {
@@ -52,8 +68,21 @@ export default function InventarioDetallePage() {
       }
     };
 
+    const fetchLogs = async () => {
+      try {
+        setLogsLoading(true);
+        const data = await getConsumptionLogs({ instance_fk: parseInt(id) });
+        setConsumptionLogs(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLogsLoading(false);
+      }
+    };
+
     if (id) {
       fetchInstance();
+      fetchLogs();
     }
   }, [id]);
 
@@ -395,6 +424,64 @@ export default function InventarioDetallePage() {
           </div>
         </SectionCard>
       )}
+
+      <SectionCard title="Historial de Uso">
+        <div className="flex items-center gap-2 mb-4 text-foreground/80">
+          <FaHistory />
+          <span className="text-sm font-medium">Registros de uso en emergencias</span>
+        </div>
+        {logsLoading ? (
+          <div className="flex justify-center py-4">
+            <Spinner size="sm" />
+          </div>
+        ) : consumptionLogs.length === 0 ? (
+          <p className="text-sm text-foreground/50">Sin registros de uso.</p>
+        ) : (
+          <Table aria-label="Historial de uso" removeWrapper>
+            <TableHeader>
+              <TableColumn>FECHA</TableColumn>
+              <TableColumn>VOLUNTARIO</TableColumn>
+              <TableColumn>REPORTE</TableColumn>
+              <TableColumn>CANTIDAD</TableColumn>
+            </TableHeader>
+            <TableBody>
+              {consumptionLogs.map((log) => {
+                const user = log.volunteer?.user;
+                const volunteerName = user
+                  ? `${user.lastName}, ${user.name}`
+                  : `#${log.volunteerFK}`;
+                return (
+                  <TableRow key={log.id}>
+                    <TableCell className="whitespace-nowrap">
+                      {formatArgentinaDateTimeFull(log.consumptionDate)}
+                    </TableCell>
+                    <TableCell>{volunteerName}</TableCell>
+                    <TableCell>
+                      {log.report ? (
+                        <Button
+                          as={Link}
+                          href={`/reportes/${log.reportFK}`}
+                          size="sm"
+                          variant="light"
+                          radius="lg"
+                          className="p-0 min-w-0 h-auto"
+                        >
+                          #{log.report.reportNumber}
+                        </Button>
+                      ) : (
+                        `#${log.reportFK}`
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {log.quantityConsumed != null ? log.quantityConsumed : "-"}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </SectionCard>
 
       <SectionCard title="Información del Sistema">
         <div className="flex items-center gap-2 mb-4 text-foreground/80">
