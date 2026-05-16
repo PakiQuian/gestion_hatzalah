@@ -42,15 +42,17 @@ class ReportApi {
     final headers = token != null
         ? ApiConfig.getAuthHeaders(token)
         : ApiConfig.headers;
-    final response = await dio.post(
-      '/reports/$reportId/complete-insumos',
-      data: {'items': items},
-      options: Options(headers: headers),
-    );
-    if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to complete report insumos: ${response.statusCode}',
+    try {
+      await dio.post(
+        '/reports/$reportId/complete-insumos',
+        data: {'items': items},
+        options: Options(headers: headers),
       );
+    } on DioException catch (e) {
+      final serverMsg = (e.response?.data is Map)
+          ? e.response!.data['error'] as String?
+          : null;
+      throw Exception(serverMsg ?? 'Error ${e.response?.statusCode ?? "de red"}');
     }
   }
 

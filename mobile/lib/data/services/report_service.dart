@@ -4,6 +4,9 @@ import 'dart:typed_data';
 // Flutter imports:
 import 'package:flutter/cupertino.dart';
 
+// Package imports:
+import 'package:dio/dio.dart';
+
 // Project imports:
 import '../api/report_api.dart';
 import '../models/consumption_log_model.dart';
@@ -30,7 +33,7 @@ class ReportService {
       await _reportApi.completeReportInsumos(reportId, items, token: token);
     } catch (e) {
       debugPrint('Error completing report insumos: $e');
-      throw Exception('Error completing report insumos: $e');
+      rethrow;
     }
   }
 
@@ -97,6 +100,8 @@ class ReportService {
   }) async {
     try {
       await _reportApi.uploadReportSignature(reportId, pngBytes, token: token);
+    } on DioException {
+      rethrow;
     } catch (e) {
       debugPrint('Error uploading signature: $e');
       throw Exception('Error uploading signature: $e');
@@ -109,18 +114,17 @@ class ReportService {
     String? token,
     required int emergencyId,
   }) async {
-    try {
-      // Validate report data before submission
-      final validationError = validateReportData(report);
-      if (validationError != null) {
-        throw Exception(validationError);
-      }
+    final validationError = validateReportData(report);
+    if (validationError != null) throw Exception(validationError);
 
+    try {
       return await _reportApi.createReport(
         report,
         token: token,
         emergencyId: emergencyId,
       );
+    } on DioException {
+      rethrow; // SyncService needs the raw DioException to classify the error
     } catch (e) {
       debugPrint('Error creating report: $e');
       throw Exception('Error creating report: $e');

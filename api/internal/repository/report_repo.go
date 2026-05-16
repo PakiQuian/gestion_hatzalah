@@ -22,9 +22,7 @@ func (r *ReportRepository) GetPendingInsumosByUserID(ctx context.Context, userID
 		Relation("AppliedTreatments").
 		Relation("GlasgowComaScales").
 		Relation("ApgarScores").
-		Join("JOIN emergencies e ON r.emergency_fk = e.id").
-		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
-		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
+		Join("JOIN volunteers v ON r.reporter_volunteer_fk = v.id").
 		Where("v.user_fk = ?", userID).
 		Where("r.insumos_completion_status = ?", "pending").
 		Scan(ctx)

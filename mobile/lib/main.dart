@@ -8,7 +8,9 @@ import 'package:overlay_support/overlay_support.dart';
 import 'package:provider/provider.dart';
 
 // Project imports:
+import 'package:mobile/data/local/local_database.dart';
 import 'package:mobile/data/services/auth_service.dart';
+import 'package:mobile/data/services/connectivity_service.dart';
 import 'package:mobile/data/services/emergency_service.dart';
 import 'package:mobile/data/services/event_service.dart';
 import 'package:mobile/data/services/headquarters_service.dart';
@@ -16,6 +18,7 @@ import 'package:mobile/data/services/inventory_instance_service.dart';
 import 'package:mobile/data/services/item_service.dart';
 import 'package:mobile/data/services/order_service.dart';
 import 'package:mobile/data/services/report_service.dart';
+import 'package:mobile/data/services/sync_service.dart';
 import 'package:mobile/data/services/volunteer_service.dart';
 import 'package:mobile/data/services/websocket_service.dart';
 import 'package:mobile/pages/create_order.dart';
@@ -44,6 +47,7 @@ import 'package:mobile/providers/user_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  await LocalDatabase.instance.init(); // warm up SQLite before UI starts
 
   runApp(
     OverlaySupport.global(
@@ -52,6 +56,17 @@ void main() async {
           ChangeNotifierProvider(create: (_) => UserProvider(AuthService())),
           ChangeNotifierProvider(
             create: (_) => EmergencyProvider(WebSocketService()),
+          ),
+          ChangeNotifierProvider<ConnectivityService>(
+            create: (_) => ConnectivityService(),
+          ),
+          ChangeNotifierProxyProvider<ConnectivityService, SyncService>(
+            create: (ctx) => SyncService(
+              ReportService(),
+              ctx.read<ConnectivityService>(),
+            ),
+            update: (_, connectivity, previous) =>
+                previous ?? SyncService(ReportService(), connectivity),
           ),
           ChangeNotifierProxyProvider<UserProvider, InventoryProvider>(
             create: (_) => InventoryProvider(
@@ -464,8 +479,121 @@ class MyApp extends StatelessWidget {
               useMaterial3: true,
             ),
             routerConfig: goRouter,
+            builder: (context, child) {
+              return Consumer2<ConnectivityService, SyncService>(
+                builder: (ctx, connectivity, sync, _) {
+                  return Column(
+                    children: [
+                      if (!connectivity.isConnected)
+                        _OfflineBanner(pendingCount: sync.pendingCount),
+                      if (connectivity.isConnected && sync.pendingCount > 0)
+                        _SyncingBanner(
+                          pendingCount: sync.pendingCount,
+                          isSyncing: sync.isSyncing,
+                        ),
+                      Expanded(child: child!),
+                    ],
+                  );
+                },
+              );
+            },
           );
         },
+      ),
+    );
+  }
+}
+
+class _OfflineBanner extends StatelessWidget {
+  final int pendingCount;
+
+  const _OfflineBanner({required this.pendingCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final label = pendingCount > 0
+        ? 'Sin conexión · $pendingCount reporte${pendingCount == 1 ? '' : 's'} pendiente${pendingCount == 1 ? '' : 's'}'
+        : 'Sin conexión';
+
+    return Material(
+      color: Colors.red[700],
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 16),
+            child: Row(
+              children: [
+                const Icon(Icons.wifi_off, color: Colors.white, size: 16),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SyncingBanner extends StatelessWidget {
+  final int pendingCount;
+  final bool isSyncing;
+
+  const _SyncingBanner({
+    required this.pendingCount,
+    required this.isSyncing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final label = isSyncing
+        ? 'Sincronizando reporte${pendingCount == 1 ? '' : 's'}…'
+        : '$pendingCount reporte${pendingCount == 1 ? '' : 's'} pendiente${pendingCount == 1 ? '' : 's'} de sincronización';
+
+    return Material(
+      color: Colors.orange[700],
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 16),
+            child: Row(
+              children: [
+                if (isSyncing)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                else
+                  const Icon(Icons.cloud_upload_outlined,
+                      color: Colors.white, size: 16),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
