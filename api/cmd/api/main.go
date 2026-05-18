@@ -300,6 +300,9 @@ func main() {
 	r.GET("/injuries/injury-type/:injuryType", auth.RequireRole("emergency_admin"), injuriesHandler.GetByInjuryType)
 	r.GET("/injuries/location/:location", auth.RequireRole("emergency_admin"), injuriesHandler.GetByLocation)
 
+	// Institution public endpoint (any authenticated user)
+	r.GET("/institutions/public", institutionHandler.ListPublic)
+
 	// Institution endpoints (admin)
 	r.GET("/institutions", auth.RequireRole("admin"), institutionHandler.List)
 	r.POST("/institutions", auth.RequireRole("admin"), institutionHandler.Create)
@@ -338,7 +341,7 @@ func main() {
 
 	// Inventory Instance endpoints (inventory_admin writes; volunteers use /my)
 	r.GET("/inventory-instances/my", inventoryInstanceHandler.ListMy) // any authenticated user
-	r.GET("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.List)
+	r.GET("/inventory-instances", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.List)
 	r.POST("/inventory-instances", auth.RequireRole("inventory_admin"), inventoryInstanceHandler.Create)
 	r.GET("/inventory-instances/expiring-soon", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetExpiringSoon)
 	r.GET("/inventory-instances/low-stock", auth.RequireRole("inventory_admin", "volunteer"), inventoryInstanceHandler.GetLowStock)
