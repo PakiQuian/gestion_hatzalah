@@ -333,7 +333,10 @@ class _AddItemSheetState extends State<_AddItemSheet> {
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
-    final unit = _selectedItem?.unitOfMeasure ?? 'unidad';
+    final isSerialized = _selectedItem != null && _selectedItem!.trackingMode != ItemTrackingMode.bulk;
+    final unit = isSerialized
+        ? (_selectedItem!.containerUnit?.isNotEmpty == true ? _selectedItem!.containerUnit! : 'unidades')
+        : (_selectedItem?.unitOfMeasure ?? 'unidad');
     return Padding(
       padding: EdgeInsets.only(
         bottom: mediaQuery.viewInsets.bottom + mediaQuery.padding.bottom + 16,
@@ -402,13 +405,11 @@ class _AddItemSheetState extends State<_AddItemSheet> {
           else
             TextField(
               controller: _qtyController,
-              keyboardType: _selectedItem?.trackingMode ==
-                      ItemTrackingMode.serializedVolumetric
+              keyboardType: _selectedItem?.trackingMode == ItemTrackingMode.bulk
                   ? const TextInputType.numberWithOptions(decimal: true)
                   : TextInputType.number,
               inputFormatters: [
-                _selectedItem?.trackingMode ==
-                        ItemTrackingMode.serializedVolumetric
+                _selectedItem?.trackingMode == ItemTrackingMode.bulk
                     ? FilteringTextInputFormatter.allow(
                         RegExp(r'^\d*\.?\d{0,2}'))
                     : FilteringTextInputFormatter.digitsOnly,

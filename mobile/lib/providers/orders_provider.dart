@@ -144,12 +144,17 @@ class OrdersProvider with ChangeNotifier {
     try {
       final lines = _cart
           .map(
-            (l) => OrderLineInput(
-              itemFK: l.item.id,
-              requestedQuantity: l.quantity,
-              unitOfMeasureSnapshot:
-                  l.item.unitOfMeasure.isNotEmpty ? l.item.unitOfMeasure : 'unit',
-            ),
+            (l) {
+              final isSerialized = l.item.trackingMode != ItemTrackingMode.bulk;
+              final snapshot = isSerialized
+                  ? (l.item.containerUnit?.isNotEmpty == true ? l.item.containerUnit! : 'unidades')
+                  : (l.item.unitOfMeasure.isNotEmpty ? l.item.unitOfMeasure : 'unit');
+              return OrderLineInput(
+                itemFK: l.item.id,
+                requestedQuantity: l.quantity,
+                unitOfMeasureSnapshot: snapshot,
+              );
+            },
           )
           .toList();
       await _orderService.create(

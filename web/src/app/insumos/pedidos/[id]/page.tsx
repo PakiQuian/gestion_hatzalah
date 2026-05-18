@@ -553,13 +553,16 @@ function FulfillLineRow({
   onChange: (s: LineSelection) => void;
 }) {
   const picks = selection?.picks ?? {};
-  const totalPicked = Object.values(picks).reduce(
-    (s, v) => s + (Number.isFinite(v) ? v : 0),
-    0,
-  );
+  const isSerialized = line.item?.trackingMode !== "bulk" && line.item?.trackingMode != null;
+  const totalPicked = isSerialized
+    ? Object.values(picks).filter((v) => v > 0).length
+    : Object.values(picks).reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0);
   const requested = line.requestedQuantity;
-  const insufficient =
-    !!availability && availability.totalRemaining < requested;
+  const insufficient = !!availability && (
+    isSerialized
+      ? availability.candidates.length < requested
+      : availability.totalRemaining < requested
+  );
   const undercommitted = totalPicked + 1e-9 < requested;
 
   return (
@@ -579,7 +582,9 @@ function FulfillLineRow({
             <p
               className={`font-semibold ${insufficient ? "text-danger-600" : "text-success-600"}`}
             >
-              {availability?.totalRemaining ?? 0} {availability?.unitOfMeasure ?? line.unitOfMeasureSnapshot}
+              {isSerialized
+                ? `${availability?.candidates.length ?? 0} ${line.unitOfMeasureSnapshot}`
+                : `${availability?.totalRemaining ?? 0} ${availability?.unitOfMeasure ?? line.unitOfMeasureSnapshot}`}
             </p>
           </div>
         </div>
@@ -598,7 +603,7 @@ function FulfillLineRow({
               <TableColumn>Lote</TableColumn>
               <TableColumn>Vence</TableColumn>
               <TableColumn>Restante</TableColumn>
-              <TableColumn>Cantidad a transferir</TableColumn>
+              {!isSerialized ? <TableColumn>Cantidad a transferir</TableColumn> : <TableColumn> </TableColumn>}
             </TableHeader>
             <TableBody>
               {availability.candidates.map((row) => {
@@ -630,26 +635,28 @@ function FulfillLineRow({
                       {remaining} {availability.unitOfMeasure}
                     </TableCell>
                     <TableCell>
-                      <Input
-                        type="number"
-                        size="sm"
-                        radius="lg"
-                        min={0}
-                        max={remaining}
-                        step="0.01"
-                        isDisabled={!checked}
-                        value={String(current)}
-                        onValueChange={(v) => {
-                          const num = parseFloat(v);
-                          const next = { ...picks };
-                          if (Number.isFinite(num) && num > 0) {
-                            next[row.instanceFK] = Math.min(num, remaining);
-                          } else if (checked) {
-                            next[row.instanceFK] = 0;
-                          }
-                          onChange({ picks: next });
-                        }}
-                      />
+                      {!isSerialized && (
+                        <Input
+                          type="number"
+                          size="sm"
+                          radius="lg"
+                          min={0}
+                          max={remaining}
+                          step="0.01"
+                          isDisabled={!checked}
+                          value={String(current)}
+                          onValueChange={(v) => {
+                            const num = parseFloat(v);
+                            const next = { ...picks };
+                            if (Number.isFinite(num) && num > 0) {
+                              next[row.instanceFK] = Math.min(num, remaining);
+                            } else if (checked) {
+                              next[row.instanceFK] = 0;
+                            }
+                            onChange({ picks: next });
+                          }}
+                        />
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -668,7 +675,7 @@ function FulfillLineRow({
               undercommitted ? "text-danger-600" : "text-success-600"
             }
           >
-            Asignado: {totalPicked.toFixed(2)} / {requested}{" "}
+            Asignado: {isSerialized ? totalPicked : (totalPicked as number).toFixed(2)} / {requested}{" "}
             {line.unitOfMeasureSnapshot}
           </span>
         </div>

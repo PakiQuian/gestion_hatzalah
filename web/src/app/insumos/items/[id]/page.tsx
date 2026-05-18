@@ -49,6 +49,7 @@ export default function ItemDetallePage() {
     React.useState<TrackingMode>("serialized_single");
   const [unitOfMeasure, setUnitOfMeasure] = React.useState("unit");
   const [packSize, setPackSize] = React.useState("");
+  const [containerUnit, setContainerUnit] = React.useState("");
   const [lowStockThreshold, setLowStockThreshold] = React.useState("");
 
   React.useEffect(() => {
@@ -77,6 +78,7 @@ export default function ItemDetallePage() {
         setPackSize(
           itemData.packSize != null ? String(itemData.packSize) : ""
         );
+        setContainerUnit(itemData.containerUnit ?? "");
         setLowStockThreshold(
           itemData.lowStockThreshold != null
             ? String(itemData.lowStockThreshold)
@@ -94,6 +96,8 @@ export default function ItemDetallePage() {
   }, [id]);
 
   const showsPackSize =
+    trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
+  const showsContainerUnit =
     trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
 
   const isValid =
@@ -124,6 +128,7 @@ export default function ItemDetallePage() {
         trackingMode,
         unitOfMeasure: unitOfMeasure.trim(),
         packSize: showsPackSize ? parseFloat(packSize) : null,
+        containerUnit: showsContainerUnit && containerUnit.trim() !== "" ? containerUnit.trim() : null,
         lowStockThreshold:
           lowStockThreshold === "" ? null : parseFloat(lowStockThreshold),
       });
@@ -304,6 +309,18 @@ export default function ItemDetallePage() {
                     ? "Cantidad de dosis dentro de cada pack al recibirlo."
                     : "Volumen total al recibirlo (en la unidad elegida)."
                 }
+              />
+            )}
+            {showsContainerUnit && (
+              <Input
+                label="Unidad de envase"
+                placeholder={
+                  trackingMode === "serialized_pack" ? "Ej: blíster, caja" : "Ej: vial, ampolla, frasco"
+                }
+                value={containerUnit}
+                onValueChange={setContainerUnit}
+                radius="lg"
+                description="Cómo se piden y transfieren los envases completos (ej. blíster, vial)."
               />
             )}
             <Input

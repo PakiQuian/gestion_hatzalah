@@ -24,6 +24,7 @@ export type Item = {
   trackingMode: TrackingMode;
   unitOfMeasure: string;
   packSize?: number | null;
+  containerUnit?: string | null;
   lowStockThreshold?: number | null;
   createdAt: string;
   updatedAt: string;
@@ -40,6 +41,7 @@ export type CreateItemRequest = {
   trackingMode: TrackingMode;
   unitOfMeasure: string;
   packSize?: number | null;
+  containerUnit?: string | null;
   lowStockThreshold?: number | null;
 };
 

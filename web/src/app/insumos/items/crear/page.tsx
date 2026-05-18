@@ -45,6 +45,7 @@ export default function CrearItemPage() {
     React.useState<TrackingMode>("serialized_single");
   const [unitOfMeasure, setUnitOfMeasure] = React.useState("unit");
   const [packSize, setPackSize] = React.useState("");
+  const [containerUnit, setContainerUnit] = React.useState("");
   const [lowStockThreshold, setLowStockThreshold] = React.useState("");
 
   const [categories, setCategories] = React.useState<ItemCategory[]>([]);
@@ -67,6 +68,8 @@ export default function CrearItemPage() {
   }, []);
 
   const showsPackSize =
+    trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
+  const showsContainerUnit =
     trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
 
   const isValid =
@@ -98,6 +101,7 @@ export default function CrearItemPage() {
         trackingMode,
         unitOfMeasure: unitOfMeasure.trim(),
         packSize: showsPackSize ? parseFloat(packSize) : null,
+        containerUnit: showsContainerUnit && containerUnit.trim() !== "" ? containerUnit.trim() : null,
         lowStockThreshold:
           lowStockThreshold === "" ? null : parseFloat(lowStockThreshold),
       });
@@ -260,6 +264,18 @@ export default function CrearItemPage() {
                         ? "Cantidad de dosis dentro de cada pack al recibirlo."
                         : "Volumen total al recibirlo (en la unidad elegida)."
                     }
+                  />
+                )}
+                {showsContainerUnit && (
+                  <Input
+                    label="Unidad de envase"
+                    placeholder={
+                      trackingMode === "serialized_pack" ? "Ej: blíster, caja" : "Ej: vial, ampolla, frasco"
+                    }
+                    value={containerUnit}
+                    onValueChange={setContainerUnit}
+                    radius="lg"
+                    description="Cómo se piden y transfieren los envases completos (ej. blíster, vial)."
                   />
                 )}
                 <Input

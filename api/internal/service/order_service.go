@@ -187,11 +187,19 @@ func (s *OrderService) CreateOrderForUser(ctx context.Context, userID int64, in 
 		if err != nil {
 			return nil, fmt.Errorf("item %d not found: %w", l.ItemFK, err)
 		}
+		uom := item.UnitOfMeasure
+		if item.TrackingMode != model.TrackingModeBulk {
+			if item.ContainerUnit != nil && *item.ContainerUnit != "" {
+				uom = *item.ContainerUnit
+			} else {
+				uom = "unidades"
+			}
+		}
 		line := &model.OrderLine{
 			OrderFK:               order.ID,
 			ItemFK:                l.ItemFK,
 			RequestedQuantity:     l.RequestedQuantity,
-			UnitOfMeasureSnapshot: item.UnitOfMeasure,
+			UnitOfMeasureSnapshot: uom,
 		}
 		if err := tx.OrderLines().Create(ctx, line); err != nil {
 			return nil, fmt.Errorf("create order line: %w", err)
@@ -314,10 +322,13 @@ func (s *OrderService) FulfillOrder(
 
 	linesByID := make(map[int64]*model.OrderLine, len(order.Lines))
 	allocSumPerLine := make(map[int64]float64, len(order.Lines))
+	allocCountPerLine := make(map[int64]int64, len(order.Lines))
+	lineIsBulk := make(map[int64]bool, len(order.Lines))
 	for i := range order.Lines {
 		l := &order.Lines[i]
 		linesByID[l.ID] = l
 		allocSumPerLine[l.ID] = 0
+		allocCountPerLine[l.ID] = 0
 	}
 
 	tx, err := s.uow.Begin()
@@ -350,7 +361,7 @@ func (s *OrderService) FulfillOrder(
 			remaining = *instance.RemainingQuantity
 		}
 		if remaining+1e-9 < a.Quantity {
-			return fmt.Errorf("%w: instance %d has %.2f available, requested %.2f",
+			return fmt.Errorf("%w: la instancia %d tiene %.2f disponible, se solicitaron %.2f",
 				ErrInsufficientStock, instance.ID, remaining, a.Quantity)
 		}
 
@@ -409,7 +420,7 @@ func (s *OrderService) FulfillOrder(
 		} else {
 			// Full transfer: move the existing instance; remaining stays intact.
 			if !isBulk && !fullTransfer {
-				return fmt.Errorf("serialized item %d: allocation must equal the instance's remaining quantity (%.2f), got %.2f",
+				return fmt.Errorf("artículo seriado %d: la asignación debe ser igual a la cantidad restante de la instancia (%.2f), se recibieron %.2f",
 					instance.Item.ID, remaining, a.Quantity)
 			}
 			if isRefill {
@@ -435,13 +446,25 @@ func (s *OrderService) FulfillOrder(
 		}
 
 		allocSumPerLine[line.ID] += a.Quantity
+		allocCountPerLine[line.ID]++
+		lineIsBulk[line.ID] = isBulk
 	}
 
 	// Verify each line is fully fulfilled.
+	// Bulk lines: sum of transferred quantities must meet requestedQuantity.
+	// Serialized lines: number of instances allocated must meet requestedQuantity.
 	for _, line := range order.Lines {
-		if allocSumPerLine[line.ID]+1e-9 < line.RequestedQuantity {
-			return fmt.Errorf("%w: line %d allocated %.2f of %.2f",
-				ErrFulfillmentUnderquoted, line.ID, allocSumPerLine[line.ID], line.RequestedQuantity)
+		if lineIsBulk[line.ID] {
+			if allocSumPerLine[line.ID]+1e-9 < line.RequestedQuantity {
+				return fmt.Errorf("%w: línea %d asignó %.2f de %.2f solicitados",
+					ErrFulfillmentUnderquoted, line.ID, allocSumPerLine[line.ID], line.RequestedQuantity)
+			}
+		} else {
+			count := float64(allocCountPerLine[line.ID])
+			if count+1e-9 < line.RequestedQuantity {
+				return fmt.Errorf("%w: línea %d asignó %d instancias de %.0f solicitadas",
+					ErrFulfillmentUnderquoted, line.ID, allocCountPerLine[line.ID], line.RequestedQuantity)
+			}
 		}
 	}
 

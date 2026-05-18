@@ -26,6 +26,7 @@ type Item struct {
 	TrackingMode            string    `bun:",notnull,default:'serialized_single'" json:"trackingMode"`
 	UnitOfMeasure           string    `bun:",notnull,default:'unit'" json:"unitOfMeasure"`
 	PackSize                *float64  `bun:",nullzero" json:"packSize,omitempty"`
+	ContainerUnit           *string   `bun:",nullzero" json:"containerUnit,omitempty"`
 	LowStockThreshold       *float64  `bun:",nullzero" json:"lowStockThreshold,omitempty"`
 	CreatedAt               time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
 	UpdatedAt               time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`

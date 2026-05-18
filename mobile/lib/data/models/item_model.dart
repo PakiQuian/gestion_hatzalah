@@ -57,6 +57,7 @@ class Item {
   final String trackingMode;
   final String unitOfMeasure;
   final double? packSize;
+  final String? containerUnit;
   final double? lowStockThreshold;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -73,6 +74,7 @@ class Item {
     this.trackingMode = ItemTrackingMode.serializedSingle,
     this.unitOfMeasure = 'unit',
     this.packSize,
+    this.containerUnit,
     this.lowStockThreshold,
     this.createdAt,
     this.updatedAt,
@@ -104,6 +106,7 @@ class Item {
       trackingMode: (json['trackingMode'] ?? json['tracking_mode'] ?? ItemTrackingMode.serializedSingle).toString(),
       unitOfMeasure: (json['unitOfMeasure'] ?? json['unit_of_measure'] ?? 'unit').toString(),
       packSize: _parseDouble(json['packSize'] ?? json['pack_size']),
+      containerUnit: json['containerUnit']?.toString(),
       lowStockThreshold: _parseDouble(json['lowStockThreshold'] ?? json['low_stock_threshold']),
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'])
@@ -131,6 +134,7 @@ class Item {
       'trackingMode': trackingMode,
       'unitOfMeasure': unitOfMeasure,
       if (packSize != null) 'packSize': packSize,
+      if (containerUnit != null) 'containerUnit': containerUnit,
       if (lowStockThreshold != null) 'lowStockThreshold': lowStockThreshold,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
