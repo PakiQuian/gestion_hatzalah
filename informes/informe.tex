@@ -113,10 +113,10 @@ La organización opera 24 horas, los 7 días de la semana. Desde su creación, h
 Además del servicio de emergencias, la organización mantiene el programa "Hatzalah Salud", que ofrece consultas médicas gratuitas para aquellos que no poseen cobertura médica.\medskip
 % el medskip esta al final xq sino se ve mal el texto
 
-Actualmente, el registro de la información se realiza de forma manual: los voluntarios completan \textit{reportes} en papel que luego son transcritos, lo que genera redundancias y pérdida de eficiencia. Estos \textit{reportes} incluyen una gran cantidad de campos, de los cuales solo una fracción suele ser completada en la mayoría de los casos.
+Actualmente, el registro de la información se realiza de forma manual: los voluntarios completan \textit{reportes} en papel durante o tras la atención y los entregan físicamente en la sede. Allí, un responsable administrativo se encarga de transcribir dicha información al sistema digital de la organización. Este proceso en dos etapas genera redundancias, demoras y pérdida de eficiencia. Los \textit{reportes} incluyen una gran cantidad de campos, de los cuales solo una fracción suele completarse; la causa principal es la alta fricción que implica registrar datos en el contexto de una emergencia, donde el tiempo apremia y los voluntarios priorizan la atención al paciente.
 \medskip
 
-La organización cuenta con diferentes centrales físicas (sedes) donde trabaja el \textbf{personal administrativo}, encargado de gestionar inventarios, coordinar eventos y capacitaciones, y administrar la base de voluntarios. Por otro lado, los \textbf{voluntarios} son quienes atienden las emergencias en el terreno, utilizando kits de insumos médicos personales que deben reponer periódicamente, al igual que kits comunitarios distribuidos en instituciones externas (colegios, templos, etc.).
+La organización cuenta con diferentes centrales físicas (sedes) donde trabaja el \textbf{personal administrativo}, encargado de gestionar inventarios, coordinar eventos y capacitaciones, y administrar la base de voluntarios. Por otro lado, los \textbf{voluntarios} son quienes atienden las emergencias en el terreno. Cada voluntario dispone de una \textbf{mochila personal} de insumos médicos que habitualmente guarda en su vehículo. Adicionalmente, la organización mantiene \textbf{kits comunitarios} distribuidos en distintas sedes e instituciones externas (colegios, templos, etc.), que permiten a los voluntarios acceder rápidamente a los insumos necesarios sin depender de la disponibilidad de su mochila personal.
 \medskip
 
 A nivel digital, la organización cuenta con un sistema que permite registrar emergencias y administrar inventario. Sin embargo, el sistema no está integrado ni resulta práctico para el uso cotidiano. La gestión de inventario no se encuentra vinculada a los \textit{reportes de emergencia}, lo que dificulta la trazabilidad de los insumos utilizados en cada intervención. Además, la comunicación interna de eventos y capacitaciones se realiza mediante canales informales como WhatsApp, generando desorganización y limitaciones en la inscripción rápida y ordenada de voluntarios.
@@ -187,6 +187,9 @@ En conjunto, esta solución busca optimizar los procesos internos de la ONG, red
 
 \section{Fases y Cronograma del proyecto}
 
+La Tabla~\ref{tab:cronograma} presenta la planificación temporal del proyecto, organizada por fases y meses, desde la definición inicial hasta el mantenimiento de la solución.
+\medskip
+
 \begin{table}[h!]
 \centering
 \renewcommand{\arraystretch}{1.3}
@@ -217,6 +220,7 @@ Mantenimiento y mejoras continuas &  &  &  &  &  &  &  &  & \cellcolor{gray!20} 
 
 \end{tabular}
 \caption{Cronograma del proyecto por fases y meses}
+\label{tab:cronograma}
 \end{table}
 
 \clearpage
@@ -225,7 +229,7 @@ El desarrollo del proyecto se estructuró en hitos incrementales para asegurar u
 
 \medskip
 
-Como resultado de este proceso evolutivo, el documento presenta el desarrollo y la consolidación del Producto Final. Esta fase de escalado y cierre abarca la implementación de todas las funcionalidades avanzadas detalladas en los requerimientos: la gestión de agendas, notificaciones y procedimientos; así como el módulo de inventario integral, la trazabilidad completa de equipos médicos y la gestión avanzada de voluntarios en la plataforma web. Asimismo, esta etapa definitiva contempla la integración total de los servicios, la ejecución de pruebas exhaustivas (rendimiento, seguridad y usabilidad) y el despliegue en producción de la solución.
+Como resultado de este proceso evolutivo, el documento presenta el desarrollo y la consolidación del Producto Final. Esta fase de escalado y cierre abarcó la implementación de todas las funcionalidades avanzadas detalladas en los requerimientos: la gestión de agendas, notificaciones y procedimientos; así como el módulo de inventario integral, la trazabilidad completa de equipos médicos y la gestión avanzada de voluntarios en la plataforma web. Asimismo, esta etapa definitiva contempló la integración total de los servicios y la ejecución de pruebas exhaustivas de rendimiento, seguridad y usabilidad.
 
 \clearpage
 
@@ -277,7 +281,7 @@ Para garantizar la mantenibilidad y robustez de la solución, la gestión se com
 \subsection{Requerimientos funcionales}
 
 \subsubsection{Versión Funcional Inicial (Primera Iteración)}
-Esta primera iteración funcional debe contemplar las características esenciales, permitiendo validar la solución en la organización y promover su adopción inicial. Incluye:
+Esta primera iteración funcional contempló las características esenciales, permitiendo validar la solución en la organización y promover su adopción inicial. Incluyó:
 
 \paragraph{Aplicación móvil (voluntarios)}
 \begin{itemize}
@@ -295,7 +299,7 @@ Esta primera iteración funcional debe contemplar las características esenciale
 \end{itemize}
 
 \subsubsection{Versión Release (Producto Completo)}
-El producto completo ampliará las funcionalidades, integrando todas las áreas de gestión que la organización requiere. Incluye:
+El producto completo amplió las funcionalidades, integrando todas las áreas de gestión que la organización requería. Incluyó:
 
 \paragraph{Aplicación móvil (voluntarios)}
 \begin{itemize}
@@ -1650,6 +1654,50 @@ A partir de los patrones identificados, se proponen las siguientes mejoras de di
     \item \textbf{Reordenamiento del formulario de emergencias:} Posicionar la sección de asignación de voluntarios antes del botón \textit{``Crear emergencia''}, o bien incorporar una validación que advierta al operador si intenta confirmar sin haber asignado ningún voluntario.
     \item \textbf{Instrucción más prominente en el canvas de firma:} Reforzar visualmente la llamada a la acción en el paso de firma del paciente, por ejemplo mediante un texto destacado del estilo \textit{``Solicite al paciente que firme aquí con el dedo''} y un ícono ilustrativo que invite a la interacción táctil.
     \item \textbf{Descripción contextual en el módulo de inventario:} Incorporar un breve texto introductorio o un esquema de la jerarquía (Categorías $\rightarrow$ Items $\rightarrow$ Insumos) visible al ingresar al módulo, de modo que el usuario comprenda la estructura antes de navegar por ella.
+\end{itemize}
+
+Las tres oportunidades de mejora identificadas no fueron implementadas en el alcance de este proyecto, dado que las sesiones de prueba de usuario se realizaron en la etapa final del desarrollo. Quedan debidamente documentadas y se plantean como trabajo a futuro (véase Sección~\ref{sec:conclusiones}).
+
+\clearpage
+\section{Conclusiones y Trabajo Futuro}
+\label{sec:conclusiones}
+
+\subsection{Resultados obtenidos}
+
+El proyecto alcanzó el objetivo central de reemplazar los procesos manuales y fragmentados de la ONG Hatzalah por una plataforma digital integrada. Se desarrollaron y desplegaron dos aplicaciones complementarias: una aplicación móvil (Flutter) orientada a los voluntarios en campo y una aplicación web (Next.js) para el personal administrativo de la sede, ambas respaldadas por un backend propio en Go/Gin y una base de datos MySQL en AWS RDS.
+
+\medskip
+
+Entre los resultados concretos obtenidos se destacan:
+
+\begin{itemize}
+    \item \textbf{Digitalización del flujo de reportes médicos:} Se implementó un formulario modular de 11 pasos en la aplicación móvil que guía al voluntario en el registro estructurado de la atención, incluyendo signos vitales, tratamientos, escala de Glasgow, puntaje Apgar y firma digital del paciente. Esto reemplaza el proceso anterior de completado en papel y transcripción manual posterior.
+    \item \textbf{Gestión integrada de inventario:} Se desarrolló un módulo de inventario que vincula las mochilas personales de los voluntarios con el stock de la sede, permitiendo la solicitud electrónica de reposición de insumos y el control de kits comunitarios en instituciones externas.
+    \item \textbf{Agenda institucional y notificaciones:} Se automatizó la difusión de eventos y capacitaciones mediante correos electrónicos automáticos, eliminando la dependencia de canales informales como WhatsApp.
+    \item \textbf{Funcionamiento offline:} La aplicación móvil opera de forma continua sin necesidad de conexión a internet, sincronizando los datos con el servidor una vez restablecida la conectividad.
+    \item \textbf{Validación con usuarios reales:} Las pruebas de usabilidad realizadas con tres participantes de diferentes perfiles tecnológicos confirmaron que la navegación principal del sistema es intuitiva, con especial valoración de la guía paso a paso del reporte médico en el contexto de emergencias.
+\end{itemize}
+
+\subsection{Aportes generados}
+
+La solución construida representa un aporte significativo para la operación de la ONG en múltiples dimensiones. En términos de \textbf{trazabilidad}, la vinculación entre emergencias, reportes médicos e inventario permite por primera vez auditar el consumo de insumos por intervención, cerrando un vacío de información que existía en el sistema previo. En términos de \textbf{eficiencia operativa}, la eliminación de la transcripción manual reduce la carga administrativa y disminuye el riesgo de pérdida o error en los datos clínicos. En términos de \textbf{adopción}, el diseño centrado en el voluntario ---con interfaces simples, flujos guiados y operación offline--- aborda directamente la causa raíz de la baja utilización del sistema anterior: la fricción en la interfaz.
+
+\medskip
+
+Desde el punto de vista técnico, la arquitectura modular basada en API REST con autenticación JWT y control de acceso por roles (RBAC) provee una base extensible que permite incorporar nuevas funcionalidades sin modificar el núcleo del sistema.
+
+\subsection{Trabajo futuro}
+
+A partir de las funcionalidades identificadas en los requerimientos y de las observaciones recogidas durante las pruebas de usuario, se plantean las siguientes líneas de continuidad para el proyecto:
+
+\begin{itemize}
+    \item \textbf{Mejoras de usabilidad (UX):} Las tres oportunidades de mejora identificadas en las sesiones de validación ---reordenamiento del formulario de emergencias, instrucción más prominente en el canvas de firma del paciente, y descripción contextual en el módulo de inventario--- constituyen los primeros ajustes a implementar en una iteración inmediata.
+    \item \textbf{Guías de procedimientos médicos (RF-A9):} Incorporar fichas de consulta paso a paso para protocolos de atención pre-hospitalaria directamente en la aplicación móvil, accesibles desde el contexto de una emergencia activa.
+    \item \textbf{Canal de contacto con especialistas (RF-A10):} Habilitar un mecanismo de consulta directa a médicos de referencia para situaciones de alta complejidad en campo.
+    \item \textbf{Notificaciones push (RF-A13):} Complementar el sistema de alertas por correo electrónico con notificaciones push en la aplicación móvil para vencimientos de insumos y nuevos eventos.
+    \item \textbf{Consolidación estadística (RF-W11):} Desarrollar un módulo de reportes analíticos que permita a la organización identificar patrones en las emergencias atendidas, los insumos más utilizados y la actividad de los voluntarios.
+    \item \textbf{Integración con sistemas externos (RF-W12):} Explorar la integración con sistemas hospitalarios o del SAME para mejorar la coordinación en traslados y derivaciones.
+    \item \textbf{Migración a infraestructura de producción en AWS:} Completar el despliegue de la arquitectura objetivo definida, incluyendo la configuración Multi-AZ de RDS, el balanceo de carga y la migración del motor de tareas programadas a AWS EventBridge o Lambda.
 \end{itemize}
 
 \clearpage
