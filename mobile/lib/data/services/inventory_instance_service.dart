@@ -12,11 +12,12 @@ class InventoryInstanceService {
 
   InventoryInstanceService(this._authService);
 
-  /// Get all inventory instances with optional search and status filters
+  /// Get all inventory instances with optional search, status and location filters
   /// Uses AuthService for automatic token refresh on 401 errors
   Future<List<InventoryInstance>> getInventoryInstances({
     String? search,
     String? status,
+    int? institutionFK,
   }) async {
     try {
       return await _authService.makeAuthenticatedRequest<List<InventoryInstance>>(
@@ -24,11 +25,24 @@ class InventoryInstanceService {
           token: token,
           search: search,
           status: status,
+          institutionFK: institutionFK,
         ),
       );
     } catch (e) {
       debugPrint('Error fetching inventory instances: $e');
       throw Exception('Error fetching inventory instances: $e');
+    }
+  }
+
+  /// Get inventory instances scoped to the authenticated user (own backpack)
+  Future<List<InventoryInstance>> getMyInventoryInstances() async {
+    try {
+      return await _authService.makeAuthenticatedRequest<List<InventoryInstance>>(
+        (token) => _inventoryInstanceApi.getMyInventoryInstances(token: token),
+      );
+    } catch (e) {
+      debugPrint('Error fetching own inventory instances: $e');
+      throw Exception('Error fetching own inventory instances: $e');
     }
   }
 

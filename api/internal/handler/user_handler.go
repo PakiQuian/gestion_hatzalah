@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"time"
 
 	"gestion-hatzalah/internal/model"
 	"gestion-hatzalah/internal/service"
@@ -33,7 +34,7 @@ func (h *UserHandler) List(c *gin.Context) {
 		return
 	}
 	if users == nil {
-		users = []model.User{}
+		users = []model.UserWithRoles{}
 	}
 	c.JSON(http.StatusOK, users)
 }
@@ -115,4 +116,53 @@ func (h *UserHandler) Delete(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+type CreateUserWithRoleRequest struct {
+	Email           string  `json:"email" binding:"required"`
+	Password        string  `json:"password" binding:"required"`
+	Name            string  `json:"name" binding:"required"`
+	LastName        string  `json:"lastName" binding:"required"`
+	RoleIDs         []int16 `json:"roleIds" binding:"required,min=1"`
+	VolunteerNumber string  `json:"volunteerNumber"`
+	EntryDate       string  `json:"entryDate"`
+	IsInTraining    bool    `json:"isInTraining"`
+}
+
+func (h *UserHandler) CreateWithRole(c *gin.Context) {
+	var req CreateUserWithRoleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var entryDate time.Time
+	if req.EntryDate != "" {
+		var parseErr error
+		entryDate, parseErr = time.Parse(time.RFC3339, req.EntryDate)
+		if parseErr != nil {
+			entryDate, parseErr = time.Parse("2006-01-02", req.EntryDate)
+			if parseErr != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid entryDate format, use RFC3339 or YYYY-MM-DD"})
+				return
+			}
+		}
+	}
+
+	user, err := h.service.CreateUserWithRole(c.Request.Context(), service.CreateUserWithRoleParams{
+		Mail:            req.Email,
+		Password:        req.Password,
+		Name:            req.Name,
+		Lastname:        req.LastName,
+		RoleIDs:         req.RoleIDs,
+		VolunteerNumber: req.VolunteerNumber,
+		EntryDate:       entryDate,
+		IsInTraining:    req.IsInTraining,
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, user)
 }

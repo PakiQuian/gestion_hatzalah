@@ -64,7 +64,7 @@ class TreatmentsStep extends StatelessWidget {
                   )
                 else
                   ...treatments.asMap().entries.map((entry) {
-                    final _ = entry.key;
+                    final index = entry.key;
                     final treatment = entry.value;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -75,6 +75,30 @@ class TreatmentsStep extends StatelessWidget {
                         ),
                         title: Text(treatment.treatmentType),
                         subtitle: Text(treatment.details),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () => _showAddTreatmentDialog(
+                                context,
+                                reportProvider,
+                                existingTreatment: treatment,
+                                editIndex: index,
+                              ),
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: 'Editar',
+                            ),
+                            IconButton(
+                              onPressed: () => _confirmDeleteTreatment(
+                                context,
+                                reportProvider,
+                                index,
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: 'Eliminar',
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   }),
@@ -104,10 +128,17 @@ class TreatmentsStep extends StatelessWidget {
 
   void _showAddTreatmentDialog(
     BuildContext context,
-    ReportProvider reportProvider,
-  ) {
-    final typeController = TextEditingController();
-    final detailsController = TextEditingController();
+    ReportProvider reportProvider, {
+    Treatment? existingTreatment,
+    int? editIndex,
+  }) {
+    final typeController = TextEditingController(
+      text: existingTreatment?.treatmentType ?? '',
+    );
+    final detailsController = TextEditingController(
+      text: existingTreatment?.details ?? '',
+    );
+    final isEditing = editIndex != null;
 
     showModalBottomSheet(
       context: context,
@@ -145,8 +176,8 @@ class TreatmentsStep extends StatelessWidget {
                   // Title
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: const Text(
-                      'Agregar Tratamiento',
+                    child: Text(
+                      isEditing ? 'Editar Tratamiento' : 'Agregar Tratamiento',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -232,7 +263,11 @@ class TreatmentsStep extends StatelessWidget {
                                 treatmentType: typeController.text,
                                 details: detailsController.text,
                               );
-                              reportProvider.addTreatment(treatment);
+                              if (isEditing) {
+                                reportProvider.updateTreatment(editIndex!, treatment);
+                              } else {
+                                reportProvider.addTreatment(treatment);
+                              }
                               Navigator.of(context).pop();
                             },
                             style: ElevatedButton.styleFrom(
@@ -244,8 +279,8 @@ class TreatmentsStep extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              'Agregar',
+                            child: Text(
+                              isEditing ? 'Guardar' : 'Agregar',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
@@ -263,5 +298,35 @@ class TreatmentsStep extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteTreatment(
+    BuildContext context,
+    ReportProvider reportProvider,
+    int index,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar tratamiento'),
+        content: const Text(
+          'Esta acción quitará el tratamiento seleccionado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      reportProvider.removeTreatment(index);
+    }
   }
 }

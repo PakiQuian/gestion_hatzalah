@@ -15,7 +15,8 @@ class EmergencyInfoPage extends StatelessWidget {
   const EmergencyInfoPage({super.key, required this.emergencyId});
 
   String _formatDateTime(DateTime dateTime) {
-    return '${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year} ${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    final local = dateTime.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year} ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -208,12 +209,14 @@ class EmergencyInfoPage extends StatelessWidget {
               children: [
                 Icon(Icons.person, color: colorScheme.primary, size: 28),
                 const SizedBox(width: 12),
-                Text(
-                  'Información del Paciente',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+                Flexible(
+                  child: Text(
+                    'Información del Paciente',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -293,12 +296,14 @@ class EmergencyInfoPage extends StatelessWidget {
               children: [
                 Icon(Icons.info_outline, color: colorScheme.primary, size: 28),
                 const SizedBox(width: 12),
-                Text(
-                  'Detalles de la Emergencia',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+                Flexible(
+                  child: Text(
+                    'Detalles de la Emergencia',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
               ],
@@ -406,7 +411,7 @@ class EmergencyInfoPage extends StatelessWidget {
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 14,
                   color: colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),

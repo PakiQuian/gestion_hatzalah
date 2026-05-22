@@ -15,11 +15,15 @@ func NewVolunteerRepository(db bun.IDB) *VolunteerRepository {
 	return &VolunteerRepository{db: db}
 }
 
-func (r *VolunteerRepository) GetAll(ctx context.Context, search string) ([]model.Volunteer, error) {
+func (r *VolunteerRepository) GetAll(ctx context.Context, search string, status string) ([]model.Volunteer, error) {
 	volunteers := make([]model.Volunteer, 0)
 	query := r.db.NewSelect().
 		Model(&volunteers).
 		Relation("User")
+
+	if status != "" {
+		query = query.Where("v.status = ?", status)
+	}
 
 	if search != "" {
 		searchPattern := "%" + search + "%"
@@ -37,6 +41,15 @@ func (r *VolunteerRepository) GetAll(ctx context.Context, search string) ([]mode
 		return nil, err
 	}
 	return volunteers, nil
+}
+
+func (r *VolunteerRepository) UpdateStatus(ctx context.Context, id int64, status string) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Volunteer)(nil)).
+		Set("status = ?", status).
+		Where("id = ?", id).
+		Exec(ctx)
+	return err
 }
 
 func (r *VolunteerRepository) Create(ctx context.Context, volunteer *model.Volunteer) error {
@@ -95,4 +108,22 @@ func (r *VolunteerRepository) Update(ctx context.Context, volunteer *model.Volun
 func (r *VolunteerRepository) Delete(ctx context.Context, id int64) error {
 	_, err := r.db.NewDelete().Model((*model.Volunteer)(nil)).Where("id = ?", id).Exec(ctx)
 	return err
+}
+
+// GetVolunteersNotAttendingEvent returns active volunteers who have not registered
+// as attenders for the given event.
+func (r *VolunteerRepository) GetVolunteersNotAttendingEvent(ctx context.Context, eventFK int64) ([]model.Volunteer, error) {
+	volunteers := make([]model.Volunteer, 0)
+	err := r.db.NewSelect().
+		Model(&volunteers).
+		Relation("User").
+		Where("v.status = ?", "active").
+		Where("v.user_fk NOT IN (?)",
+			r.db.NewSelect().
+				TableExpr("event_attenders ea").
+				ColumnExpr("ea.user_fk").
+				Where("ea.event_fk = ?", eventFK),
+		).
+		Scan(ctx)
+	return volunteers, err
 }

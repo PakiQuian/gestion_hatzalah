@@ -20,3 +20,8 @@ type User struct {
 	Volunteers     []Volunteer     `bun:"rel:has-many,join:id=user_fk" json:"volunteers,omitempty"`
 	EventAttenders []EventAttender `bun:"rel:has-many,join:id=user_fk" json:"eventAttenders,omitempty"`
 }
+
+type UserWithRoles struct {
+	User
+	Roles []Role `json:"roles"`
+}

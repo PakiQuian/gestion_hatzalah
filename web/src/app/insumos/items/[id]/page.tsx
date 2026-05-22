@@ -17,8 +17,15 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/SectionCard";
 import { getItemById, updateItem } from "@/services/items";
 import { getItemCategories } from "@/services/itemCategories";
-import { Item } from "@/types/item";
+import { Item, TrackingMode, TRACKING_MODE_LABELS } from "@/types/item";
 import { ItemCategory } from "@/types/itemCategory";
+
+const TRACKING_MODE_OPTIONS: TrackingMode[] = [
+  "serialized_single",
+  "serialized_pack",
+  "serialized_volumetric",
+  "bulk",
+];
 
 export default function ItemDetallePage() {
   const params = useParams();
@@ -37,6 +44,13 @@ export default function ItemDetallePage() {
   const [isTraceable, setIsTraceable] = React.useState(false);
   const [requiresMaintenance, setRequiresMaintenance] = React.useState(false);
   const [maintenanceIntervalDays, setMaintenanceIntervalDays] = React.useState("");
+
+  const [trackingMode, setTrackingMode] =
+    React.useState<TrackingMode>("serialized_single");
+  const [unitOfMeasure, setUnitOfMeasure] = React.useState("unit");
+  const [packSize, setPackSize] = React.useState("");
+  const [containerUnit, setContainerUnit] = React.useState("");
+  const [lowStockThreshold, setLowStockThreshold] = React.useState("");
 
   React.useEffect(() => {
     const fetchData = async () => {
@@ -59,6 +73,17 @@ export default function ItemDetallePage() {
             ? String(itemData.maintenanceIntervalDays)
             : ""
         );
+        setTrackingMode(itemData.trackingMode ?? "serialized_single");
+        setUnitOfMeasure(itemData.unitOfMeasure ?? "unit");
+        setPackSize(
+          itemData.packSize != null ? String(itemData.packSize) : ""
+        );
+        setContainerUnit(itemData.containerUnit ?? "");
+        setLowStockThreshold(
+          itemData.lowStockThreshold != null
+            ? String(itemData.lowStockThreshold)
+            : ""
+        );
       } catch (err: unknown) {
         setError("Error al cargar el item");
         console.error(err);
@@ -70,11 +95,19 @@ export default function ItemDetallePage() {
     fetchData();
   }, [id]);
 
+  const showsPackSize =
+    trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
+  const showsContainerUnit =
+    trackingMode === "serialized_pack" || trackingMode === "serialized_volumetric";
+
   const isValid =
     name.trim().length > 0 &&
     description.trim().length > 0 &&
     itemCategoryFK !== "" &&
-    (!requiresMaintenance || (maintenanceIntervalDays !== "" && parseInt(maintenanceIntervalDays) > 0));
+    unitOfMeasure.trim().length > 0 &&
+    (!showsPackSize || (packSize !== "" && parseFloat(packSize) > 0)) &&
+    (!requiresMaintenance ||
+      (maintenanceIntervalDays !== "" && parseInt(maintenanceIntervalDays) > 0));
 
   const onSave = async () => {
     if (!isValid) return;
@@ -89,7 +122,15 @@ export default function ItemDetallePage() {
         itemCategoryFK: parseInt(itemCategoryFK),
         isTraceable,
         requiresMaintenance,
-        maintenanceIntervalDays: requiresMaintenance ? parseInt(maintenanceIntervalDays) : 0,
+        maintenanceIntervalDays: requiresMaintenance
+          ? parseInt(maintenanceIntervalDays)
+          : 0,
+        trackingMode,
+        unitOfMeasure: unitOfMeasure.trim(),
+        packSize: showsPackSize ? parseFloat(packSize) : null,
+        containerUnit: showsContainerUnit && containerUnit.trim() !== "" ? containerUnit.trim() : null,
+        lowStockThreshold:
+          lowStockThreshold === "" ? null : parseFloat(lowStockThreshold),
       });
       router.push("/insumos/items?updated=1");
     } catch (err: unknown) {
@@ -214,6 +255,86 @@ export default function ItemDetallePage() {
               description="Número de días entre mantenimientos"
             />
           )}
+        </div>
+
+        <Divider className="my-4" />
+
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Modo de medición y stock</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Modo de medición"
+              selectedKeys={[trackingMode]}
+              onSelectionChange={(keys) => {
+                const selected = Array.from(keys)[0] as TrackingMode;
+                if (selected) setTrackingMode(selected);
+              }}
+              isRequired
+              radius="lg"
+            >
+              {TRACKING_MODE_OPTIONS.map((mode) => (
+                <SelectItem key={mode}>
+                  {TRACKING_MODE_LABELS[mode]}
+                </SelectItem>
+              ))}
+            </Select>
+            <Input
+              label="Unidad de medida"
+              placeholder="Ej: pastilla, ml, unidad, venda"
+              value={unitOfMeasure}
+              onValueChange={setUnitOfMeasure}
+              isRequired
+              radius="lg"
+              description="Cómo se cuenta este item al consumirlo."
+            />
+            {showsPackSize && (
+              <Input
+                type="number"
+                label={
+                  trackingMode === "serialized_pack"
+                    ? "Dosis por pack"
+                    : "Capacidad por instancia"
+                }
+                placeholder={
+                  trackingMode === "serialized_pack" ? "Ej: 30" : "Ej: 250"
+                }
+                value={packSize}
+                onValueChange={setPackSize}
+                isRequired={showsPackSize}
+                min={0}
+                step="0.01"
+                radius="lg"
+                description={
+                  trackingMode === "serialized_pack"
+                    ? "Cantidad de dosis dentro de cada pack al recibirlo."
+                    : "Volumen total al recibirlo (en la unidad elegida)."
+                }
+              />
+            )}
+            {showsContainerUnit && (
+              <Input
+                label="Unidad de envase"
+                placeholder={
+                  trackingMode === "serialized_pack" ? "Ej: blíster, caja" : "Ej: vial, ampolla, frasco"
+                }
+                value={containerUnit}
+                onValueChange={setContainerUnit}
+                radius="lg"
+                description="Cómo se piden y transfieren los envases completos (ej. blíster, vial)."
+              />
+            )}
+            <Input
+              type="number"
+              label="Umbral de stock bajo"
+              placeholder="Opcional"
+              value={lowStockThreshold}
+              onValueChange={setLowStockThreshold}
+              min={0}
+              step="0.01"
+              radius="lg"
+              description="Cuando el stock cae a/por debajo de este valor se emite una alerta."
+            />
+          </div>
         </div>
 
         <Divider className="my-4" />

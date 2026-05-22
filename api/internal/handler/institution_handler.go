@@ -30,6 +30,23 @@ func (h *InstitutionHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, institutions)
 }
 
+func (h *InstitutionHandler) ListPublic(c *gin.Context) {
+	institutions, err := h.service.ListInstitutions(context.Background())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	type publicInstitution struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	}
+	result := make([]publicInstitution, 0, len(institutions))
+	for _, inst := range institutions {
+		result = append(result, publicInstitution{ID: inst.ID, Name: inst.Name})
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 func (h *InstitutionHandler) Create(c *gin.Context) {
 	var institution model.Institution
 	if err := c.ShouldBindJSON(&institution); err != nil {

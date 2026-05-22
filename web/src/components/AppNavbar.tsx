@@ -23,9 +23,9 @@ import {
   DropdownItem,
 } from "@heroui/react";
 import {
-  FaHome,
   FaUsers,
   FaAmbulance,
+  FaCalendarAlt,
   FaChartBar,
   FaUserMd,
   FaSun,
@@ -33,6 +33,8 @@ import {
   FaSignOutAlt,
   FaUser,
   FaBoxes,
+  FaBuilding,
+  FaUserGraduate,
 } from "react-icons/fa";
 
 export default function AppNavbar() {
@@ -41,7 +43,7 @@ export default function AppNavbar() {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { user, accessToken, clearAuth } = useAuthStore();
+  const { user, roles, accessToken, clearAuth } = useAuthStore();
 
   React.useEffect(() => {
     setMounted(true);
@@ -52,13 +54,19 @@ export default function AppNavbar() {
     return null;
   }
 
-  const menuItems = [
-    { href: "/", label: "Inicio", icon: FaHome },
-    { href: "/voluntarios", label: "Voluntarios", icon: FaUsers },
-    { href: "/emergencias", label: "Emergencias", icon: FaAmbulance },
-    { href: "/insumos", label: "Insumos", icon: FaBoxes },
-    { href: "/reportes", label: "Reportes", icon: FaChartBar },
+  const allMenuItems = [
+    { href: "/voluntarios", label: "Usuarios", icon: FaUsers, allowedRoles: ["admin"] },
+    { href: "/incorporacion", label: "Incorporación", icon: FaUserGraduate, allowedRoles: ["admin", "volunteer_admin"] },
+    { href: "/emergencias", label: "Emergencias", icon: FaAmbulance, allowedRoles: ["admin", "emergency_admin"] },
+    { href: "/eventos", label: "Eventos", icon: FaCalendarAlt, allowedRoles: ["admin", "event_admin", "volunteer"] },
+    { href: "/insumos", label: "Insumos", icon: FaBoxes, allowedRoles: ["admin", "inventory_admin", "volunteer"] },
+    { href: "/sedes", label: "Sedes", icon: FaBuilding, allowedRoles: ["admin"] },
+    { href: "/reportes", label: "Reportes", icon: FaChartBar, allowedRoles: ["admin", "emergency_admin", "volunteer"] },
   ];
+
+  const menuItems = allMenuItems.filter((item) =>
+    item.allowedRoles.some((r) => roles.includes(r))
+  );
 
   const handleLogout = async () => {
     try {

@@ -31,8 +31,10 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<void> _initializeReports() async {
     final reportsProvider = context.read<ReportsProvider>();
-    // Fetch reports (backend filters by JWT token)
-    await reportsProvider.fetchReports();
+    await Future.wait([
+      reportsProvider.fetchReports(),
+      reportsProvider.fetchPendingCount(),
+    ]);
   }
 
   Future<void> _selectStartDate() async {
@@ -90,9 +92,43 @@ class _ReportsPageState extends State<ReportsPage> {
     final isLoading = reportsProvider.isLoading;
     final error = reportsProvider.error;
 
+    final pendingCount = reportsProvider.pendingInsumosCount;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reportes'),
+        actions: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Pendiente completar',
+                onPressed: () => context.push('/reports/pending-insumos'),
+                icon: const Icon(Icons.assignment_late_outlined),
+              ),
+              if (pendingCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$pendingCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () => reportsProvider.refresh(),

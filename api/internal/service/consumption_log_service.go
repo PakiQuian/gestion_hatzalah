@@ -42,7 +42,7 @@ func (s *ConsumptionLogService) GetConsumptionLogsByDateRange(ctx context.Contex
 	return s.repo.GetByDateRange(ctx, startDate, endDate)
 }
 
-func (s *ConsumptionLogService) GetTotalConsumptionByInstance(ctx context.Context, instanceFK int64) (int, error) {
+func (s *ConsumptionLogService) GetTotalConsumptionByInstance(ctx context.Context, instanceFK int64) (float64, error) {
 	return s.repo.GetTotalConsumptionByInstance(ctx, instanceFK)
 }
 

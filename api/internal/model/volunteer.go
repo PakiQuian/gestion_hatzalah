@@ -13,8 +13,10 @@ type Volunteer struct {
 	VolunteerNumber string    `bun:",unique,notnull" json:"volunteerNumber"`
 	UserFK          int64     `bun:",notnull" json:"userFK"`
 	EntryDate       time.Time `bun:",notnull" json:"entryDate"`
-	CreatedAt       time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
-	UpdatedAt       time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
+	Status          string     `bun:",notnull,default:'active'" json:"status"`
+	DeletedAt       *time.Time `bun:",soft_delete,nullzero" json:"deletedAt,omitempty"`
+	CreatedAt       time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
+	UpdatedAt       time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 
 	// Relación con User
 	User *User `bun:"rel:belongs-to,join:user_fk=id" json:"user,omitempty"`

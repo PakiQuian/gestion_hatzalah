@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 // Project imports:
+import 'package:mobile/data/services/connectivity_service.dart';
+import 'package:mobile/data/services/sync_service.dart';
 import 'package:mobile/pages/report_steps/apgar_step.dart';
 import 'package:mobile/pages/report_steps/general_info_step.dart';
 import 'package:mobile/pages/report_steps/glasgow_step.dart';
@@ -13,11 +15,11 @@ import 'package:mobile/pages/report_steps/injuries_step.dart';
 import 'package:mobile/pages/report_steps/observations_step.dart';
 import 'package:mobile/pages/report_steps/patient_history_step.dart';
 import 'package:mobile/pages/report_steps/refusal_step.dart';
+import 'package:mobile/pages/report_steps/signature_step.dart';
 import 'package:mobile/pages/report_steps/transfer_info_step.dart';
 import 'package:mobile/pages/report_steps/treatments_step.dart';
 import 'package:mobile/pages/report_steps/vital_signs_step.dart';
 import 'package:mobile/providers/report_provider.dart';
-import 'package:mobile/providers/user_provider.dart';
 
 class EmergencyDetailPage extends StatelessWidget {
   final String emergencyId;
@@ -26,19 +28,16 @@ class EmergencyDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get token from UserProvider
-    final userProvider = context.read<UserProvider>();
-    final token = userProvider.accessToken;
-
     return ChangeNotifierProvider(
-      create: (_) {
-        final provider = ReportProvider();
-        provider.setToken(token);
-        // Set the emergency ID from the route parameter (mandatory)
+      create: (ctx) {
         final emergencyIdInt = int.tryParse(emergencyId);
         if (emergencyIdInt == null) {
           throw Exception('Invalid emergency ID: $emergencyId');
         }
+        final provider = ReportProvider(
+          connectivityService: ctx.read<ConnectivityService>(),
+          syncService: ctx.read<SyncService>(),
+        );
         provider.setEmergencyId(emergencyIdInt);
         return provider;
       },
@@ -97,6 +96,7 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
       const TransferInfoStep(),
       const RefusalStep(),
       const ObservationsStep(),
+      const SignatureStep(),
     ];
   }
 
@@ -220,18 +220,32 @@ class _EmergencyDetailContentState extends State<_EmergencyDetailContent>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _LoadingDialog(),
+      builder: (context) => const _LoadingDialog(),
     );
 
-    final success = await reportProvider.submitReport();
+    final result = await reportProvider.submitReport();
 
     if (context.mounted) {
       Navigator.of(context).pop(); // Close loading dialog
 
-      if (success) {
-        showDialog(context: context, builder: (context) => _SuccessDialog());
-      } else {
-        showDialog(context: context, builder: (context) => _ErrorDialog());
+      switch (result) {
+        case SubmitResult.sentOnline:
+          showDialog(
+            context: context,
+            builder: (context) => const _SuccessDialog(savedOffline: false),
+          );
+        case SubmitResult.savedOffline:
+          showDialog(
+            context: context,
+            builder: (context) => const _SuccessDialog(savedOffline: true),
+          );
+        case SubmitResult.failed:
+          showDialog(
+            context: context,
+            builder: (context) => _ErrorDialog(
+              message: reportProvider.lastSubmitError,
+            ),
+          );
       }
     }
   }
@@ -287,12 +301,22 @@ class _LoadingDialog extends StatelessWidget {
 }
 
 class _SuccessDialog extends StatelessWidget {
-  const _SuccessDialog();
+  final bool savedOffline;
+
+  const _SuccessDialog({required this.savedOffline});
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final dialogWidth = (screenWidth * 0.85).clamp(320.0, 450.0);
+
+    final color = savedOffline ? Colors.orange[700]! : Colors.green[600]!;
+    final bgColor = savedOffline ? Colors.orange[50]! : Colors.green[50]!;
+    final icon = savedOffline ? Icons.cloud_off_rounded : Icons.check_circle_rounded;
+    final title = savedOffline ? 'Guardado localmente' : '¡Éxito!';
+    final message = savedOffline
+        ? 'Sin conexión a internet. El reporte fue guardado en el dispositivo y se enviará automáticamente cuando se restablezca la conexión.'
+        : 'El reporte ha sido enviado correctamente.';
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -306,23 +330,19 @@ class _SuccessDialog extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: Colors.green[50],
+                color: bgColor,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.check_circle_rounded,
-                size: 48,
-                color: Colors.green[600],
-              ),
+              child: Icon(icon, size: 48, color: color),
             ),
             const SizedBox(height: 24),
-            const Text(
-              '¡Éxito!',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
-              'El reporte ha sido enviado correctamente.',
+              message,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -339,7 +359,7 @@ class _SuccessDialog extends StatelessWidget {
                   context.go('/home');
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green[600],
+                  backgroundColor: color,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -361,7 +381,8 @@ class _SuccessDialog extends StatelessWidget {
 }
 
 class _ErrorDialog extends StatelessWidget {
-  const _ErrorDialog();
+  final String? message;
+  const _ErrorDialog({this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +417,7 @@ class _ErrorDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Hubo un problema al enviar el reporte. Por favor intenta nuevamente.',
+              message ?? 'Hubo un problema al enviar el reporte. Por favor intenta nuevamente.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,

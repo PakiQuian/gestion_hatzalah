@@ -1,12 +1,41 @@
+// Dart imports:
+import 'dart:typed_data';
+
 // Flutter imports:
 import 'package:flutter/cupertino.dart';
 
+// Package imports:
+import 'package:dio/dio.dart';
+
 // Project imports:
 import '../api/report_api.dart';
+import '../models/consumption_log_model.dart';
 import '../models/report_model.dart';
 
 class ReportService {
   final ReportApi _reportApi = ReportApi();
+
+  Future<List<Report>> getMyPendingInsumosReports({String? token}) async {
+    try {
+      return await _reportApi.getMyPendingInsumosReports(token: token);
+    } catch (e) {
+      debugPrint('Error fetching pending insumos reports: $e');
+      throw Exception('Error fetching pending insumos reports: $e');
+    }
+  }
+
+  Future<void> completeReportInsumos(
+    int reportId,
+    List<Map<String, dynamic>> items, {
+    String? token,
+  }) async {
+    try {
+      await _reportApi.completeReportInsumos(reportId, items, token: token);
+    } catch (e) {
+      debugPrint('Error completing report insumos: $e');
+      rethrow;
+    }
+  }
 
   /// Get all reports
   Future<List<Report>> getAllReports({String? token, String? startDate, String? endDate}) async {
@@ -64,24 +93,38 @@ class ReportService {
     }
   }
 
+  Future<void> uploadReportSignature(
+    int reportId,
+    Uint8List pngBytes, {
+    String? token,
+  }) async {
+    try {
+      await _reportApi.uploadReportSignature(reportId, pngBytes, token: token);
+    } on DioException {
+      rethrow;
+    } catch (e) {
+      debugPrint('Error uploading signature: $e');
+      throw Exception('Error uploading signature: $e');
+    }
+  }
+
   /// Create a new report
   Future<Report> createReport(
     Report report, {
     String? token,
     required int emergencyId,
   }) async {
-    try {
-      // Validate report data before submission
-      final validationError = validateReportData(report);
-      if (validationError != null) {
-        throw Exception(validationError);
-      }
+    final validationError = validateReportData(report);
+    if (validationError != null) throw Exception(validationError);
 
+    try {
       return await _reportApi.createReport(
         report,
         token: token,
         emergencyId: emergencyId,
       );
+    } on DioException {
+      rethrow; // SyncService needs the raw DioException to classify the error
     } catch (e) {
       debugPrint('Error creating report: $e');
       throw Exception('Error creating report: $e');
@@ -100,6 +143,19 @@ class ReportService {
       return await _reportApi.updateReport(id, report, token: token);
     } catch (e) {
       throw Exception('Error updating report: $e');
+    }
+  }
+
+  /// Fetch consumption logs for a report.
+  Future<List<ConsumptionLog>> getConsumptionLogs(
+    int reportId, {
+    String? token,
+  }) async {
+    try {
+      return await _reportApi.getConsumptionLogs(reportId, token: token);
+    } catch (e) {
+      debugPrint('Error fetching consumption logs: $e');
+      throw Exception('Error fetching consumption logs: $e');
     }
   }
 

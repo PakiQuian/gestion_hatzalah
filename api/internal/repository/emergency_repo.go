@@ -91,7 +91,7 @@ func (r *EmergencyRepository) GetByDateRange(ctx context.Context, startDate, end
 func (r *EmergencyRepository) Update(ctx context.Context, emergency *model.Emergency) error {
 	_, err := r.db.NewUpdate().
 		Model(emergency).
-		Column("address", "call_reason", "arrival_datetime", "end_service_datetime",
+		Column("address", "call_reason", "triage_level", "arrival_datetime", "end_service_datetime",
 			"patient_name", "patient_lastname", "patient_age", "patient_dni", "patient_sex", "patient_phone",
 			"active", "report_fk", "updated_at").
 		Where("id = ?", emergency.ID).
@@ -110,6 +110,7 @@ func (r *EmergencyRepository) GetActive(ctx context.Context) ([]model.Emergency,
 		Model(&emergencies).
 		Relation("Report").
 		Where("e.active = ?", true).
+		Order("e.triage_level ASC", "e.datetime ASC").
 		Scan(ctx)
 	return emergencies, err
 }
@@ -122,6 +123,7 @@ func (r *EmergencyRepository) GetActiveByUserID(ctx context.Context, userID int6
 		Join("JOIN volunteers_x_emergencies vxe ON e.id = vxe.emergency_fk").
 		Join("JOIN volunteers v ON vxe.volunteer_fk = v.id").
 		Where("v.user_fk = ? AND e.active = ?", userID, true).
+		Order("e.triage_level ASC", "e.datetime ASC").
 		Scan(ctx)
 	return emergencies, err
 }

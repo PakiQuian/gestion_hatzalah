@@ -470,14 +470,22 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
     switch (status) {
       case 'available':
         return Colors.green;
+      case 'partially_used':
       case 'in_use':
         return Colors.blue;
+      case 'in_transit':
+        return Colors.indigo;
       case 'maintenance':
         return Colors.orange;
+      case 'depleted':
+      case 'empty':
+      case 'consumed':
+        return Colors.grey;
       case 'expired':
-        return Colors.red;
       case 'damaged':
         return Colors.red;
+      case 'discarded':
+        return Colors.red.shade300;
       default:
         return Colors.grey;
     }
@@ -487,14 +495,26 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
     switch (status) {
       case 'available':
         return 'Disponible';
+      case 'partially_used':
+        return 'Parcial';
       case 'in_use':
         return 'En Uso';
+      case 'in_transit':
+        return 'En Tránsito';
       case 'maintenance':
         return 'En Mantenimiento';
+      case 'depleted':
+        return 'Agotado';
+      case 'empty':
+        return 'Vacío';
+      case 'consumed':
+        return 'Usado';
       case 'expired':
         return 'Vencido';
       case 'damaged':
         return 'Dañado';
+      case 'discarded':
+        return 'Descartado';
       default:
         return status;
     }
@@ -504,13 +524,22 @@ class _InventoryDetailPageState extends State<InventoryDetailPage> {
     switch (status) {
       case 'available':
         return Icons.check_circle;
+      case 'partially_used':
+        return Icons.pie_chart_outline;
       case 'in_use':
         return Icons.inventory;
+      case 'in_transit':
+        return Icons.local_shipping_outlined;
       case 'maintenance':
         return Icons.build;
+      case 'depleted':
+      case 'empty':
+      case 'consumed':
+        return Icons.remove_circle_outline;
       case 'expired':
         return Icons.warning;
       case 'damaged':
+      case 'discarded':
         return Icons.error;
       default:
         return Icons.help;

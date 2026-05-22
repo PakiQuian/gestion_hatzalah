@@ -9,8 +9,9 @@ import (
 )
 
 type Claims struct {
-	UserID int64  `json:"user_id"`
-	Email  string `json:"email"`
+	UserID int64    `json:"user_id"`
+	Email  string   `json:"email"`
+	Roles  []string `json:"roles"`
 	jwt.RegisteredClaims
 }
 
@@ -36,11 +37,12 @@ func IsTokenBlacklisted(tokenStr string) bool {
 	return tokenBlacklist[tokenStr]
 }
 
-func GenerateAccessToken(userID int64, email string) (string, error) {
+func GenerateAccessToken(userID int64, email string, roles []string) (string, error) {
 	now := time.Now()
 	claims := &Claims{
 		UserID: userID,
 		Email:  email,
+		Roles:  roles,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(now.Add(15 * time.Minute)),
 			IssuedAt:  jwt.NewNumericDate(now),

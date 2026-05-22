@@ -15,15 +15,34 @@ func NewEventsRepository(db *bun.DB) *EventsRepository {
 	return &EventsRepository{db: db}
 }
 
-func (r *EventsRepository) GetAll(ctx context.Context) ([]model.Event, error) {
+func (r *EventsRepository) GetAll(ctx context.Context, name *string, eventTypeID *string, mandatory *string) ([]model.Event, error) {
 	var events []model.Event
-	err := r.db.NewSelect().
+	query := r.db.NewSelect().
 		Model(&events).
 		Relation("EventType").
 		Relation("InstitutionLocation").
 		Relation("HeadquarterLocation").
-		Relation("EventAttenders").
-		Scan(ctx)
+		Relation("EventAttenders")
+
+	if name != nil && *name != "" {
+		searchPattern := "%" + *name + "%"
+		query = query.Where("LOWER(e.name) LIKE LOWER(?)", searchPattern)
+	}
+
+	if eventTypeID != nil && *eventTypeID != "" {
+		query = query.Where("e.event_type_fk = ?", *eventTypeID)
+	}
+
+	if mandatory != nil {
+		switch *mandatory {
+		case "mandatory":
+			query = query.Where("e.is_mandatory = ?", true)
+		case "optional":
+			query = query.Where("e.is_mandatory = ?", false)
+		}
+	}
+
+	err := query.Scan(ctx)
 	return events, err
 }
 

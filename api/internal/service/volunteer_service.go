@@ -21,8 +21,8 @@ func NewVolunteerService(repo *repository.VolunteerRepository, uow repository.Un
 	}
 }
 
-func (s *VolunteerService) ListVolunteers(ctx context.Context, search string) ([]model.Volunteer, error) {
-	return s.repo.GetAll(ctx, search)
+func (s *VolunteerService) ListVolunteers(ctx context.Context, search string, status string) ([]model.Volunteer, error) {
+	return s.repo.GetAll(ctx, search, status)
 }
 
 func (s *VolunteerService) CreateVolunteer(ctx context.Context, volunteer *model.Volunteer) error {

@@ -1,9 +1,19 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { apiClient } from "@/config/apiClient";
 import { Report } from "@/types/report";
 import { formatArgentinaDateTime } from "./dateHelpers";
 
-export const exportReportToPDF = (report: Report) => {
+function blobToDataURL(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+export const exportReportToPDF = async (report: Report) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   let yPosition = 20;
@@ -331,6 +341,30 @@ export const exportReportToPDF = (report: Report) => {
 
     doc.text(splitObservations, 14, yPosition);
     yPosition += splitObservations.length * 5 + 10;
+  }
+
+  if (report.signatureImagePath) {
+    try {
+      const res = await apiClient.get<Blob>(
+        `/reports/${report.id}/signature`,
+        { responseType: "blob" },
+      );
+      const dataUrl = await blobToDataURL(res.data);
+      const mime = res.headers["content-type"] ?? "";
+      const fmt = mime.includes("jpeg") ? "JPEG" : "PNG";
+      if (yPosition > 220) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text("Firma de validación", 14, yPosition);
+      yPosition += 8;
+      doc.addImage(dataUrl, fmt, 14, yPosition, 100, 36);
+      yPosition += 44;
+    } catch {
+      // Omit signature if not available
+    }
   }
 
   // Footer

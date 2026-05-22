@@ -8,10 +8,10 @@ import (
 )
 
 type ConsumptionLogRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
-func NewConsumptionLogRepository(db *bun.DB) *ConsumptionLogRepository {
+func NewConsumptionLogRepository(db bun.IDB) *ConsumptionLogRepository {
 	return &ConsumptionLogRepository{db: db}
 }
 
@@ -98,8 +98,8 @@ func (r *ConsumptionLogRepository) GetByDateRange(ctx context.Context, startDate
 	return logs, err
 }
 
-func (r *ConsumptionLogRepository) GetTotalConsumptionByInstance(ctx context.Context, instanceFK int64) (int, error) {
-	var total int
+func (r *ConsumptionLogRepository) GetTotalConsumptionByInstance(ctx context.Context, instanceFK int64) (float64, error) {
+	var total float64
 	err := r.db.NewSelect().
 		Model((*model.ConsumptionLog)(nil)).
 		ColumnExpr("COALESCE(SUM(quantity_consumed), 0)").

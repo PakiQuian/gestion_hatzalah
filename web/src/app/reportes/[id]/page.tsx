@@ -12,18 +12,30 @@ import {
   Spinner,
 } from "@heroui/react";
 import PageHeader from "@/components/PageHeader";
-import { getReportById } from "@/services/reports";
+import { apiClient } from "@/config/apiClient";
+import {
+  getConsumptionLogsByReport,
+  getReportById,
+} from "@/services/reports";
+import { ConsumptionLog } from "@/types/consumptionLog";
 import { Report } from "@/types/report";
 import { formatArgentinaDateTime } from "@/utils/dateHelpers";
 import { exportReportToPDF } from "@/utils/pdfExport";
-import { FaArrowLeft, FaFilePdf } from "react-icons/fa";
+import { FaArrowLeft, FaExclamationTriangle, FaFilePdf } from "react-icons/fa";
 
 export default function ReporteDetallePage() {
   const params = useParams();
   const router = useRouter();
   const [loading, setLoading] = React.useState(true);
   const [report, setReport] = React.useState<Report | null>(null);
+  const [consumptionLogs, setConsumptionLogs] = React.useState<
+    ConsumptionLog[]
+  >([]);
   const [error, setError] = React.useState<string | null>(null);
+  const [signatureObjectUrl, setSignatureObjectUrl] = React.useState<
+    string | null
+  >(null);
+  const signatureUrlRef = React.useRef<string | null>(null);
 
   // Helper function to convert "0"/"1" to "No"/"Sí"
   const formatBooleanField = (value: string): string => {
@@ -47,6 +59,8 @@ export default function ReporteDetallePage() {
         const data = await getReportById(id);
         console.log("Report data received:", data);
         setReport(data);
+        const logs = await getConsumptionLogsByReport(id);
+        setConsumptionLogs(logs);
       } catch (err: unknown) {
         console.error("Error loading report:", err);
         const apiError = err as { response?: { status?: number } };
@@ -65,9 +79,47 @@ export default function ReporteDetallePage() {
     fetchReport();
   }, [params.id]);
 
+  React.useEffect(() => {
+    const prev = signatureUrlRef.current;
+    if (prev) {
+      URL.revokeObjectURL(prev);
+      signatureUrlRef.current = null;
+    }
+    setSignatureObjectUrl(null);
+
+    if (!report?.id || !report.signatureImagePath) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiClient.get<Blob>(
+          `/reports/${report.id}/signature`,
+          { responseType: "blob" },
+        );
+        if (cancelled) return;
+        const u = URL.createObjectURL(res.data);
+        signatureUrlRef.current = u;
+        setSignatureObjectUrl(u);
+      } catch {
+        if (!cancelled) setSignatureObjectUrl(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      const u = signatureUrlRef.current;
+      if (u) {
+        URL.revokeObjectURL(u);
+        signatureUrlRef.current = null;
+      }
+    };
+  }, [report?.id, report?.signatureImagePath]);
+
   const handleExportPDF = () => {
     if (report) {
-      exportReportToPDF(report);
+      void exportReportToPDF(report);
     }
   };
 
@@ -126,6 +178,17 @@ export default function ReporteDetallePage() {
           </div>
         }
       />
+
+      {report.insumosCompletionStatus !== "completed" && (
+        <Card className="bg-warning-50 border border-warning-300">
+          <CardBody className="flex flex-row items-center gap-3 text-warning-800">
+            <FaExclamationTriangle className="shrink-0 text-warning-600" size={18} />
+            <span className="text-sm font-medium">
+              Los insumos utilizados en esta atención aún no fueron registrados.
+            </span>
+          </CardBody>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Columna principal */}
@@ -273,6 +336,23 @@ export default function ReporteDetallePage() {
               </p>
             </CardBody>
           </Card>
+
+          {signatureObjectUrl && (
+            <Card className="border border-foreground/10">
+              <CardHeader className="pb-0">
+                <h3 className="text-xl font-semibold">Firma de validación</h3>
+              </CardHeader>
+              <CardBody>
+                {/* Blob URL from authenticated API; next/image is not applicable. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={signatureObjectUrl}
+                  alt="Firma del paciente o familiar"
+                  className="max-h-64 w-auto rounded-md border border-foreground/10 bg-white object-contain"
+                />
+              </CardBody>
+            </Card>
+          )}
 
           {/* Signos Vitales */}
           {report.vitalSigns && report.vitalSigns.length > 0 && (
@@ -541,6 +621,58 @@ export default function ReporteDetallePage() {
               </CardBody>
             </Card>
           )}
+
+          {/* Insumos utilizados */}
+          <Card className="border border-foreground/10">
+            <CardHeader className="pb-0 flex items-center gap-3">
+              <h3 className="text-xl font-semibold">Insumos utilizados</h3>
+              {report.insumosCompletionStatus === "completed" ? (
+                <Chip color="success" variant="flat" size="sm">Completado</Chip>
+              ) : (
+                <Chip color="warning" variant="flat" size="sm">Pendiente</Chip>
+              )}
+            </CardHeader>
+            <CardBody>
+              {consumptionLogs.length === 0 ? (
+                <p className="text-sm text-foreground/60 italic">
+                  {report.insumosCompletionStatus === "completed"
+                    ? "No se registraron insumos para esta atención."
+                    : "El voluntario aún no completó el registro de insumos."}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {consumptionLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex items-center justify-between py-2 border-b border-foreground/8 last:border-0"
+                    >
+                      <div>
+                        <p className="text-sm font-medium">
+                          {log.instance?.item?.name ??
+                            `Instancia #${log.instanceFK}`}
+                        </p>
+                        <p className="text-xs text-foreground/60">
+                          Serie: {log.instance?.serialNumber ?? "—"} · Lote:{" "}
+                          {log.instance?.lotNumber ?? "—"}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 ml-4">
+                        {log.quantityConsumed != null ? (
+                          <p className="text-sm font-semibold">
+                            {log.quantityConsumed} {log.quantityUnit ?? "u"}
+                          </p>
+                        ) : (
+                          <Chip size="sm" variant="flat" color="default">
+                            1 unidad
+                          </Chip>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardBody>
+          </Card>
         </div>
 
         {/* Columna lateral */}
@@ -657,6 +789,23 @@ export default function ReporteDetallePage() {
                 <span className="text-sm text-foreground/60">APGAR</span>
                 <Chip size="sm" variant="flat" color="primary">
                   {report.apgarScores?.length || 0}
+                </Chip>
+              </div>
+              <Divider className="my-1" />
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-foreground/60">Insumos</span>
+                <Chip
+                  size="sm"
+                  variant="flat"
+                  color={
+                    report.insumosCompletionStatus === "completed"
+                      ? "success"
+                      : "warning"
+                  }
+                >
+                  {report.insumosCompletionStatus === "completed"
+                    ? consumptionLogs.length
+                    : "Pendiente"}
                 </Chip>
               </div>
             </CardBody>

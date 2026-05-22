@@ -11,7 +11,7 @@ type Event struct {
 	bun.BaseModel         `bun:"table:events,alias:e"`
 	ID                    int64     `bun:",pk,autoincrement"`
 	Name                  string    `bun:",notnull"`
-	EventDateTime         time.Time `bun:",notnull"`
+	EventDateTime         time.Time `bun:"event_datetime,notnull"`
 	Location              *string   `bun:",nullzero"`
 	MaxParticipants       int       `bun:",notnull"`
 	IsMandatory           bool      `bun:",notnull,default:false"`

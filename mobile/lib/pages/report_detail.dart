@@ -1,3 +1,6 @@
+// Dart imports:
+import 'dart:typed_data';
+
 // Flutter imports:
 import 'package:flutter/material.dart';
 
@@ -5,8 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 // Project imports:
+import '../data/models/consumption_log_model.dart';
 import '../data/models/emergency_model.dart';
 import '../data/models/report_model.dart';
+import '../data/api/report_api.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/emergency_service.dart';
 import '../data/services/report_service.dart';
@@ -26,6 +31,8 @@ class ReportDetailPage extends StatefulWidget {
 class _ReportDetailPageState extends State<ReportDetailPage> {
   Report? _report;
   Emergency? _emergency;
+  List<ConsumptionLog> _consumptionLogs = [];
+  Uint8List? _signatureImageBytes;
   bool _isLoading = true;
   String? _error;
 
@@ -39,6 +46,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _signatureImageBytes = null;
     });
 
     try {
@@ -53,6 +61,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       // Get report
       final report = await reportService.getReportById(id, token: token);
 
+      Uint8List? signatureBytes;
+      if (report.signatureImagePath != null &&
+          report.signatureImagePath!.isNotEmpty) {
+        try {
+          signatureBytes = await ReportApi().getReportSignatureBytes(
+            id,
+            token: token,
+          );
+        } catch (e) {
+          debugPrint('Error loading signature: $e');
+        }
+      }
+
       // Get emergency for this report
       Emergency? emergency;
       try {
@@ -64,10 +85,20 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         debugPrint('Error loading emergency: $e');
       }
 
+      List<ConsumptionLog> consumptionLogs = [];
+      try {
+        consumptionLogs =
+            await reportService.getConsumptionLogs(id, token: token);
+      } catch (e) {
+        debugPrint('Error loading consumption logs: $e');
+      }
+
       if (mounted) {
         setState(() {
           _report = report;
           _emergency = emergency;
+          _consumptionLogs = consumptionLogs;
+          _signatureImageBytes = signatureBytes;
           _isLoading = false;
         });
       }
@@ -149,6 +180,33 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildReportNumberCard(_report!),
+              if (_report!.insumosCompletionStatus != 'completed') ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.orange.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded,
+                          color: Colors.orange.shade700, size: 20),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Los insumos utilizados en esta atención aún no fueron registrados.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               if (_emergency != null) ...[
                 _buildEmergencyInfoCard(_emergency!),
@@ -183,8 +241,169 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                 const SizedBox(height: 16),
                 _buildObservationsCard(_report!),
               ],
+              const SizedBox(height: 16),
+              _buildConsumptionLogsCard(),
+              if (_signatureImageBytes != null && _signatureImageBytes!.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _buildSignatureCard(),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConsumptionLogsCard() {
+    final isCompleted = _report?.insumosCompletionStatus == 'completed';
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.medical_services_outlined,
+                    color: Colors.teal[700]),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Insumos utilizados',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isCompleted
+                        ? Colors.green.shade100
+                        : Colors.orange.shade100,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isCompleted ? 'Completado' : 'Pendiente',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: isCompleted
+                          ? Colors.green.shade800
+                          : Colors.orange.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            if (_consumptionLogs.isEmpty)
+              Text(
+                isCompleted
+                    ? 'No se registraron insumos para esta atención.'
+                    : 'El voluntario aún no completó el registro de insumos.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            else
+              ..._consumptionLogs.map((log) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.circle,
+                            size: 8, color: Colors.grey),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                log.instance?.item?.name ??
+                                    'Instancia #${log.instanceFK}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                'Serie: ${log.instance?.serialNumber ?? '—'} · Lote: ${log.instance?.lotNumber ?? '—'}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (log.quantityConsumed != null)
+                          Text(
+                            '${log.quantityConsumed!.toStringAsFixed(log.quantityConsumed! == log.quantityConsumed!.roundToDouble() ? 0 : 2)} ${log.quantityUnit ?? 'u'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          )
+                        else
+                          const Text(
+                            '1 u',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                      ],
+                    ),
+                  )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSignatureCard() {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.draw, color: Colors.deepPurple[700]),
+                const SizedBox(width: 8),
+                Flexible(
+                  child:   const Text(
+                    'Firma de validación',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(
+                  _signatureImageBytes!,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -253,11 +472,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.emergency, color: Colors.red[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información de la Emergencia',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información de la Emergencia',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -305,11 +526,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.info, color: Colors.blue[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información General',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información General',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -349,11 +572,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.history, color: Colors.purple[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Historia del Paciente',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Historia del Paciente',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -417,11 +642,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.favorite, color: Colors.red[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Signos Vitales',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Signos Vitales',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -464,11 +691,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.healing, color: Colors.orange[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Lesiones',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Lesiones',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -509,11 +738,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.medical_services, color: Colors.green[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Tratamientos Aplicados',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Tratamientos Aplicados',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -553,11 +784,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.psychology, color: Colors.indigo[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Escala de Glasgow',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Escala de Glasgow',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -599,11 +832,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.child_care, color: Colors.pink[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Puntuación APGAR',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Puntuación APGAR',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -648,11 +883,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.local_hospital, color: Colors.teal[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Información de Transferencia',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Información de Transferencia',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -724,11 +961,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
               children: [
                 Icon(Icons.note, color: Colors.grey[700]),
                 const SizedBox(width: 8),
-                const Text(
-                  'Observaciones Generales',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Flexible(
+                  child:   const Text(
+                    'Observaciones Generales',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],

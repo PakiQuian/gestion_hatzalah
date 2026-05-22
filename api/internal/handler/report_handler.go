@@ -2,6 +2,9 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"io"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -35,6 +38,17 @@ func (h *ReportHandler) List(c *gin.Context) {
 }
 
 func (h *ReportHandler) Create(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
 	var report model.Report
 	if err := c.ShouldBindJSON(&report); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -53,8 +67,8 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	if err := h.service.CreateReportWithEmergency(context.Background(), &report, emergencyID, userIDInt64); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -176,4 +190,133 @@ func (h *ReportHandler) ListMyReports(c *gin.Context) {
 		reports = []model.Report{}
 	}
 	c.JSON(http.StatusOK, reports)
+}
+
+func (h *ReportHandler) ListMyPendingInsumos(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
+	reports, err := h.service.ListPendingInsumosByUserID(context.Background(), userIDInt64)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if reports == nil {
+		reports = []model.Report{}
+	}
+	c.JSON(http.StatusOK, reports)
+}
+
+type completeInsumosRequest struct {
+	Items []service.InsumosCompletionItemInput `json:"items"`
+}
+
+func (h *ReportHandler) CompleteInsumos(c *gin.Context) {
+	userID, exists := c.Get(auth.UserIDKey)
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user ID not found in token"})
+		return
+	}
+
+	userIDInt64, ok := userID.(int64)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "invalid user ID type"})
+		return
+	}
+
+	idStr := c.Param("id")
+	reportID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	var req completeInsumosRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.service.CompleteReportInsumos(context.Background(), reportID, userIDInt64, req.Items); err != nil {
+		log.Printf("CompleteInsumos report=%d user=%d: %v", reportID, userIDInt64, err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+const maxSignatureUploadBytes = 2<<20 + 1 // same cap as service + 1 byte to detect overflow
+
+// UploadSignature accepts multipart form field "signature" (PNG or JPEG).
+func (h *ReportHandler) UploadSignature(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	file, err := c.FormFile("signature")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "signature file is required (multipart field \"signature\")"})
+		return
+	}
+
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "could not read uploaded file"})
+		return
+	}
+	defer src.Close()
+
+	data, err := io.ReadAll(io.LimitReader(src, maxSignatureUploadBytes))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if len(data) >= maxSignatureUploadBytes {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "signature file too large"})
+		return
+	}
+
+	ct := file.Header.Get("Content-Type")
+	if err := h.service.SaveSignatureImage(context.Background(), id, data, ct); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// GetSignature returns the stored signature image for the report (authenticated).
+func (h *ReportHandler) GetSignature(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid report ID"})
+		return
+	}
+
+	data, mime, err := h.service.ReadSignatureImage(context.Background(), id)
+	if err != nil {
+		if errors.Is(err, service.ErrSignatureNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "signature not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.Header("Content-Disposition", "inline")
+	c.Data(http.StatusOK, mime, data)
 }

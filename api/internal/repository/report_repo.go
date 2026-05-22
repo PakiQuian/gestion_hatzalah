@@ -3,12 +3,40 @@ package repository
 import (
 	"context"
 	"gestion-hatzalah/internal/model"
+	"time"
 
 	"github.com/uptrace/bun"
 )
 
 type ReportRepository struct {
 	db bun.IDB
+}
+
+func (r *ReportRepository) GetPendingInsumosByUserID(ctx context.Context, userID int64) ([]model.Report, error) {
+	reports := make([]model.Report, 0)
+	err := r.db.NewSelect().
+		Model(&reports).
+		Relation("Emergency").
+		Relation("VitalSigns").
+		Relation("Injuries").
+		Relation("AppliedTreatments").
+		Relation("GlasgowComaScales").
+		Relation("ApgarScores").
+		Join("JOIN volunteers v ON r.reporter_volunteer_fk = v.id").
+		Where("v.user_fk = ?", userID).
+		Where("r.insumos_completion_status = ?", "pending").
+		Scan(ctx)
+	return reports, err
+}
+
+func (r *ReportRepository) MarkInsumosCompleted(ctx context.Context, reportID int64, completedAt time.Time) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Report)(nil)).
+		Set("insumos_completion_status = ?", "completed").
+		Set("insumos_completed_at = ?", completedAt).
+		Where("id = ?", reportID).
+		Exec(ctx)
+	return err
 }
 
 func NewReportRepository(db bun.IDB) *ReportRepository {
@@ -107,12 +135,31 @@ func (r *ReportRepository) Delete(ctx context.Context, id int64) error {
 	return err
 }
 
+func (r *ReportRepository) SetSignatureImagePath(ctx context.Context, id int64, relativePath string) error {
+	if relativePath == "" {
+		_, err := r.db.NewUpdate().Model((*model.Report)(nil)).Set("signature_image_path = NULL").Where("id = ?", id).Exec(ctx)
+		return err
+	}
+	_, err := r.db.NewUpdate().Model((*model.Report)(nil)).Set("signature_image_path = ?", relativePath).Where("id = ?", id).Exec(ctx)
+	return err
+}
+
 func (r *ReportRepository) ExistsByEmergencyFK(ctx context.Context, emergencyFK int64) (bool, error) {
 	exists, err := r.db.NewSelect().
 		Model((*model.Report)(nil)).
 		Where("emergency_fk = ?", emergencyFK).
 		Exists(ctx)
 	return exists, err
+}
+
+// ClearEmergencyReportFK nullifies report_fk on the emergency, releasing the report claim.
+func (r *ReportRepository) ClearEmergencyReportFK(ctx context.Context, emergencyFK int64) error {
+	_, err := r.db.NewUpdate().
+		Model((*model.Emergency)(nil)).
+		Set("report_fk = NULL").
+		Where("id = ?", emergencyFK).
+		Exec(ctx)
+	return err
 }
 
 func (r *ReportRepository) GetByEmergencyFK(ctx context.Context, emergencyFK int64) (*model.Report, error) {

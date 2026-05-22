@@ -1,5 +1,6 @@
 import {
   getInventoryInstances as apiGetInventoryInstances,
+  getMyInventoryInstances as apiGetMyInventoryInstances,
   getInventoryInstanceById as apiGetInventoryInstanceById,
   createInventoryInstance as apiCreateInventoryInstance,
   updateInventoryInstance as apiUpdateInventoryInstance,
@@ -7,8 +8,23 @@ import {
 } from "@/api/inventoryInstances";
 import { InventoryInstance, CreateInventoryInstanceRequest } from "@/types/inventoryInstance";
 
-export const getInventoryInstances = async (search?: string, status?: string): Promise<InventoryInstance[]> => {
-  return await apiGetInventoryInstances(search, status);
+export const getInventoryInstances = async (
+  search?: string,
+  status?: string,
+  headquarterFK?: number,
+  institutionFK?: number,
+  volunteerFK?: number,
+): Promise<InventoryInstance[]> => {
+  return await apiGetInventoryInstances(search, status, headquarterFK, institutionFK, volunteerFK);
+};
+
+export const getMyInventoryInstances = async (
+  search?: string,
+  status?: string,
+  locationType?: string,
+  locationId?: string,
+): Promise<InventoryInstance[]> => {
+  return await apiGetMyInventoryInstances(search, status, locationType, locationId);
 };
 
 export const getInventoryInstanceById = async (id: number): Promise<InventoryInstance> => {

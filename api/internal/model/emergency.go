@@ -22,13 +22,15 @@ type Emergency struct {
 	PatientPhone    string `bun:",notnull" json:"patientPhone"`
 
 	// Emergency service details
+	TriageLevel        int        `bun:"triage_level,notnull" json:"triageLevel"`
 	CallReason         string     `bun:",notnull" json:"callReason"`
 	ArrivalDateTime    *time.Time `bun:"column:arrival_datetime,nullzero" json:"arrivalDateTime,omitempty"`
 	EndServiceDateTime *time.Time `bun:"column:end_service_datetime,nullzero" json:"endServiceDateTime,omitempty"`
 	Active             bool       `bun:",notnull,default:true" json:"active"`
 
-	CreatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
-	UpdatedAt time.Time `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
+	DeletedAt *time.Time `bun:",soft_delete,nullzero" json:"deletedAt,omitempty"`
+	CreatedAt time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"createdAt"`
+	UpdatedAt time.Time  `bun:",nullzero,notnull,default:current_timestamp" json:"updatedAt"`
 
 	// Relación con Report
 	Report *Report `bun:"rel:belongs-to,join:report_fk=id" json:"report,omitempty"`
