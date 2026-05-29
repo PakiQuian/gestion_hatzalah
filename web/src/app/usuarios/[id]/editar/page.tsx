@@ -18,14 +18,7 @@ import { getUserById, updateUser } from "@/services/users";
 import { getVolunteerByUserFK, createVolunteerRecord } from "@/api/volunteers";
 import { Role } from "@/types/role";
 import { Volunteer } from "@/types/volunteer";
-
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Administrador",
-  volunteer: "Voluntario",
-  inventory_admin: "Admin de Inventario",
-  event_admin: "Admin de Eventos",
-  emergency_admin: "Admin de Emergencias",
-};
+import { ROLE_LABELS } from "@/constants/labels";
 
 export default function EditarUsuarioPage() {
   const router = useRouter();

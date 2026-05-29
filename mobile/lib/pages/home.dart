@@ -248,15 +248,120 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  String _getEmergencyStatus(Emergency e) {
+    if (!e.active) return 'finished';
+    if (e.endServiceDateTime != null && e.reportFK == 0) return 'pending_report';
+    if (e.arrivalDateTime != null) return 'inProgress';
+    return 'pending';
+  }
+
+  Color _getTriageColor(int level) {
+    switch (level) {
+      case 1:
+        return Colors.red;
+      case 2:
+        return Colors.orange;
+      case 3:
+        return Colors.amber[700]!;
+      case 4:
+        return Colors.green;
+      case 5:
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _getTriageLabel(int level) {
+    switch (level) {
+      case 1:
+        return 'N1 · Resucitación';
+      case 2:
+        return 'N2 · Emergencia';
+      case 3:
+        return 'N3 · Urgencia';
+      case 4:
+        return 'N4 · Urgencia menor';
+      case 5:
+        return 'N5 · Sin urgencia';
+      default:
+        return level > 0 ? 'N$level' : 'Sin triage';
+    }
+  }
+
+  Widget _buildStatusBadge(Emergency emergency) {
+    final status = _getEmergencyStatus(emergency);
+    late Color color;
+    late String label;
+    switch (status) {
+      case 'pending':
+        color = Colors.amber[700]!;
+        label = 'EN CAMINO';
+        break;
+      case 'inProgress':
+        color = Colors.blue[700]!;
+        label = 'EN CURSO';
+        break;
+      default:
+        color = Colors.red;
+        label = 'ACTIVA';
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTriageChip(int level) {
+    final color = _getTriageColor(level);
+    final label = _getTriageLabel(level);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmergencyCard(BuildContext context, Emergency emergency) {
     return Card(
       elevation: 4,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: () {
-          context.push('/emergency/${emergency.id}');
-        },
+        onTap: () => context.push('/emergency/${emergency.id}'),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -265,6 +370,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
@@ -275,26 +381,12 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'ACTIVA',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 8),
+                  _buildStatusBadge(emergency),
                 ],
               ),
+              const SizedBox(height: 8),
+              _buildTriageChip(emergency.triageLevel),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -350,38 +442,38 @@ class _HomePageState extends State<HomePage> {
       _ActionItem(
         title: 'Mi Inventario',
         icon: Icons.inventory_2_outlined,
-        color: Colors.blue,
+        color: Colors.indigo,
         route: '/inventory',
       ),
       _ActionItem(
         title: 'Próximos Eventos',
         icon: Icons.event_outlined,
-        color: Colors.green,
+        color: Colors.teal,
         route: '/events',
       ),
       _ActionItem(
         title: 'Reportes',
         icon: Icons.description_outlined,
-        color: Colors.orange,
+        color: Colors.deepOrange,
         route: '/reports',
         badge: pendingCount,
       ),
       _ActionItem(
         title: 'Voluntarios',
         icon: Icons.group_outlined,
-        color: Colors.green,
+        color: Colors.purple,
         route: '/volunteers',
       ),
       _ActionItem(
         title: 'Pedidos',
         icon: Icons.inventory_outlined,
-        color: Colors.teal,
+        color: Colors.cyan.shade700,
         route: '/orders',
       ),
       _ActionItem(
         title: 'Perfil',
         icon: Icons.person_outlined,
-        color: Colors.purple,
+        color: Colors.pink,
         route: '/profile',
       ),
     ];

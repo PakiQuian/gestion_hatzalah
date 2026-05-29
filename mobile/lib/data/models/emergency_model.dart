@@ -14,6 +14,7 @@ class Emergency {
 
   // Emergency service details
   final String callReason;
+  final int triageLevel;
   final DateTime? arrivalDateTime;
   final DateTime? endServiceDateTime;
   final bool active;
@@ -33,6 +34,7 @@ class Emergency {
     required this.patientSex,
     required this.patientPhone,
     required this.callReason,
+    this.triageLevel = 0,
     this.arrivalDateTime,
     this.endServiceDateTime,
     this.active = true,
@@ -61,6 +63,11 @@ class Emergency {
       patientSex: json['patientSex'] ?? json['patient_sex'] ?? '',
       patientPhone: json['patientPhone'] ?? json['patient_phone'] ?? '',
       callReason: json['callReason'] ?? json['call_reason'] ?? '',
+      triageLevel: (json['triageLevel'] ?? json['triage_level']) != null
+          ? (json['triageLevel'] ?? json['triage_level']) is int
+              ? (json['triageLevel'] ?? json['triage_level'])
+              : int.tryParse((json['triageLevel'] ?? json['triage_level']).toString()) ?? 0
+          : 0,
       arrivalDateTime: (json['arrivalDateTime'] ?? json['arrival_date_time']) != null
           ? DateTime.parse(json['arrivalDateTime'] ?? json['arrival_date_time'])
           : null,

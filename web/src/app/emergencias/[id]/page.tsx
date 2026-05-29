@@ -13,6 +13,11 @@ import {
   getTriageShortLabel,
   normalizeTriageLevel,
 } from "@/constants/triage";
+import {
+  EMERGENCY_STATUS_LABELS,
+  EMERGENCY_STATUS_COLORS,
+  type EmergencyStatus,
+} from "@/constants/labels";
 import { VolunteersXEmergency } from "@/types/volunteersXEmergency";
 import {
   formatArgentinaDateTime,
@@ -65,8 +70,10 @@ export default function EmergenciaDetallePage() {
     fetchEmergency();
   }, [id]);
 
-  const getEmergencyStatus = (emergency: Emergency) => {
-    if (emergency.endServiceDateTime) return "finished";
+  const getEmergencyStatus = (emergency: Emergency): EmergencyStatus => {
+    if (!emergency.active) return "finished";
+    if (emergency.endServiceDateTime && !emergency.reportFK)
+      return "pending_report";
     if (emergency.arrivalDateTime) return "inProgress";
     return "pending";
   };
@@ -94,48 +101,22 @@ export default function EmergenciaDetallePage() {
     );
   };
 
-  const getStatusChip = (status: string) => {
-    switch (status) {
-      case "pending":
-        return (
-          <Chip
-            color="warning"
-            variant="flat"
-            size="lg"
-            startContent={<FaClock />}
-          >
-            En camino
-          </Chip>
-        );
-      case "inProgress":
-        return (
-          <Chip
-            color="primary"
-            variant="flat"
-            size="lg"
-            startContent={<FaAmbulance />}
-          >
-            En curso
-          </Chip>
-        );
-      case "finished":
-        return (
-          <Chip
-            color="success"
-            variant="flat"
-            size="lg"
-            startContent={<FaCheckCircle />}
-          >
-            Finalizada
-          </Chip>
-        );
-      default:
-        return (
-          <Chip variant="flat" size="lg">
-            Desconocido
-          </Chip>
-        );
-    }
+  const STATUS_ICONS: Record<EmergencyStatus, React.ReactNode> = {
+    pending: <FaClock />,
+    inProgress: <FaAmbulance />,
+    pending_report: <FaExclamationTriangle />,
+    finished: <FaCheckCircle />,
+  };
+
+  const getStatusChip = (status: EmergencyStatus) => {
+    const label = EMERGENCY_STATUS_LABELS[status] ?? status;
+    const color = EMERGENCY_STATUS_COLORS[status] ?? "default";
+    const icon = STATUS_ICONS[status] ?? null;
+    return (
+      <Chip color={color} variant="flat" size="lg" startContent={icon}>
+        {label}
+      </Chip>
+    );
   };
 
   if (loading) {

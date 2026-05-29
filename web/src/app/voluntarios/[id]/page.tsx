@@ -8,6 +8,11 @@ import { Button, Input, Chip, Spinner } from "@heroui/react";
 import { getVolunteerById, updateVolunteer } from "@/services/volunteers";
 import { updateUser } from "@/services/users";
 import { Volunteer } from "@/types/volunteer";
+import {
+  VOLUNTEER_STATUS_LABELS,
+  VOLUNTEER_STATUS_COLORS,
+  type VolunteerStatus,
+} from "@/constants/labels";
 
 export default function VoluntarioDetallePage() {
   const params = useParams();
@@ -116,9 +121,17 @@ export default function VoluntarioDetallePage() {
           { label: "Detalle" },
         ]}
         actions={
-          <Chip color="success" variant="flat">
-            Activo
-          </Chip>
+          (() => {
+            const key = (volunteer.status ?? "active") as VolunteerStatus;
+            return (
+              <Chip
+                color={VOLUNTEER_STATUS_COLORS[key] ?? "default"}
+                variant="flat"
+              >
+                {VOLUNTEER_STATUS_LABELS[key] ?? volunteer.status}
+              </Chip>
+            );
+          })()
         }
       />
 
