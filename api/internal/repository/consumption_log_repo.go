@@ -20,6 +20,7 @@ func (r *ConsumptionLogRepository) GetAll(ctx context.Context) ([]model.Consumpt
 	err := r.db.NewSelect().
 		Model(&logs).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Scan(ctx)
@@ -36,6 +37,7 @@ func (r *ConsumptionLogRepository) GetByID(ctx context.Context, id int64) (*mode
 	err := r.db.NewSelect().
 		Model(&log).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Where("cl.id = ?", id).
@@ -51,6 +53,7 @@ func (r *ConsumptionLogRepository) GetByInstanceFK(ctx context.Context, instance
 	err := r.db.NewSelect().
 		Model(&logs).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Where("cl.instance_fk = ?", instanceFK).
@@ -64,6 +67,7 @@ func (r *ConsumptionLogRepository) GetByVolunteerFK(ctx context.Context, volunte
 	err := r.db.NewSelect().
 		Model(&logs).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Where("cl.volunteer_fk = ?", volunteerFK).
@@ -77,6 +81,7 @@ func (r *ConsumptionLogRepository) GetByReportFK(ctx context.Context, reportFK i
 	err := r.db.NewSelect().
 		Model(&logs).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Where("cl.report_fk = ?", reportFK).
@@ -90,6 +95,7 @@ func (r *ConsumptionLogRepository) GetByDateRange(ctx context.Context, startDate
 	err := r.db.NewSelect().
 		Model(&logs).
 		Relation("Instance").
+		Relation("Instance.Item").
 		Relation("Volunteer").
 		Relation("Report").
 		Where("cl.consumption_date >= ? AND cl.consumption_date <= ?", startDate, endDate).

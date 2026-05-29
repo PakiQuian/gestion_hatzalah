@@ -119,7 +119,7 @@ export default function ReporteDetallePage() {
 
   const handleExportPDF = () => {
     if (report) {
-      void exportReportToPDF(report);
+      void exportReportToPDF(report, consumptionLogs);
     }
   };
 
