@@ -1697,7 +1697,7 @@ Desde el punto de vista técnico, la arquitectura modular basada en API REST con
 
 \subsection{Trabajo futuro}
 
-A partir de las funcionalidades identificadas en los requerimientos y de las observaciones recogidas durante las pruebas de usuario, se plantean las siguientes líneas de continuidad para el proyecto:
+A partir de las funcionalidades identificadas en los requerimientos se plantean las siguientes líneas de continuidad para el proyecto:
 
 \begin{itemize}
     \item \textbf{Guías de procedimientos médicos (RF-A9):} Incorporar fichas de consulta paso a paso para protocolos de atención pre-hospitalaria directamente en la aplicación móvil, accesibles desde el contexto de una emergencia activa.
@@ -1705,7 +1705,7 @@ A partir de las funcionalidades identificadas en los requerimientos y de las obs
     \item \textbf{Notificaciones push (RF-A13):} Complementar el sistema de alertas por correo electrónico con notificaciones push en la aplicación móvil para vencimientos de insumos y nuevos eventos.
     \item \textbf{Consolidación estadística (RF-W11):} Desarrollar un módulo de reportes analíticos que permita a la organización identificar patrones en las emergencias atendidas, los insumos más utilizados y la actividad de los voluntarios.
     \item \textbf{Integración con sistemas externos (RF-W12):} Explorar la integración con sistemas hospitalarios o del SAME para mejorar la coordinación en traslados y derivaciones.
-    \item \textbf{Migración a infraestructura de producción en AWS:} Completar el despliegue de la arquitectura objetivo definida, incluyendo la configuración Multi-AZ de RDS, el balanceo de carga y la migración del motor de tareas programadas a AWS EventBridge o Lambda.
+    \item \textbf{Migración a infraestructura de producción en AWS:} Completar el despliegue de la arquitectura objetivo definida, incluyendo la configuración Multi-AZ de RDS, el balanceo de carga, la migración del motor de tareas programadas a AWS EventBridge o Lambda y la escritura de logs en S3.
 \end{itemize}
 
 \clearpage
