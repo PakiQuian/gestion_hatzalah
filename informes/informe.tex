@@ -1637,7 +1637,7 @@ A continuación, se detallan las observaciones registradas durante la ejecución
     \item \textbf{Feedback general:} La participante completó todos los escenarios, aunque con mayor tiempo y asistencia que los otros dos usuarios. Valoró positivamente que los textos de la aplicación fueran claros y sin tecnicismos informáticos, y que los botones de avance y retroceso del reporte móvil fueran grandes y visibles. Sus principales dificultades estuvieron asociadas a la falta de contexto médico (triage) y a patrones de interacción menos familiares (chips seleccionables, canvas táctil, jerarquías de navegación). Al finalizar sugirió incorporar algún texto de ayuda o ejemplo en los campos más específicos: \textit{``si hubiera una explicación de qué significa cada color, yo sola lo entendería''}.
 \end{itemize}
 
-\subsection{Conclusiones de Usabilidad y Oportunidades de Mejora}
+\subsection{Conclusiones de Usabilidad y Mejoras Implementadas}
 
 El análisis conjunto de las tres sesiones permite identificar patrones de fricción recurrentes y validar los aspectos del diseño que resultaron exitosos en todos los perfiles evaluados.
 
@@ -1655,17 +1655,17 @@ El análisis conjunto de las tres sesiones permite identificar patrones de fricc
 
 La aplicación móvil obtuvo una valoración positiva de los tres participantes en cuanto a claridad visual y facilidad de navegación. El dashboard con emergencias activas fue hallado y comprendido de forma inmediata en todos los casos. La estructura de wizard con botones \textit{``Siguiente''} y \textit{``Anterior''} resultó intuitiva independientemente del perfil tecnológico del usuario, y la barra de progreso fue reconocida como un elemento de orientación útil. La plataforma web fue valorada positivamente por los participantes con mayor experiencia digital, quienes destacaron la consistencia visual y la organización general del sistema.
 
-\subsubsection*{Oportunidades de mejora}
+\subsubsection*{Mejoras implementadas a partir del feedback}
 
-A partir de los patrones identificados, se proponen las siguientes mejoras de diseño:
+A partir de los patrones identificados durante las sesiones de prueba, se procedió a implementar las siguientes modificaciones en el sistema para su versión final:
 
 \begin{itemize}
-    \item \textbf{Reordenamiento del formulario de emergencias:} Posicionar la sección de asignación de voluntarios antes del botón \textit{``Crear emergencia''}, o bien incorporar una validación que advierta al operador si intenta confirmar sin haber asignado ningún voluntario.
-    \item \textbf{Instrucción más prominente en el canvas de firma:} Reforzar visualmente la llamada a la acción en el paso de firma del paciente, por ejemplo mediante un texto destacado del estilo \textit{``Solicite al paciente que firme aquí con el dedo''} y un ícono ilustrativo que invite a la interacción táctil.
-    \item \textbf{Descripción contextual en el módulo de inventario:} Incorporar un breve texto introductorio o un esquema de la jerarquía (Categorías $\rightarrow$ Items $\rightarrow$ Insumos) visible al ingresar al módulo, de modo que el usuario comprenda la estructura antes de navegar por ella.
+    \item \textbf{Reordenamiento del formulario de emergencias:} Se reposicionó la sección de asignación de voluntarios para que aparezca obligatoriamente antes del botón \textit{``Crear emergencia''}. Adicionalmente, se incorporó una validación en el formulario que advierte al operador si intenta confirmarlo sin haber asignado al menos a un voluntario.
+    \item \textbf{Instrucción más prominente en el canvas de firma:} Se reforzó visualmente la llamada a la acción en el paso de firma del paciente, incorporando un texto destacado que indica \textit{``Solicite al paciente que firme aquí con el dedo''} acompañado de un indicativo visual claro para invitar a la interacción táctil de forma inmediata.
+    \item \textbf{Navegación contextual en el módulo de inventario:} Se integró un texto introductorio al ingresar al módulo y se mejoró la visibilidad de la jerarquía (Categorías $\rightarrow$ Items $\rightarrow$ Insumos), facilitando la comprensión de la estructura organizativa antes de comenzar la navegación.
 \end{itemize}
 
-Las tres oportunidades de mejora identificadas no fueron implementadas en el alcance de este proyecto, dado que las sesiones de prueba de usuario se realizaron en la etapa final del desarrollo. Quedan debidamente documentadas y se plantean como trabajo a futuro (véase Sección~\ref{sec:conclusiones}).
+Estas tres mejoras fueron resueltas e integradas exitosamente dentro del alcance del proyecto, garantizando que el producto final entregado mitigue los puntos de fricción detectados y ofrezca una experiencia de usuario óptima y segura.
 
 \clearpage
 \section{Conclusiones y Trabajo Futuro}
@@ -1700,7 +1700,6 @@ Desde el punto de vista técnico, la arquitectura modular basada en API REST con
 A partir de las funcionalidades identificadas en los requerimientos y de las observaciones recogidas durante las pruebas de usuario, se plantean las siguientes líneas de continuidad para el proyecto:
 
 \begin{itemize}
-    \item \textbf{Mejoras de usabilidad (UX):} Las tres oportunidades de mejora identificadas en las sesiones de validación ---reordenamiento del formulario de emergencias, instrucción más prominente en el canvas de firma del paciente, y descripción contextual en el módulo de inventario--- constituyen los primeros ajustes a implementar en una iteración inmediata.
     \item \textbf{Guías de procedimientos médicos (RF-A9):} Incorporar fichas de consulta paso a paso para protocolos de atención pre-hospitalaria directamente en la aplicación móvil, accesibles desde el contexto de una emergencia activa.
     \item \textbf{Canal de contacto con especialistas (RF-A10):} Habilitar un mecanismo de consulta directa a médicos de referencia para situaciones de alta complejidad en campo.
     \item \textbf{Notificaciones push (RF-A13):} Complementar el sistema de alertas por correo electrónico con notificaciones push en la aplicación móvil para vencimientos de insumos y nuevos eventos.
