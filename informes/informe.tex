@@ -44,9 +44,10 @@
 
 \usepackage[spanish, es-tabla, es-nodecimaldot]{babel}
 \addto\captionsspanish{\renewcommand{\contentsname}{Contenido}}
+\addto\captionsspanish{\renewcommand{\refname}{Bibliografía}}
 
 \usepackage{amssymb,amsmath}
-\usepackage[square, numbers]{natbib}
+\usepackage[square, authoryear]{natbib}
 \usepackage{tikz}
 \usetikzlibrary{babel}
 \usepackage[section]{placeins}
@@ -104,7 +105,7 @@
 \section{Explicación del Proyecto} \label{intro}
 
 \subsection{Contexto}
-Hatzalah es una organización sin fines de lucro dedicada a la prestación de atención médica pre-hospitalaria gratuita en emergencias. Fundada hace 10 años, su operación se basa en el compromiso y la solidaridad de más de 100 voluntarios activos, capacitados como Técnicos en Emergencias Médicas (T.E.M.).
+Hatzalah \citep{hatzalah_web} es una organización sin fines de lucro dedicada a la prestación de atención médica pre-hospitalaria gratuita en emergencias. Fundada hace 10 años, su operación se basa en el compromiso y la solidaridad de más de 100 voluntarios activos, capacitados como Técnicos en Emergencias Médicas (T.E.M.).
 \medskip
 
 La organización opera 24 horas, los 7 días de la semana. Desde su creación, ha respondido a más de 8.000 emergencias, cubriendo un amplio espectro de incidentes (respiratorios, cardíacos, neurológicos, traumas, etc.). Cuenta con dos centrales físicas (sedes operativas) en la Ciudad de Buenos Aires, una en el barrio Balvanera y otra en Flores, desde donde un operador coordina el despacho de recursos.
@@ -141,12 +142,12 @@ La solución planteada consiste en el desarrollo de dos aplicaciones complementa
 La aplicación web será utilizada por los distintos responsables de la organización en función de sus roles: gestión de inventarios, administración de eventos y capacitaciones, y administración de voluntarios (registro, validación, altas).
 
 \subparagraph{Autenticación y gestión de usuarios administradores.}
-El sistema implementará un sistema de autenticación seguro para todos los usuarios (administradores y voluntarios) mediante JWT (JSON Web Token). Los usuarios administradores serán creados y gestionados por un superadministrador o mediante un proceso de registro inicial validado. Cada administrador tendrá un perfil asociado que determinará sus permisos y acceso a funcionalidades específicas del sistema. La autenticación incluirá:
+El sistema implementará un sistema de autenticación seguro para todos los usuarios (administradores y voluntarios) mediante JWT (JSON Web Token) \citep{rfc7519_jwt}. Los usuarios administradores serán creados y gestionados por un superadministrador o mediante un proceso de registro inicial validado. Cada administrador tendrá un perfil asociado que determinará sus permisos y acceso a funcionalidades específicas del sistema. La autenticación incluirá:
 \begin{itemize}
     \item Registro inicial de administradores con validación por parte de superadministradores.
     \item Login seguro con credenciales (email y contraseña) protegidas mediante hash.
-    \item Gestión de sesiones con tokens JWT que expiran después de un período de inactividad.
-    \item Control de acceso basado en roles (RBAC) para limitar funcionalidades según el perfil del administrador.
+    \item Gestión de sesiones con tokens JWT \citep{rfc7519_jwt} que expiran después de un período de inactividad.
+    \item Control de acceso basado en roles (RBAC) \citep{sandhu1996_rbac} para limitar funcionalidades según el perfil del administrador.
 \end{itemize}
 
 A través de esta plataforma los administradores podrán:
@@ -381,7 +382,7 @@ Los requerimientos no funcionales se presentan en orden de prioridad, dado que c
 
 \begin{itemize}
 
-    \item \textbf{Seguridad:} dado que el sistema gestiona información altamente sensible —datos médicos de pacientes, datos personales de voluntarios y registros de emergencias en curso— la seguridad constituye el requerimiento no funcional de mayor prioridad. Se contempla autenticación basada en tokens JWT con expiración controlada, comunicación cifrada mediante HTTPS/TLS en todas las interacciones entre cliente y servidor, y almacenamiento de contraseñas con funciones de hash seguras. El acceso a los recursos está restringido según el rol del usuario (administrador o voluntario), garantizando que cada actor solo pueda operar sobre la información que le compete. Asimismo, los datos almacenados en la base de datos se protegen mediante las medidas de seguridad propias de la infraestructura en la nube utilizada, dando estricto cumplimiento a lo establecido por la Ley 25326 de Protección de los Datos Personales de Argentina, para garantizar la privacidad y confidencialidad de los registros.
+    \item \textbf{Seguridad:} dado que el sistema gestiona información altamente sensible —datos médicos de pacientes, datos personales de voluntarios y registros de emergencias en curso— la seguridad constituye el requerimiento no funcional de mayor prioridad. Se contempla autenticación basada en tokens JWT \citep{rfc7519_jwt} con expiración controlada, comunicación cifrada mediante HTTPS/TLS en todas las interacciones entre cliente y servidor, y almacenamiento de contraseñas con funciones de hash seguras. El acceso a los recursos está restringido según el rol del usuario (administrador o voluntario), garantizando que cada actor solo pueda operar sobre la información que le compete. Asimismo, los datos almacenados en la base de datos se protegen mediante las medidas de seguridad propias de la infraestructura en la nube utilizada, dando estricto cumplimiento a lo establecido por la Ley 25326 de Protección de los Datos Personales de Argentina, para garantizar la privacidad y confidencialidad de los registros.
 
     \item \textbf{Disponibilidad:} por tratarse de un sistema orientado a la gestión de emergencias médicas, la interrupción del servicio puede tener consecuencias directas en la atención a personas en situación crítica. Por ello, se establece como objetivo una disponibilidad del 99\% del tiempo. Este nivel de disponibilidad es alcanzable gracias a la infraestructura planteada: el \textit{backend} se despliega sobre servicios en la nube con capacidad de reinicios automáticos y monitoreo continuo, mientras que la base de datos se aloja en instancias administradas con respaldo automático y alta disponibilidad. La arquitectura desacoplada entre frontend, backend y base de datos permite además aislar y resolver fallos en cada capa de forma independiente, minimizando el impacto de eventuales incidentes.
 
@@ -389,7 +390,7 @@ Los requerimientos no funcionales se presentan en orden de prioridad, dado que c
 
     \item \textbf{Tolerancia a fallos:} los voluntarios de Hatzalah operan en entornos donde la conectividad a internet no puede garantizarse: zonas con señal débil, edificios con interferencias o situaciones de emergencia que demandan atención inmediata sin depender de una conexión estable. Para contemplar estos escenarios, la aplicación móvil implementa un mecanismo de almacenamiento local (\textit{offline-first}): cuando el dispositivo no dispone de conectividad, las acciones del usuario —registro de atenciones, actualización de estado, ingreso de datos del paciente— se persisten localmente en el dispositivo \textbf{de forma encriptada}, garantizando la seguridad de la información médica aun cuando esté en reposo. Una vez restablecida la conexión, el sistema sincroniza automáticamente los datos locales con el servidor, resolviendo posibles conflictos mediante una política de \textit{last-write-wins} o marcas temporales. Este comportamiento es transparente para el usuario: la aplicación funciona de forma continua independientemente del estado de la red, garantizando que ninguna acción crítica se pierda por una interrupción de conectividad.
 
-    \item \textbf{Portabilidad:} el sistema debe poder ejecutarse en la mayor variedad posible de dispositivos y plataformas, dado que la organización no puede imponer restricciones de hardware a sus voluntarios ni a sus administradores. Para la aplicación móvil se utiliza \textbf{Flutter}, un framework de desarrollo multiplataforma que genera código nativo para Android e iOS a partir de una única base de código, eliminando la necesidad de mantener dos desarrollos paralelos y garantizando una experiencia consistente en ambas plataformas. Para la aplicación web se utiliza \textbf{Next.js}, que produce interfaces accesibles desde cualquier navegador moderno sin requerir instalación ni configuración por parte del usuario. Esta combinación —Flutter para móvil y web para escritorio— representa la solución de mayor portabilidad disponible en el ecosistema actual, cubriendo la totalidad de los dispositivos en uso por la organización.
+    \item \textbf{Portabilidad:} el sistema debe poder ejecutarse en la mayor variedad posible de dispositivos y plataformas, dado que la organización no puede imponer restricciones de hardware a sus voluntarios ni a sus administradores. Para la aplicación móvil se utiliza Flutter \citep{flutter_cross_platform}, un framework de desarrollo multiplataforma que genera código nativo para Android e iOS a partir de una única base de código, eliminando la necesidad de mantener dos desarrollos paralelos y garantizando una experiencia consistente en ambas plataformas. Para la aplicación web se utiliza Next.js \citep{nextjs_docs}, que produce interfaces accesibles desde cualquier navegador moderno sin requerir instalación ni configuración por parte del usuario. Esta combinación —Flutter para móvil y web para escritorio— representa la solución de mayor portabilidad disponible en el ecosistema actual, cubriendo la totalidad de los dispositivos en uso por la organización.
     
     \item \textbf{Rendimiento:} aunque la aplicación no maneja grandes volúmenes de datos ni operaciones computacionalmente intensivas, la rapidez en la respuesta es fundamental para garantizar una experiencia fluida, especialmente en el contexto de emergencias. Para esto, se optimiza el backend con consultas eficientes, se implementa caching local en la aplicación móvil y se minimiza el tamaño de los recursos cargados inicialmente. De manera objetiva, el rendimiento se validará mediante pruebas de carga y estrés utilizando herramientas como JMeter o k6. Estas simulaciones se proyectan para ser ejecutadas de forma controlada en un entorno de \textit{Staging} o pre-producción que replique de manera idéntica la infraestructura en la nube especificada, evitando así cualquier riesgo de degradación del servicio operativo o alteración de datos reales. Se establece como métrica de éxito un tiempo de respuesta (latencia) menor a 500 milisegundos para el 95\% de las peticiones en los endpoints críticos bajo escenarios de alta concurrencia simulada.
 
@@ -455,7 +456,7 @@ La Figura~\ref{fig:web-home} muestra el tablero principal (\textit{dashboard}) d
 
 \subsubsection{Gestión de Usuarios y Control de Acceso}
 
-En cumplimiento del requerimiento RF-W10, se implementó un módulo dedicado a la administración de cuentas y permisos. La Figura~\ref{fig:web-usuarios} muestra el listado general de usuarios del sistema, permitiendo una supervisión global de las cuentas activas. Por su parte, la Figura~\ref{fig:web-usuarios-roles} ilustra la interfaz de creación de perfiles, donde el administrador puede asignar los roles y permisos específicos (RBAC), garantizando que cada operador acceda únicamente a las funcionalidades pertinentes a su cargo.
+En cumplimiento del requerimiento RF-W10, se implementó un módulo dedicado a la administración de cuentas y permisos. La Figura~\ref{fig:web-usuarios} muestra el listado general de usuarios del sistema, permitiendo una supervisión global de las cuentas activas. Por su parte, la Figura~\ref{fig:web-usuarios-roles} ilustra la interfaz de creación de perfiles, donde el administrador puede asignar los roles y permisos específicos (RBAC) \citep{sandhu1996_rbac}, garantizando que cada operador acceda únicamente a las funcionalidades pertinentes a su cargo.
 
 \begin{figure}[H]
     \centering
@@ -752,7 +753,7 @@ En base a los requisitos funcionales y no funcionales definidos en la sección a
 La arquitectura propuesta se compone de dos frontends, un backend desacoplado y servicios de almacenamiento, desplegados en infraestructura en la nube (AWS):
 
 \begin{itemize}
-    \item \textbf{Aplicación móvil (Flutter):} desarrollada en Flutter, soporta funcionamiento offline mediante una base local SQLite. Sincroniza con el backend cuando hay conectividad disponible, lo que garantiza la continuidad de la operación en escenarios de emergencia.
+    \item \textbf{Aplicación móvil (Flutter):} desarrollada en Flutter \citep{flutter_cross_platform}, soporta funcionamiento offline mediante una base local SQLite \citep{sqlite_docs}. Sincroniza con el backend cuando hay conectividad disponible, lo que garantiza la continuidad de la operación en escenarios de emergencia.
     \item \textbf{Aplicación web (Next.js):} permite a los administradores gestionar insumos, equipos médicos, voluntarios y \textit{reportes} de manera centralizada, accesible desde navegadores modernos.
     \item \textbf{Backend (Go + Gin):} expone una API REST a través de un API Gateway. Implementa la lógica de negocio, maneja autenticación y autorización.
     \item \textbf{Base de datos (AWS RDS – MySQL):} configurada en un esquema primaria–réplica, donde la base primaria gestiona las escrituras y la secundaria soporta lecturas intensivas. Incluye backups automáticos y cifrado en reposo.
@@ -760,29 +761,29 @@ La arquitectura propuesta se compone de dos frontends, un backend desacoplado y 
 
 \subsection{Stack tecnológico}
 \begin{itemize}
-    \item \textbf{Backend:} Go + Gin.
-    \item \textbf{Frontend móvil:} Flutter (Android e iOS).
-    \item \textbf{Frontend web:} Next.js.
-    \item \textbf{Base de datos:} MySQL en AWS RDS (primaria + réplica).
+    \item \textbf{Backend:} Go \citep{go_lang} + Gin \citep{gin_gonic_docs}.
+    \item \textbf{Frontend móvil:} Flutter \citep{flutter_cross_platform} (Android e iOS).
+    \item \textbf{Frontend web:} Next.js \citep{nextjs_docs}.
+    \item \textbf{Base de datos:} MySQL \citep{mysql_docs} en AWS RDS (primaria + réplica).
 \end{itemize}
 
 \subsection{Justificación de la arquitectura y relación con requisitos no funcionales}
 La arquitectura seleccionada responde directamente a los requisitos críticos definidos:
 
 \begin{itemize}
-    \item \textbf{Seguridad:} Autenticación con JWT/OAuth2 en el backend (\cite{rfc7519_jwt,oauth2_rfc6749}). Todo el tráfico viaja encriptado con HTTPS (TLS 1.3) (\cite{tls13_rfc8446}). Cifrado en reposo en RDS y backups, y cifrado en tránsito (\cite{aws_rds_encryption,aws_kms_overview,aws_rds_backups}).
+    \item \textbf{Seguridad:} Autenticación con JWT/OAuth2 en el backend \citep{rfc7519_jwt,oauth2_rfc6749}. Todo el tráfico viaja encriptado con HTTPS (TLS 1.3) \citep{tls13_rfc8446}. Cifrado en reposo en RDS y backups, y cifrado en tránsito \citep{aws_rds_encryption,aws_kms_overview,aws_rds_backups}.
     
-    \item \textbf{Disponibilidad:} Infraestructura en AWS con alta disponibilidad. Multi-AZ para RDS MySQL y backups automáticos aseguran continuidad del servicio (\cite{mysql_high_availability_rds,aws_rds_backups}). Balanceo de carga para redundancia (\cite{aws_elb_alb_availability}).
+    \item \textbf{Disponibilidad:} Infraestructura en AWS con alta disponibilidad. Multi-AZ para RDS MySQL y backups automáticos aseguran continuidad del servicio \citep{mysql_high_availability_rds,aws_rds_backups}. Balanceo de carga para redundancia \citep{aws_elb_alb_availability}.
     
-    \item \textbf{Usabilidad:} Flutter provee interfaces intuitivas con soporte offline mediante almacenamiento local SQLite (\cite{flutter_offline_sqlite}). La aplicación web ofrece gestión centralizada para la sede.
+    \item \textbf{Usabilidad:} Flutter \citep{flutter_cross_platform} provee interfaces intuitivas con soporte offline mediante almacenamiento local SQLite \citep{flutter_offline_sqlite}. La aplicación web ofrece gestión centralizada para la sede.
     
-    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión (\cite{flutter_offline_sqlite}). RDS con replicación Multi-AZ permite continuidad en caso de caídas (\cite{mysql_high_availability_rds}).
+    \item \textbf{Tolerancia a fallos:} SQLite en móvil asegura operación sin conexión \citep{flutter_offline_sqlite}. RDS con replicación Multi-AZ permite continuidad en caso de caídas \citep{mysql_high_availability_rds}.
     
-    \item \textbf{Portabilidad:} La app móvil es multiplataforma (Android/iOS) con Flutter (\cite{flutter_cross_platform}) y la web es compatible con navegadores modernos.
+    \item \textbf{Portabilidad:} La app móvil es multiplataforma (Android/iOS) con Flutter \citep{flutter_cross_platform} y la web es compatible con navegadores modernos.
     
-    \item \textbf{Rendimiento:} Go + Gin de alto rendimiento en el desarrollo del backend (\cite{gin_gonic_docs}), asegurando latencias mínimas en el procesamiento de solicitudes concurrentes.
+    \item \textbf{Rendimiento:} Go \citep{go_lang} + Gin de alto rendimiento en el desarrollo del backend \citep{gin_gonic_docs}, asegurando latencias mínimas en el procesamiento de solicitudes concurrentes.
     
-    \item \textbf{Auditabilidad:} Se implementa un sistema de trazabilidad de acciones críticas (movimiento de insumos y reportes médicos). El backend en Go genera registros estructurados (logs) que son enviados desde los contenedores en ECS hacia un bucket de Amazon S3 mediante un VPC Gateway Endpoint, garantizando que el tráfico de auditoría viaje de forma segura por la red interna de AWS sin exposición a internet (\cite{aws_vpc_endpoints, aws_s3_storage}). Para asegurar la integridad absoluta de esta información, el almacenamiento en S3 se configura bajo el principio de inmutabilidad o \textit{Write Once, Read Many} (WORM); mediante políticas de acceso estrictas, se permite únicamente la creación (\textit{write}) y lectura (\textit{read}) de los registros, restringiendo por completo cualquier operación de modificación (\textit{modify}) o eliminación, garantizando un rastro de auditoría auditable e inalterable.
+    \item \textbf{Auditabilidad:} Se implementa un sistema de trazabilidad de acciones críticas (movimiento de insumos y reportes médicos). El backend en Go genera registros estructurados (logs) que son enviados desde los contenedores en ECS hacia un bucket de Amazon S3 mediante un VPC Gateway Endpoint, garantizando que el tráfico de auditoría viaje de forma segura por la red interna de AWS sin exposición a internet \citep{aws_vpc_endpoints, aws_s3_storage}. Para asegurar la integridad absoluta de esta información, el almacenamiento en S3 se configura bajo el principio de inmutabilidad o \textit{Write Once, Read Many} (WORM); mediante políticas de acceso estrictas, se permite únicamente la creación (\textit{write}) y lectura (\textit{read}) de los registros, restringiendo por completo cualquier operación de modificación (\textit{modify}) o eliminación, garantizando un rastro de auditoría auditable e inalterable.
 \end{itemize}
 
 En resumen, la arquitectura combina simplicidad y robustez, priorizando la continuidad de operación en situaciones críticas, mientras asegura que el sistema pueda crecer y adaptarse a las necesidades futuras de Hatzalah.
@@ -803,13 +804,13 @@ El sistema se estructura de la siguiente manera:
 \begin{itemize}
     \item \textbf{Capa de presentación:} Comprende dos aplicaciones cliente independientes:
     \begin{itemize}
-        \item \textbf{Aplicación móvil (Flutter):} Desarrollada en Flutter para proporcionar una experiencia nativa en dispositivos Android e iOS. Esta aplicación está diseñada para ser utilizada por los voluntarios en campo, con capacidades de funcionamiento offline y sincronización posterior de datos.
-        \item \textbf{Aplicación web (React/Next.js):} Desarrollada con React y Next.js, proporciona una interfaz web moderna y responsiva para los administradores de la organización. Permite la gestión centralizada de recursos, usuarios y datos del sistema.
+        \item \textbf{Aplicación móvil (Flutter):} Desarrollada en Flutter \citep{flutter_cross_platform} para proporcionar una experiencia nativa en dispositivos Android e iOS. Esta aplicación está diseñada para ser utilizada por los voluntarios en campo, con capacidades de funcionamiento offline y sincronización posterior de datos.
+        \item \textbf{Aplicación web (React/Next.js):} Desarrollada con React \citep{react_docs} y Next.js \citep{nextjs_docs}, proporciona una interfaz web moderna y responsiva para los administradores de la organización. Permite la gestión centralizada de recursos, usuarios y datos del sistema.
     \end{itemize}
 
-    \item \textbf{Capa de lógica de negocio:} Implementada mediante una API REST desarrollada en Go utilizando el framework Gin. Esta capa centraliza toda la lógica de negocio, validaciones, autenticación y autorización, actuando como intermediario entre las aplicaciones cliente y la capa de datos.
+    \item \textbf{Capa de lógica de negocio:} Implementada mediante una API REST desarrollada en Go \citep{go_lang} utilizando el framework Gin \citep{gin_gonic_docs}. Esta capa centraliza toda la lógica de negocio, validaciones, autenticación y autorización, actuando como intermediario entre las aplicaciones cliente y la capa de datos.
 
-    \item \textbf{Capa de datos:} Consiste en una base de datos relacional MySQL alojada en AWS RDS, que almacena toda la información del sistema de forma estructurada y persistente.
+    \item \textbf{Capa de datos:} Consiste en una base de datos relacional MySQL \citep{mysql_docs} alojada en AWS RDS, que almacena toda la información del sistema de forma estructurada y persistente.
 \end{itemize}
 \medskip
 
@@ -825,7 +826,7 @@ Esta arquitectura de tres capas proporciona flexibilidad, ya que permite que cad
     \label{fig:arquitectura-alto-nivel}
 \end{figure}
 
-La Figura~\ref{fig:arquitectura-alto-nivel} ilustra visualmente la arquitectura de tres capas del sistema, mostrando la separación entre la capa de presentación (aplicaciones móvil y web), la capa de lógica de negocio (API REST con Go/Gin) y la capa de datos (MySQL en AWS RDS). El diagrama también muestra los componentes internos del backend, incluyendo los modelos, handlers, servicios, repositorios y el sistema de autenticación JWT.
+La Figura~\ref{fig:arquitectura-alto-nivel} ilustra visualmente la arquitectura de tres capas del sistema, mostrando la separación entre la capa de presentación (aplicaciones móvil y web), la capa de lógica de negocio (API REST con Go/Gin) \citep{go_lang,gin_gonic_docs} y la capa de datos (MySQL en AWS RDS) \citep{mysql_docs}. El diagrama también muestra los componentes internos del backend, incluyendo los modelos, handlers, servicios, repositorios y el sistema de autenticación JWT \citep{rfc7519_jwt}.
 
 \subsection{Diseño de la Base de Datos}
 
@@ -850,7 +851,7 @@ El sistema está compuesto por diferentes servicios y sistemas que trabajan de m
 
 \subsubsection{Roles y Permisos}
 
-El sistema implementa un modelo de control de acceso basado en roles (\textit{RBAC, Role-Based Access Control}). Cada usuario puede tener asignado uno o más roles, y el conjunto de roles determina qué secciones y operaciones le son accesibles. Los roles están definidos a nivel de base de datos y se propagan al frontend mediante el token de autenticación; tanto la navegación web como los endpoints del backend aplican la validación de roles de forma independiente.
+El sistema implementa un modelo de control de acceso basado en roles (RBAC) \citep{sandhu1996_rbac}. Cada usuario puede tener asignado uno o más roles, y el conjunto de roles determina qué secciones y operaciones le son accesibles. Los roles están definidos a nivel de base de datos y se propagan al frontend mediante el token de autenticación; tanto la navegación web como los endpoints del backend aplican la validación de roles de forma independiente.
 
 Los roles disponibles en el sistema son los siguientes:
 
@@ -883,11 +884,11 @@ Los roles de tipo \textit{Admin de X} permiten delegar la administración de un 
 
 \subsubsection{Sistema de Autenticación y Autorización}
 
-El sistema implementa autenticación basada en tokens JWT (JSON Web Token) para garantizar la seguridad de las comunicaciones entre las aplicaciones cliente y el backend. El sistema de autenticación incluye:
+El sistema implementa autenticación basada en tokens JWT \citep{rfc7519_jwt} para garantizar la seguridad de las comunicaciones entre las aplicaciones cliente y el backend. El sistema de autenticación incluye:
 
 \begin{itemize}
     \item \textbf{Generación de tokens:} El sistema genera tokens de acceso de corta duración (15 minutos) y tokens de actualización de mayor duración (7 días) para mantener la sesión del usuario sin comprometer la seguridad.
-    \item \textbf{Middleware de autenticación:} Todas las peticiones a endpoints protegidos pasan por un middleware que valida el token JWT presente en el header de autorización, verificando su validez y expiración.
+    \item \textbf{Middleware de autenticación:} Todas las peticiones a endpoints protegidos pasan por un middleware que valida el token JWT \citep{rfc7519_jwt} presente en el header de autorización, verificando su validez y expiración.
     \item \textbf{Invalidación de tokens:} El sistema mantiene una lista negra de tokens invalidados, permitiendo revocar el acceso de forma inmediata cuando sea necesario (por ejemplo, en caso de logout o compromiso de seguridad).
     \item \textbf{Control de acceso:} Una vez autenticado, el sistema extrae la información del usuario del token (ID y email) y la hace disponible para los servicios de negocio, permitiendo implementar control de acceso basado en roles cuando sea necesario.
 \end{itemize}
@@ -924,18 +925,18 @@ El sistema se desarrolla utilizando un conjunto de tecnologías modernas y plata
 
 \subsubsection{Plataforma Móvil}
 
-La aplicación móvil se desarrolla utilizando \textbf{Flutter}, un framework multiplataforma de código abierto desarrollado por Google. Esta elección permite:
+La aplicación móvil se desarrolla utilizando Flutter \citep{flutter_cross_platform}, un framework multiplataforma de código abierto desarrollado por Google. Esta elección permite:
 
 \begin{itemize}
     \item Desarrollo de una única base de código para Android e iOS, reduciendo el tiempo de desarrollo y mantenimiento.
     \item Rendimiento nativo mediante compilación a código nativo para ambas plataformas.
-    \item Capacidades offline mediante el uso de SQLite como base de datos local, permitiendo que los voluntarios trabajen sin conexión a internet y sincronicen los datos posteriormente.
+    \item Capacidades offline mediante el uso de SQLite \citep{sqlite_docs} como base de datos local, permitiendo que los voluntarios trabajen sin conexión a internet y sincronicen los datos posteriormente.
     \item Interfaz de usuario moderna y responsiva, con acceso a widgets nativos de cada plataforma.
 \end{itemize}
 
 \subsubsection{Plataforma Web}
 
-La aplicación web se construye utilizando \textbf{React} y \textbf{Next.js}, tecnologías que proporcionan:
+La aplicación web se construye utilizando React \citep{react_docs} y Next.js \citep{nextjs_docs}, tecnologías que proporcionan:
 
 \begin{itemize}
     \item \textbf{React:} Biblioteca de JavaScript para construir interfaces de usuario interactivas mediante componentes reutilizables y un modelo de programación declarativo.
@@ -946,21 +947,21 @@ La aplicación web se construye utilizando \textbf{React} y \textbf{Next.js}, te
 
 \subsubsection{Plataforma Backend}
 
-El backend se implementa utilizando \textbf{Go} (Golang) junto con el framework \textbf{Gin}, una combinación que ofrece:
+El backend se implementa utilizando Go (Golang) \citep{go_lang} junto con el framework Gin \citep{gin_gonic_docs}, una combinación que ofrece:
 
 \begin{itemize}
     \item \textbf{Go:} Lenguaje de programación compilado desarrollado por Google, reconocido por su simplicidad, eficiencia y excelente rendimiento en aplicaciones concurrentes. Su compilación a código nativo proporciona tiempos de ejecución rápidos y bajo consumo de recursos.
     \item \textbf{Gin:} Framework web minimalista y de alto rendimiento para Go, que facilita la creación de APIs REST con un enfoque en la productividad y la velocidad de desarrollo.
     \item Capacidad de manejar múltiples peticiones concurrentes de manera eficiente, ideal para sistemas que requieren alta disponibilidad.
-    \item Facilidad para implementar middleware personalizado, como el sistema de autenticación JWT.
+    \item Facilidad para implementar middleware personalizado, como el sistema de autenticación JWT \citep{rfc7519_jwt}.
 \end{itemize}
 
 \subsubsection{Infraestructura en la Nube (Arquitectura Objetivo)}
 
-La infraestructura del sistema está diseñada para desplegarse en \textbf{AWS (Amazon Web Services)}, aprovechando diversos servicios gestionados de la plataforma para su entorno de producción:
+La infraestructura del sistema está diseñada para desplegarse en AWS (Amazon Web Services), aprovechando diversos servicios gestionados de la plataforma para su entorno de producción:
 
 \begin{itemize}
-    \item \textbf{AWS RDS (Relational Database Service):} Servicio gestionado de bases de datos para alojar la instancia MySQL. En el entorno de producción, RDS proporciona:
+    \item \textbf{AWS RDS (Relational Database Service):} Servicio gestionado de bases de datos para alojar la instancia MySQL \citep{mysql_docs}. En el entorno de producción, RDS proporciona:
     \begin{itemize}
         \item Configuración Multi-AZ para alta disponibilidad y redundancia.
         \item Backups automáticos y puntos de recuperación.
@@ -986,15 +987,15 @@ Los diferentes componentes del sistema se relacionan mediante protocolos y mecan
 La comunicación entre las aplicaciones cliente (móvil y web) y el backend se realiza mediante una API REST sobre protocolos HTTP/HTTPS:
 
 \begin{itemize}
-    \item \textbf{Autenticación:} Las aplicaciones cliente envían credenciales (email y contraseña) al endpoint de autenticación del backend. El servidor valida las credenciales y responde con tokens JWT (token de acceso y token de actualización), que se almacenan localmente en las aplicaciones cliente.
-    \item \textbf{Peticiones autenticadas:} Todas las peticiones subsiguientes incluyen el token JWT en el header \texttt{Authorization} con el formato \texttt{Bearer <token>}. El middleware de autenticación del backend valida el token antes de procesar la petición.
+    \item \textbf{Autenticación:} Las aplicaciones cliente envían credenciales (email y contraseña) al endpoint de autenticación del backend. El servidor valida las credenciales y responde con tokens JWT \citep{rfc7519_jwt} (token de acceso y token de actualización), que se almacenan localmente en las aplicaciones cliente.
+    \item \textbf{Peticiones autenticadas:} Todas las peticiones subsiguientes incluyen el token JWT \citep{rfc7519_jwt} en el header \texttt{Authorization} con el formato \texttt{Bearer <token>}. El middleware de autenticación del backend valida el token antes de procesar la petición.
     \item \textbf{Operaciones CRUD:} Las aplicaciones cliente realizan operaciones de creación, lectura, actualización y eliminación mediante peticiones HTTP estándar (POST, GET, PUT, DELETE) a los endpoints correspondientes del backend.
     \item \textbf{Manejo de errores:} El backend responde con códigos de estado HTTP apropiados y mensajes de error estructurados en formato JSON, permitiendo que las aplicaciones cliente manejen adecuadamente los diferentes escenarios.
 \end{itemize}
 
 \subsubsection{Comunicación entre Backend y Base de Datos}
 
-El backend se comunica con la base de datos MySQL en AWS RDS mediante conexiones seguras:
+El backend se comunica con la base de datos MySQL \citep{mysql_docs} en AWS RDS mediante conexiones seguras:
 
 \begin{itemize}
     \item \textbf{Conexión persistente:} El backend mantiene un pool de conexiones a la base de datos para optimizar el rendimiento y reducir la sobrecarga de establecer nuevas conexiones.
@@ -1008,7 +1009,7 @@ El backend se comunica con la base de datos MySQL en AWS RDS mediante conexiones
 La aplicación móvil implementa un mecanismo de sincronización para operar sin conexión:
 
 \begin{itemize}
-    \item \textbf{Almacenamiento local:} Cuando no hay conectividad, la aplicación móvil almacena los datos localmente en una base de datos SQLite, permitiendo que los voluntarios continúen trabajando normalmente.
+    \item \textbf{Almacenamiento local:} Cuando no hay conectividad, la aplicación móvil almacena los datos localmente en una base de datos SQLite \citep{sqlite_docs}, permitiendo que los voluntarios continúen trabajando normalmente.
     \item \textbf{Detección de conectividad:} La aplicación monitorea el estado de la conexión a internet y detecta cuando se restablece la conectividad.
     \item \textbf{Sincronización:} Una vez restablecida la conexión, la aplicación sincroniza automáticamente los datos locales con el backend, enviando las operaciones pendientes y actualizando la información local con los cambios del servidor.
     \item \textbf{Resolución de conflictos:} En caso de conflictos entre datos locales y remotos, la aplicación implementa \textit{last-write-wins} donde se prioriza la última escritura realizada.
@@ -1021,7 +1022,7 @@ Un flujo típico de operación del sistema sigue estos pasos:
 \begin{enumerate}
     \item El usuario (voluntario o administrador) inicia sesión en la aplicación cliente (móvil o web).
     \item La aplicación envía las credenciales al backend mediante HTTP/HTTPS.
-    \item El backend valida las credenciales contra la base de datos y genera tokens JWT.
+    \item El backend valida las credenciales contra la base de datos y genera tokens JWT \citep{rfc7519_jwt}.
     \item La aplicación almacena los tokens y los incluye en peticiones posteriores.
     \item Cuando el usuario realiza una operación (por ejemplo, crear un \textit{reporte} médico), la aplicación envía la petición al backend con el token de autenticación.
     \item El middleware de autenticación valida el token y permite el acceso al handler correspondiente.
@@ -1038,18 +1039,18 @@ Esta arquitectura de comunicación desacoplada permite que cada componente evolu
 \section{Diseño de Bajo Nivel}
 \label{diseno-bajo-nivel}
 
-Esta sección presenta el diseño detallado de los módulos funcionales que componen el sistema integral. Para garantizar la mantenibilidad, escalabilidad y la correcta separación de responsabilidades (\textit{Separation of Concerns}), el \textit{backend} implementa un diseño basado en capas, característico del \textit{framework} Gin en Go. 
+Esta sección presenta el diseño detallado de los módulos funcionales que componen el sistema integral. Para garantizar la mantenibilidad, escalabilidad y la correcta separación de responsabilidades (\textit{Separation of Concerns}), el \textit{backend} implementa un diseño basado en capas, característico del \textit{framework} Gin \citep{gin_gonic_docs} en Go \citep{go_lang}.
 
 La Figura~\ref{fig:arquitectura-bajo-nivel} ilustra el flujo de los datos a través de esta arquitectura:
 
 \begin{itemize}
-    \item \textbf{Capa de Ruteo y \textit{Middlewares}:} Es el punto de entrada de todas las peticiones HTTP. El enrutador intercepta el tráfico y lo somete al \textit{middleware} de autenticación JWT. Para los \textit{endpoints} protegidos, este componente valida la integridad y vigencia del \textit{token}; si es inválido, la petición se rechaza inmediatamente. Si es válido, la solicitud avanza.
+    \item \textbf{Capa de Ruteo y \textit{Middlewares}:} Es el punto de entrada de todas las peticiones HTTP. El enrutador intercepta el tráfico y lo somete al \textit{middleware} de autenticación JWT \citep{rfc7519_jwt}. Para los \textit{endpoints} protegidos, este componente valida la integridad y vigencia del \textit{token}; si es inválido, la petición se rechaza inmediatamente. Si es válido, la solicitud avanza.
     
-    \item \textbf{Capa de Presentación (\textit{Handlers}):} Una vez que el \textit{middleware} autoriza el paso, los \textit{handlers} reciben la petición. Su responsabilidad exclusiva es procesar los datos de entrada (JSON/parámetros) y derivar la ejecución hacia los servicios. La única excepción al flujo de validación previa es el \texttt{AuthHandler}, el cual interactúa directamente con el módulo JWT para la generación de nuevos \textit{tokens} tras un inicio de sesión exitoso.
+    \item \textbf{Capa de Presentación (\textit{Handlers}):} Una vez que el \textit{middleware} autoriza el paso, los \textit{handlers} reciben la petición. Su responsabilidad exclusiva es procesar los datos de entrada (JSON/parámetros) y derivar la ejecución hacia los servicios. La única excepción al flujo de validación previa es el \texttt{AuthHandler}, el cual interactúa directamente con el módulo JWT \citep{rfc7519_jwt} para la generación de nuevos \textit{tokens} tras un inicio de sesión exitoso.
     
     \item \textbf{Capa de Lógica de Negocio (\textit{Services}):} Los servicios encapsulan todas las reglas operativas del dominio (validación de límites, cálculos, asignaciones). Esta capa procesa la información de manera totalmente agnóstica al protocolo HTTP, garantizando una alta cohesión funcional y facilitando las pruebas unitarias.
     
-    \item \textbf{Capa de Acceso a Datos (\textit{Repositories}):} Para interactuar con la persistencia, los servicios delegan la tarea en los repositorios. Estos componentes emplean \textbf{Bun ORM} para ejecutar consultas seguras y estructuradas sobre la base de datos MySQL, abstrayendo la complejidad de las sentencias SQL puras y mapeando los resultados a las estructuras nativas de Go.
+    \item \textbf{Capa de Acceso a Datos (\textit{Repositories}):} Para interactuar con la persistencia, los servicios delegan la tarea en los repositorios. Estos componentes emplean Bun ORM para ejecutar consultas seguras y estructuradas sobre la base de datos MySQL \citep{mysql_docs}, abstrayendo la complejidad de las sentencias SQL puras y mapeando los resultados a las estructuras nativas de Go \citep{go_lang}.
 \end{itemize}
 
 Esta estructura modular asegura que cada componente cumpla una única responsabilidad, permitiendo que la plataforma evolucione de manera robusta sin generar acoplamientos innecesarios entre la lógica de red, las reglas de negocio y la persistencia de datos.
@@ -1065,7 +1066,7 @@ Esta estructura modular asegura que cada componente cumpla una única responsabi
 
 \subsubsection{Descripción General}
 
-El módulo de autenticación y autorización es responsable de gestionar el acceso seguro al sistema mediante tokens JWT. Este módulo permite a los usuarios (voluntarios y administradores) autenticarse en el sistema, obtener tokens de acceso y actualización, y mantener sesiones seguras. El módulo implementa un sistema de autenticación basado en credenciales (email y contraseña) y utiliza JWT para la gestión de sesiones sin estado.
+El módulo de autenticación y autorización es responsable de gestionar el acceso seguro al sistema mediante tokens JWT \citep{rfc7519_jwt}. Este módulo permite a los usuarios (voluntarios y administradores) autenticarse en el sistema, obtener tokens de acceso y actualización, y mantener sesiones seguras. El módulo implementa un sistema de autenticación basado en credenciales (email y contraseña) y utiliza JWT para la gestión de sesiones sin estado.
 
 \subsubsection{Componentes}
 
@@ -1073,8 +1074,8 @@ El módulo está compuesto por los siguientes componentes:
 
 \begin{itemize}
     \item \textbf{AuthHandler:} Handler HTTP que gestiona las peticiones de autenticación. Implementa los endpoints de login, refresh token, logout y obtención del perfil del usuario autenticado.
-    \item \textbf{Sistema JWT:} Módulo de autenticación que gestiona la generación, validación e invalidación de tokens JWT. Incluye funciones para generar tokens de acceso (15 minutos de duración) y tokens de actualización (7 días de duración).
-    \item \textbf{JWTAuthMiddleware:} Middleware de Gin que intercepta las peticiones HTTP y valida los tokens JWT presentes en el header \texttt{Authorization}. Extrae la información del usuario del token y la hace disponible para los handlers.
+    \item \textbf{Sistema JWT:} Módulo de autenticación que gestiona la generación, validación e invalidación de tokens JWT \citep{rfc7519_jwt}. Incluye funciones para generar tokens de acceso (15 minutos de duración) y tokens de actualización (7 días de duración).
+    \item \textbf{JWTAuthMiddleware:} Middleware de Gin \citep{gin_gonic_docs} que intercepta las peticiones HTTP y valida los tokens JWT \citep{rfc7519_jwt} presentes en el header \texttt{Authorization}. Extrae la información del usuario del token y la hace disponible para los handlers.
     \item \textbf{Sistema de Blacklist:} Mecanismo en memoria que mantiene una lista de tokens invalidados, permitiendo revocar el acceso de forma inmediata cuando sea necesario.
     \item \textbf{Security Package:} Módulo que gestiona el hash seguro de contraseñas utilizando algoritmos criptográficos apropiados.
 \end{itemize}
@@ -1097,7 +1098,7 @@ El flujo de autenticación sigue estos pasos:
     \item Cliente envía credenciales a \texttt{POST /auth/login}
     \item \texttt{AuthHandler.Login} busca el usuario por email en la base de datos
     \item Se compara la contraseña proporcionada con el hash almacenado
-    \item Si las credenciales son válidas, se generan tokens JWT
+    \item Si las credenciales son válidas, se generan tokens JWT \citep{rfc7519_jwt}
     \item Se retorna el par de tokens y la información del usuario (sin la contraseña)
 \end{enumerate}
 
@@ -1487,7 +1488,7 @@ Los principales modelos del módulo son:
 
 \subsubsection{Descripción General}
 
-El sistema de notificaciones es un componente transversal encargado de la comunicación asíncrona hacia los usuarios mediante correo electrónico. En lugar de establecer un módulo aislado con su propia capa de persistencia, se diseñó como un servicio utilitario integrado directamente con la lógica de negocio. Este enfoque pragmático y eficiente aprovecha la concurrencia nativa de Go para enviar alertas críticas sin bloquear las peticiones HTTP de la API.
+El sistema de notificaciones es un componente transversal encargado de la comunicación asíncrona hacia los usuarios mediante correo electrónico. En lugar de establecer un módulo aislado con su propia capa de persistencia, se diseñó como un servicio utilitario integrado directamente con la lógica de negocio. Este enfoque pragmático y eficiente aprovecha la concurrencia nativa de Go \citep{go_lang} para enviar alertas críticas sin bloquear las peticiones HTTP de la API.
 
 \subsubsection{Componentes}
 
@@ -1673,7 +1674,7 @@ Estas tres mejoras fueron resueltas e integradas exitosamente dentro del alcance
 
 \subsection{Resultados obtenidos}
 
-El proyecto alcanzó el objetivo central de reemplazar los procesos manuales y fragmentados de la ONG Hatzalah por una plataforma digital integrada. Se desarrollaron dos aplicaciones complementarias: una aplicación móvil (Flutter) orientada a los voluntarios en campo y una aplicación web (Next.js) para el personal administrativo de la sede, ambas respaldadas por un backend propio en Go/Gin y una base de datos MySQL.
+El proyecto alcanzó el objetivo central de reemplazar los procesos manuales y fragmentados de Hatzalah por una plataforma digital integrada. Se desarrollaron dos aplicaciones complementarias: una aplicación móvil (Flutter) \citep{flutter_cross_platform} orientada a los voluntarios en campo y una aplicación web (Next.js) \citep{nextjs_docs} para el personal administrativo de la sede, ambas respaldadas por un backend propio en Go/Gin \citep{go_lang,gin_gonic_docs} y una base de datos MySQL \citep{mysql_docs}.
 
 \medskip
 
@@ -1693,7 +1694,7 @@ La solución construida representa un aporte significativo para la operación de
 
 \medskip
 
-Desde el punto de vista técnico, la arquitectura modular basada en API REST con autenticación JWT y control de acceso por roles (RBAC) provee una base extensible que permite incorporar nuevas funcionalidades sin modificar el núcleo del sistema.
+Desde el punto de vista técnico, la arquitectura modular basada en API REST con autenticación JWT \citep{rfc7519_jwt} y control de acceso basado en roles (RBAC) \citep{sandhu1996_rbac} provee una base extensible que permite incorporar nuevas funcionalidades sin modificar el núcleo del sistema.
 
 \subsection{Trabajo futuro}
 
@@ -1709,10 +1710,10 @@ A partir de las funcionalidades identificadas en los requerimientos se plantean 
 \end{itemize}
 
 \clearpage
-\bibliographystyle{ieeetr} % for IEEE
-% \bibliographystyle{apalike} % for APA
+% \bibliographystyle{ieeetr} % for IEEE
+\bibliographystyle{apalike} % author-year [Apellido, año] (estándar de referencias ITBA)
 \bibliography{bibliography}
-\addcontentsline{toc}{section}{\bibname}
+\addcontentsline{toc}{section}{\refname}
 
 \clearpage
 \markboth{Glosario}{}
