@@ -12,8 +12,15 @@ import {
   SelectItem,
   RadioGroup,
   Radio,
+  Modal,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  useDisclosure,
 } from "@heroui/react";
+import { FaPlus } from "react-icons/fa";
 import PageHeader from "@/components/PageHeader";
+import ItemForm from "@/components/ItemForm";
 import { createInventoryInstance } from "@/services/inventoryInstances";
 import { getItems } from "@/services/items";
 import { getHeadquarters } from "@/services/headquarters";
@@ -49,6 +56,34 @@ export default function CrearInventarioPage() {
   const [headquarters, setHeadquarters] = React.useState<Headquarters[]>([]);
   const [institutions, setInstitutions] = React.useState<Institution[]>([]);
   const [volunteers, setVolunteers] = React.useState<Volunteer[]>([]);
+
+  // Modal de creación de item inline (crear el "padre" sin abandonar el form).
+  const {
+    isOpen: isItemModalOpen,
+    onOpen: openItemModal,
+    onClose: closeItemModal,
+  } = useDisclosure();
+
+  const applyItemSelection = (item: Item) => {
+    setItemFK(String(item.id));
+    const mode = item.trackingMode;
+    if (mode === "serialized_single") {
+      setRemainingQuantity("1");
+    } else if (
+      (mode === "serialized_pack" || mode === "serialized_volumetric") &&
+      item.packSize != null
+    ) {
+      setRemainingQuantity(String(item.packSize));
+    } else {
+      setRemainingQuantity("");
+    }
+  };
+
+  const handleItemCreated = (item: Item) => {
+    setItems((prev) => [...prev, item]);
+    applyItemSelection(item);
+    closeItemModal();
+  };
 
   React.useEffect(() => {
     setMounted(true);
@@ -108,11 +143,10 @@ export default function CrearInventarioPage() {
         console.log("Institutions cargadas:", institutionsData);
         console.log("Volunteers cargados:", volunteersData);
 
-        // Validar que haya al menos una opción de ubicación disponible
+        // Validar que haya al menos una opción de ubicación disponible.
+        // (Los items ya no bloquean: se pueden crear inline desde este formulario.)
         if (headquartersData.length === 0 && institutionsData.length === 0 && volunteersData.length === 0) {
           setError("No hay sedes, instituciones ni voluntarios disponibles. Debes crear al menos uno antes de crear una instancia de inventario.");
-        } else if (itemsData.length === 0) {
-          setError("No hay items disponibles. Debes crear al menos un item antes de crear una instancia de inventario.");
         }
       } catch (err) {
         console.error("Error inesperado al cargar datos:", err);
@@ -264,40 +298,46 @@ export default function CrearInventarioPage() {
             <div className="space-y-4">
               <h3 className="text-md font-semibold text-foreground">Información General</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Select
-                  label="Item"
-                  placeholder="Selecciona un item"
-                  selectedKeys={itemFK ? new Set([itemFK]) : new Set()}
-                  onSelectionChange={(keys) => {
-                    const selected = Array.from(keys)[0] as string;
-                    setItemFK(selected || "");
-                    const item = items.find((i) => String(i.id) === selected);
-                    if (item) {
-                      const mode = item.trackingMode;
-                      if (mode === "serialized_single") {
-                        setRemainingQuantity("1");
-                      } else if (
-                        (mode === "serialized_pack" || mode === "serialized_volumetric") &&
-                        item.packSize != null
-                      ) {
-                        setRemainingQuantity(String(item.packSize));
+                <div className="md:col-span-2 flex items-end gap-2">
+                  <Select
+                    label="Item"
+                    placeholder="Selecciona un item"
+                    selectedKeys={itemFK ? new Set([itemFK]) : new Set()}
+                    onSelectionChange={(keys) => {
+                      const selected = Array.from(keys)[0] as string;
+                      const item = items.find((i) => String(i.id) === selected);
+                      if (item) {
+                        applyItemSelection(item);
                       } else {
+                        setItemFK("");
                         setRemainingQuantity("");
                       }
-                    } else {
-                      setRemainingQuantity("");
-                    }
-                  }}
-                  isRequired
-                  radius="lg"
-                  className="md:col-span-2"
-                >
-                  {items.map((item) => (
-                    <SelectItem key={String(item.id)}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </Select>
+                    }}
+                    isRequired
+                    radius="lg"
+                    className="flex-1"
+                  >
+                    {items.map((item) => {
+                      const label = item.itemCategory
+                        ? `${item.name} · ${item.itemCategory.name}`
+                        : item.name;
+                      return (
+                        <SelectItem key={String(item.id)} textValue={label}>
+                          {label}
+                        </SelectItem>
+                      );
+                    })}
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="flat"
+                    radius="lg"
+                    startContent={<FaPlus />}
+                    onPress={openItemModal}
+                  >
+                    Nuevo item
+                  </Button>
+                </div>
                 <Input
                   label="Número de lote"
                   placeholder="Ej: LOT-2024-001"
@@ -581,6 +621,32 @@ export default function CrearInventarioPage() {
           </CardBody>
         </Card>
       </form>
+
+      <Modal
+        isOpen={isItemModalOpen}
+        onClose={closeItemModal}
+        size="3xl"
+        scrollBehavior="inside"
+        placement="center"
+      >
+        <ModalContent>
+          <ModalHeader className="flex flex-col gap-1">
+            Nuevo item
+            <span className="text-sm font-normal text-foreground/60">
+              El item define qué es este insumo y a qué categoría pertenece. Se
+              seleccionará automáticamente al crearlo.
+            </span>
+          </ModalHeader>
+          <ModalBody className="pb-6">
+            <ItemForm
+              showCard={false}
+              submitLabel="Crear item y seleccionar"
+              onCreated={handleItemCreated}
+              onCancel={closeItemModal}
+            />
+          </ModalBody>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }
