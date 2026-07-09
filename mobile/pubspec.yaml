@@ -53,7 +53,7 @@ dependencies:
 
   signature: ^6.3.0
 
-  sqflite: ^2.3.3
+  sqflite_sqlcipher: ^3.1.0
   path: ^1.9.0
   connectivity_plus: ^6.1.4
 
