@@ -77,65 +77,6 @@ export default function ReportesPage() {
     setEndDate("");
   };
 
-  const exportToCSV = () => {
-    if (filteredReports.length === 0) {
-      alert("No hay reportes para exportar");
-      return;
-    }
-
-    const headers = [
-      "Número de Reporte",
-      "Impresión General",
-      "Queja Principal",
-      "Alergias",
-      "Historial Previo",
-      "Medicamentos Actuales",
-      "Última Ingesta",
-      "Eventos Previos",
-      "Traslado Realizado",
-      "Destino Traslado",
-      "Ambulancia Presente",
-      "Rechazo de Atención",
-      "Observaciones Generales",
-      "Fecha de Creación",
-    ];
-
-    const csvContent = [
-      headers.join(","),
-      ...filteredReports.map((report) =>
-        [
-          report.reportNumber,
-          `"${report.generalImpression}"`,
-          `"${report.mainComplaint}"`,
-          `"${report.allergies}"`,
-          `"${report.pastHistory}"`,
-          `"${report.currentMedications}"`,
-          `"${report.lastIntake}"`,
-          `"${report.priorEvents}"`,
-          `"${report.transferMade}"`,
-          `"${report.transferDestination}"`,
-          `"${report.ambulancePresent}"`,
-          `"${report.refusalOfCare}"`,
-          `"${report.generalObservations}"`,
-          formatArgentinaDateTime(report.createdAt),
-        ].join(",")
-      ),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `reportes_${new Date().toISOString().split("T")[0]}.csv`
-    );
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
@@ -148,17 +89,7 @@ export default function ReportesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reportes"
-        description="Visualización y exportación de reportes de emergencias."
-        actions={
-          <Button
-            color="primary"
-            radius="lg"
-            onPress={exportToCSV}
-            isDisabled={filteredReports.length === 0}
-          >
-            Exportar CSV
-          </Button>
-        }
+        description="Visualización de reportes de emergencias."
       />
 
       <Card className="border border-foreground/10">

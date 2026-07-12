@@ -1,11 +1,17 @@
 import {
   createEvent as apiCreateEvent,
   deleteEvent as apiDeleteEvent,
+  getEventAttendersByEventFK as apiGetEventAttendersByEventFK,
   getEventById as apiGetEventById,
   getEvents as apiGetEvents,
   updateEvent as apiUpdateEvent,
 } from "@/api/events";
-import { CreateEventRequest, Event, UpdateEventRequest } from "@/types/event";
+import {
+  CreateEventRequest,
+  Event,
+  EventAttender,
+  UpdateEventRequest,
+} from "@/types/event";
 
 export const getEvents = async (
   name?: string,
@@ -32,4 +38,10 @@ export const updateEvent = async (
 
 export const deleteEvent = async (id: number): Promise<void> => {
   return await apiDeleteEvent(id);
+};
+
+export const getEventAttenders = async (
+  eventFK: number
+): Promise<EventAttender[]> => {
+  return await apiGetEventAttendersByEventFK(eventFK);
 };

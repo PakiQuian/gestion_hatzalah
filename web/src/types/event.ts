@@ -2,6 +2,7 @@ import { EventType } from "./eventType";
 import { Institution } from "./institution";
 import { Headquarters } from "./headquarters";
 import { Volunteer } from "./volunteer";
+import { User } from "./user";
 
 export type Event = {
   id: number;
@@ -34,6 +35,13 @@ export type CreateEventRequest = {
 export type MandatoryEventMissed = {
   event: Event;
   missedVolunteers: Volunteer[];
+};
+
+export type EventAttender = {
+  userFK: number;
+  eventFK: number;
+  createdAt: string;
+  user?: User;
 };
 
 export type UpdateEventRequest = {
