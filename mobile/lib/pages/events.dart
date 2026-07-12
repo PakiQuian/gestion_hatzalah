@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 // Package imports:
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 // Project imports:
@@ -120,115 +121,135 @@ class _EventsPageState extends State<EventsPage> {
       elevation: 3,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header: nombre + badge lleno
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    event.name,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (isFull && !isSubscribed)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'LLENO',
-                      style: TextStyle(
-                        color: Colors.white,
+      child: InkWell(
+        onTap: () => context.push('/events/${event.id}'),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header: nombre + badge lleno
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      event.name,
+                      style: const TextStyle(
+                        fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        fontSize: 11,
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 10),
+                  if (isFull && !isSubscribed)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'LLENO',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
 
-            // Fecha
-            Row(
-              children: [
-                const Icon(Icons.calendar_today, size: 15, color: Colors.grey),
-                const SizedBox(width: 6),
-                Text(
-                  _formatDateTime(event.eventDateTime),
-                  style: const TextStyle(color: Colors.grey),
-                ),
-              ],
-            ),
-
-            // Ubicación
-            if (event.location != null && event.location!.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              // Fecha
               Row(
                 children: [
-                  const Icon(Icons.location_on, size: 15, color: Colors.grey),
+                  const Icon(
+                    Icons.calendar_today,
+                    size: 15,
+                    color: Colors.grey,
+                  ),
                   const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      event.location!,
-                      style: const TextStyle(color: Colors.grey),
+                  Text(
+                    _formatDateTime(event.eventDateTime),
+                    style: const TextStyle(color: Colors.grey),
+                  ),
+                ],
+              ),
+
+              // Ubicación
+              if (event.location != null && event.location!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on, size: 15, color: Colors.grey),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        event.location!,
+                        style: const TextStyle(color: Colors.grey),
+                      ),
                     ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: 10),
+
+              // Cupos + botón
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Badge de cupos
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isFull ? Colors.red[50] : Colors.green[50],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isFull ? Colors.red[200]! : Colors.green[200]!,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.people,
+                          size: 14,
+                          color: isFull ? Colors.red[700] : Colors.green[700],
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Cupos: ${event.attendeeCount}/${event.maxParticipants}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: isFull ? Colors.red[700] : Colors.green[700],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Botón de acción
+                  _buildActionButton(
+                    context,
+                    event,
+                    isSubscribed,
+                    isFull,
+                    provider,
                   ),
                 ],
               ),
             ],
-
-            const SizedBox(height: 10),
-
-            // Cupos + botón
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Badge de cupos
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isFull ? Colors.red[50] : Colors.green[50],
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isFull ? Colors.red[200]! : Colors.green[200]!,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.people,
-                        size: 14,
-                        color: isFull ? Colors.red[700] : Colors.green[700],
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Cupos: ${event.attendeeCount}/${event.maxParticipants}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: isFull ? Colors.red[700] : Colors.green[700],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Botón de acción
-                _buildActionButton(context, event, isSubscribed, isFull, provider),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -270,9 +291,7 @@ class _EventsPageState extends State<EventsPage> {
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
       ),
-      onPressed: provider.isLoading
-          ? null
-          : () => provider.subscribe(event.id),
+      onPressed: provider.isLoading ? null : () => provider.subscribe(event.id),
       child: const Text('Inscribirme'),
     );
   }
@@ -280,8 +299,18 @@ class _EventsPageState extends State<EventsPage> {
   String _formatDateTime(DateTime dt) {
     final local = dt.toLocal();
     final months = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
     ];
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
