@@ -39,11 +39,56 @@ class SignatureStep extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Signature(
-                key: const ValueKey<String>('report_signature_pad'),
-                controller: controller,
-                height: 220,
-                backgroundColor: Colors.white,
+              child: Stack(
+                children: [
+                  Signature(
+                    key: const ValueKey<String>('report_signature_pad'),
+                    controller: controller,
+                    height: 220,
+                    backgroundColor: Colors.white,
+                  ),
+                  // Indicativo visual: invita a firmar con el dedo y
+                  // desaparece apenas comienza el primer trazo.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: controller,
+                        builder: (context, _) {
+                          if (controller.isNotEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.touch_app,
+                                  size: 44,
+                                  color: Colors.deepPurple.shade200,
+                                ),
+                                const SizedBox(height: 8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
+                                  child: Text(
+                                    'Solicite al paciente que firme aquí con el dedo',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.grey[500],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

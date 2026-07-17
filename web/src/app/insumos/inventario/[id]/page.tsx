@@ -39,7 +39,15 @@ import {
   FaTimesCircle,
   FaUser,
   FaHistory,
+  FaTrash,
+  FaTruck,
 } from "react-icons/fa";
+import {
+  INSTANCE_STATUS_LABELS,
+  INSTANCE_STATUS_COLORS,
+  type InstanceStatus,
+} from "@/constants/labels";
+import { TRACKING_MODE_LABELS } from "@/types/item";
 
 export default function InventarioDetallePage() {
   const params = useParams();
@@ -86,54 +94,27 @@ export default function InventarioDetallePage() {
     }
   }, [id]);
 
-  const getStatusChip = (status: string) => {
-    const statusMap: Record<
-      string,
-      {
-        label: string;
-        color:
-          | "default"
-          | "primary"
-          | "secondary"
-          | "success"
-          | "warning"
-          | "danger";
-        icon: React.ReactNode;
-      }
-    > = {
-      available: {
-        label: "Disponible",
-        color: "success",
-        icon: <FaCheckCircle />,
-      },
-      in_use: { label: "En uso", color: "primary", icon: <FaBox /> },
-      maintenance: {
-        label: "En mantenimiento",
-        color: "warning",
-        icon: <FaWrench />,
-      },
-      expired: {
-        label: "Vencido",
-        color: "danger",
-        icon: <FaExclamationTriangle />,
-      },
-      damaged: {
-        label: "Dañado",
-        color: "danger",
-        icon: <FaTimesCircle />,
-      },
-    };
+  const STATUS_ICONS: Partial<Record<InstanceStatus, React.ReactNode>> = {
+    available: <FaCheckCircle />,
+    partially_used: <FaExclamationTriangle />,
+    empty: <FaTimesCircle />,
+    consumed: <FaCheckCircle />,
+    expired: <FaExclamationTriangle />,
+    discarded: <FaTrash />,
+    in_transit: <FaTruck />,
+    in_use: <FaBox />,
+    maintenance: <FaWrench />,
+    damaged: <FaTimesCircle />,
+  };
 
-    const statusInfo =
-      statusMap[status] || { label: status, color: "default", icon: null };
+  const getStatusChip = (status: string) => {
+    const key = status as InstanceStatus;
+    const label = INSTANCE_STATUS_LABELS[key] ?? status;
+    const color = INSTANCE_STATUS_COLORS[key] ?? "default";
+    const icon = STATUS_ICONS[key] ?? null;
     return (
-      <Chip
-        color={statusInfo.color}
-        variant="flat"
-        size="lg"
-        startContent={statusInfo.icon}
-      >
-        {statusInfo.label}
+      <Chip color={color} variant="flat" size="lg" startContent={icon}>
+        {label}
       </Chip>
     );
   };
@@ -296,7 +277,9 @@ export default function InventarioDetallePage() {
           <div className="space-y-1">
             <p className="text-sm text-foreground/60">Modo</p>
             <p className="text-lg font-semibold">
-              {instance.item?.trackingMode ?? "—"}
+              {instance.item?.trackingMode
+              ? TRACKING_MODE_LABELS[instance.item.trackingMode]
+              : "—"}
             </p>
           </div>
           <div className="space-y-1">

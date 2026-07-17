@@ -2,9 +2,13 @@ import { apiClient } from "@/config/apiClient";
 import {
   CreateEventRequest,
   Event,
+  EventAttender,
   MandatoryEventMissed,
   UpdateEventRequest,
 } from "@/types/event";
+import { User } from "@/types/user";
+import { Institution } from "@/types/institution";
+import { Headquarters } from "@/types/headquarters";
 import {
   getField,
   parseEventType,
@@ -15,6 +19,31 @@ import {
   toStringValue,
   type ApiRawRecord,
 } from "@/utils/apiParsing";
+
+function parseInstitution(raw: unknown): Institution | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as ApiRawRecord;
+  return {
+    id: toNumber(getField(obj, "id", "ID")),
+    name: toStringValue(getField(obj, "name", "Name")),
+    address: toStringValue(getField(obj, "address", "Address")),
+    phone: toStringValue(getField(obj, "phone", "Phone")),
+    createdAt: toStringValue(getField(obj, "createdAt", "CreatedAt")),
+    updatedAt: toStringValue(getField(obj, "updatedAt", "UpdatedAt")),
+  };
+}
+
+function parseHeadquarters(raw: unknown): Headquarters | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as ApiRawRecord;
+  return {
+    id: toNumber(getField(obj, "id", "ID")),
+    name: toStringValue(getField(obj, "name", "Name")),
+    address: toStringValue(getField(obj, "address", "Address")),
+    createdAt: toStringValue(getField(obj, "createdAt", "CreatedAt")),
+    updatedAt: toStringValue(getField(obj, "updatedAt", "UpdatedAt")),
+  };
+}
 
 function normalizeEvent(raw: unknown): Event {
   const obj = (raw ?? {}) as ApiRawRecord;
@@ -37,6 +66,12 @@ function normalizeEvent(raw: unknown): Event {
     createdAt: toStringValue(getField(obj, "createdAt", "CreatedAt")),
     updatedAt: toStringValue(getField(obj, "updatedAt", "UpdatedAt")),
     eventType: parseEventType(getField(obj, "eventType", "EventType")),
+    institutionLocation: parseInstitution(
+      getField(obj, "institutionLocation", "InstitutionLocation")
+    ),
+    headquarterLocation: parseHeadquarters(
+      getField(obj, "headquarterLocation", "HeadquarterLocation")
+    ),
   };
 }
 
@@ -116,4 +151,34 @@ export const getMandatoryMissedAttendance = async (): Promise<
 > => {
   const res = await apiClient.get("/events/mandatory/missed-attendance");
   return res.data;
+};
+
+function parseUser(raw: unknown): User | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const obj = raw as ApiRawRecord;
+  return {
+    id: toNumber(getField(obj, "id", "ID")),
+    email: toStringValue(getField(obj, "email", "Mail")),
+    name: toStringValue(getField(obj, "name", "Name")),
+    lastName: toStringValue(getField(obj, "lastName", "Lastname")),
+    createdAt: toStringValue(getField(obj, "createdAt", "CreatedAt")),
+    updatedAt: toStringValue(getField(obj, "updatedAt", "UpdatedAt")),
+  };
+}
+
+function normalizeEventAttender(raw: unknown): EventAttender {
+  const obj = (raw ?? {}) as ApiRawRecord;
+  return {
+    userFK: toNumber(getField(obj, "user_fk", "UserFK")),
+    eventFK: toNumber(getField(obj, "event_fk", "EventFK")),
+    createdAt: toStringValue(getField(obj, "created_at", "CreatedAt")),
+    user: parseUser(getField(obj, "user", "User")),
+  };
+}
+
+export const getEventAttendersByEventFK = async (
+  eventFK: number
+): Promise<EventAttender[]> => {
+  const response = await apiClient.get(`/event-attenders/event/${eventFK}`);
+  return (response.data as unknown[]).map(normalizeEventAttender);
 };

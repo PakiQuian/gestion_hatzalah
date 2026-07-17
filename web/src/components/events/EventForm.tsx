@@ -19,7 +19,10 @@ import { Headquarters } from "@/types/headquarters";
 import { getEventTypes } from "@/services/eventTypes";
 import { getInstitutions } from "@/services/institutions";
 import { getHeadquarters } from "@/services/headquarters";
-import { fromDisplayDateTime, toDisplayDateTime } from "@/utils/dateHelpers";
+import {
+  fromDatetimeLocalString,
+  toDatetimeLocalString,
+} from "@/utils/dateHelpers";
 
 type EventFormProps = {
   initialEvent?: Event;
@@ -51,7 +54,7 @@ export default function EventForm({
 
   const [name, setName] = React.useState(initialEvent?.name ?? "");
   const [eventDateTime, setEventDateTime] = React.useState(
-    initialEvent ? toDisplayDateTime(initialEvent.eventDateTime) : ""
+    initialEvent ? toDatetimeLocalString(initialEvent.eventDateTime) : ""
   );
   const [location, setLocation] = React.useState(initialEvent?.location ?? "");
   const [maxParticipants, setMaxParticipants] = React.useState(
@@ -114,7 +117,7 @@ export default function EventForm({
 
   const validations = {
     name: name.trim().length >= 3,
-    eventDateTime: fromDisplayDateTime(eventDateTime).length > 0,
+    eventDateTime: fromDatetimeLocalString(eventDateTime).length > 0,
     maxParticipants:
       maxParticipants.trim().length > 0 && Number(maxParticipants) > 0,
     eventTypeFK: Number(eventTypeFK) > 0,
@@ -177,7 +180,7 @@ export default function EventForm({
 
     const payload: CreateEventRequest = {
       name: name.trim(),
-      eventDateTime: fromDisplayDateTime(eventDateTime),
+      eventDateTime: fromDatetimeLocalString(eventDateTime),
       location: location.trim() || undefined,
       maxParticipants: Number(maxParticipants),
       isMandatory,
@@ -225,9 +228,8 @@ export default function EventForm({
             />
 
             <Input
-              type="text"
+              type="datetime-local"
               label="Fecha y hora"
-              placeholder="dd/mm/yyyy --:--:--"
               value={eventDateTime}
               onValueChange={setEventDateTime}
               onBlur={() =>

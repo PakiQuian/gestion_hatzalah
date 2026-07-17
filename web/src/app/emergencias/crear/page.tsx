@@ -6,13 +6,13 @@ import {
   Button,
   Card,
   CardBody,
-  Divider,
   Input,
   Select,
   SelectItem,
   Chip,
   Spinner,
 } from "@heroui/react";
+import { FaExclamationTriangle } from "react-icons/fa";
 import PageHeader from "@/components/PageHeader";
 import { createEmergencyWithVolunteers } from "@/services/emergencies";
 import { getVolunteers } from "@/services/volunteers";
@@ -449,58 +449,6 @@ export default function NuevaEmergenciaPage() {
                 radius="lg"
               />
             </div>
-
-            <Divider />
-
-            {!isValid && (
-              <Card className="bg-warning-50 border border-warning-200">
-                <CardBody className="py-3">
-                  <p className="text-sm text-warning-700 font-medium">
-                    ⚠️ Completa los siguientes campos para habilitar el botón de
-                    crear:
-                  </p>
-                  <ul className="mt-2 text-sm text-warning-600 list-disc list-inside">
-                    {!validations.patientName && (
-                      <li>Nombre del paciente (mínimo 2 caracteres)</li>
-                    )}
-                    {!validations.patientLastName && (
-                      <li>Apellido del paciente (mínimo 2 caracteres)</li>
-                    )}
-                    {!validations.patientAge && (
-                      <li>Edad del paciente (mayor a 0)</li>
-                    )}
-                    {!validations.patientDNI && <li>DNI del paciente</li>}
-                    {!validations.patientSex && <li>Sexo del paciente</li>}
-                    {!validations.patientPhone && (
-                      <li>Teléfono del paciente</li>
-                    )}
-                    {!validations.address && (
-                      <li>Dirección (mínimo 4 caracteres)</li>
-                    )}
-                    {!validations.callReason && (
-                      <li>Motivo de llamada (mínimo 4 caracteres)</li>
-                    )}
-                    {!validations.dateTime && <li>Fecha y hora</li>}
-                    {!validations.triageLevel && <li>Nivel de triage</li>}
-                  </ul>
-                </CardBody>
-              </Card>
-            )}
-
-            <div className="flex items-center justify-between">
-              <Button variant="light" radius="lg" onPress={() => router.back()}>
-                Cancelar
-              </Button>
-              <Button
-                color="primary"
-                type="submit"
-                isDisabled={!isValid}
-                isLoading={submitting}
-                radius="lg"
-              >
-                Crear emergencia
-              </Button>
-            </div>
           </CardBody>
         </Card>
 
@@ -520,6 +468,15 @@ export default function NuevaEmergenciaPage() {
               Selecciona los voluntarios que atenderán esta emergencia (máximo
               10)
             </p>
+            {selectedVolunteers.size === 0 && (
+              <div className="flex items-center gap-2 rounded-lg bg-warning-50 border border-warning-200 px-3 py-2 text-sm text-warning-700">
+                <FaExclamationTriangle className="shrink-0" />
+                <span>
+                  No hay voluntarios seleccionados. Podés crear la emergencia de
+                  todas formas, pero se recomienda asignar al menos uno.
+                </span>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {volunteers.map((volunteer) => {
                 const isSelected = selectedVolunteers.has(volunteer.id);
@@ -558,6 +515,54 @@ export default function NuevaEmergenciaPage() {
             </div>
           </CardBody>
         </Card>
+
+        {!isValid && (
+          <Card className="bg-warning-50 border border-warning-200">
+            <CardBody className="py-3">
+              <p className="text-sm text-warning-700 font-medium flex items-center gap-2">
+                <FaExclamationTriangle className="shrink-0" />
+                Completa los siguientes campos para habilitar el botón de crear:
+              </p>
+              <ul className="mt-2 text-sm text-warning-600 list-disc list-inside">
+                {!validations.patientName && (
+                  <li>Nombre del paciente (mínimo 2 caracteres)</li>
+                )}
+                {!validations.patientLastName && (
+                  <li>Apellido del paciente (mínimo 2 caracteres)</li>
+                )}
+                {!validations.patientAge && (
+                  <li>Edad del paciente (mayor a 0)</li>
+                )}
+                {!validations.patientDNI && <li>DNI del paciente</li>}
+                {!validations.patientSex && <li>Sexo del paciente</li>}
+                {!validations.patientPhone && <li>Teléfono del paciente</li>}
+                {!validations.address && (
+                  <li>Dirección (mínimo 4 caracteres)</li>
+                )}
+                {!validations.callReason && (
+                  <li>Motivo de llamada (mínimo 4 caracteres)</li>
+                )}
+                {!validations.dateTime && <li>Fecha y hora</li>}
+                {!validations.triageLevel && <li>Nivel de triage</li>}
+              </ul>
+            </CardBody>
+          </Card>
+        )}
+
+        <div className="flex items-center justify-between">
+          <Button variant="light" radius="lg" onPress={() => router.back()}>
+            Cancelar
+          </Button>
+          <Button
+            color="primary"
+            type="submit"
+            isDisabled={!isValid}
+            isLoading={submitting}
+            radius="lg"
+          >
+            Crear emergencia
+          </Button>
+        </div>
       </form>
     </div>
   );

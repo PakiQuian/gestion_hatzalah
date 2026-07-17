@@ -14,6 +14,7 @@ import {
   Card,
   CardBody,
 } from "@heroui/react";
+import { FaExclamationTriangle } from "react-icons/fa";
 import { getEmergencyById, updateEmergency } from "@/services/emergencies";
 import { getVolunteers } from "@/services/volunteers";
 import {
@@ -452,6 +453,15 @@ export default function EditarEmergenciaPage() {
                 {assignedVolunteers.size}/10 seleccionados
               </Chip>
             </div>
+            {assignedVolunteers.size === 0 && (
+              <div className="flex items-center gap-2 rounded-lg bg-warning-50 border border-warning-200 px-3 py-2 text-sm text-warning-700">
+                <FaExclamationTriangle className="shrink-0" />
+                <span>
+                  No hay voluntarios asignados. Podés guardar los cambios de
+                  todas formas, pero se recomienda asignar al menos uno.
+                </span>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {volunteers.map((volunteer) => {
                 const isAssigned = assignedVolunteers.has(volunteer.id);

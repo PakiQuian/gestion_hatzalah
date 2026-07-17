@@ -14,6 +14,40 @@ class EmergencyInfoPage extends StatelessWidget {
 
   const EmergencyInfoPage({super.key, required this.emergencyId});
 
+  Color _getTriageColor(int level) {
+    switch (level) {
+      case 1:
+        return Colors.red;
+      case 2:
+        return Colors.orange;
+      case 3:
+        return Colors.amber[700]!;
+      case 4:
+        return Colors.green;
+      case 5:
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _getTriageLabel(int level) {
+    switch (level) {
+      case 1:
+        return 'N1 · Resucitación';
+      case 2:
+        return 'N2 · Emergencia';
+      case 3:
+        return 'N3 · Urgencia';
+      case 4:
+        return 'N4 · Urgencia menor';
+      case 5:
+        return 'N5 · Sin urgencia';
+      default:
+        return level > 0 ? 'N$level' : 'Sin triage';
+    }
+  }
+
   String _formatDateTime(DateTime dateTime) {
     final local = dateTime.toLocal();
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year} ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
@@ -187,6 +221,41 @@ class EmergencyInfoPage extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
+            if (emergency.triageLevel > 0) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _getTriageColor(emergency.triageLevel).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _getTriageColor(emergency.triageLevel).withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: _getTriageColor(emergency.triageLevel),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _getTriageLabel(emergency.triageLevel),
+                      style: TextStyle(
+                        color: _getTriageColor(emergency.triageLevel),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

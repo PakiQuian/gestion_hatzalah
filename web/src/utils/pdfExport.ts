@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { apiClient } from "@/config/apiClient";
 import { Report } from "@/types/report";
+import { ConsumptionLog } from "@/types/consumptionLog";
 import { formatArgentinaDateTime } from "./dateHelpers";
 
 function blobToDataURL(blob: Blob): Promise<string> {
@@ -13,7 +14,7 @@ function blobToDataURL(blob: Blob): Promise<string> {
   });
 }
 
-export const exportReportToPDF = async (report: Report) => {
+export const exportReportToPDF = async (report: Report, consumptionLogs: ConsumptionLog[] = []) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   let yPosition = 20;
@@ -67,7 +68,7 @@ export const exportReportToPDF = async (report: Report) => {
     margin: { left: 14, right: 14 },
   });
 
-  yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+  yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
 
   // Historial del Paciente
   doc.setFontSize(14);
@@ -90,7 +91,7 @@ export const exportReportToPDF = async (report: Report) => {
     margin: { left: 14, right: 14 },
   });
 
-  yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+  yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
 
   // Traslado y Atención
   doc.setFontSize(14);
@@ -123,7 +124,7 @@ export const exportReportToPDF = async (report: Report) => {
     margin: { left: 14, right: 14 },
   });
 
-  yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+  yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
 
   // Check if new page is needed
   if (yPosition > 250) {
@@ -172,7 +173,7 @@ export const exportReportToPDF = async (report: Report) => {
       margin: { left: 14, right: 14 },
     });
 
-    yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   // Check if new page is needed
@@ -204,7 +205,7 @@ export const exportReportToPDF = async (report: Report) => {
       margin: { left: 14, right: 14 },
     });
 
-    yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   // Check if new page is needed
@@ -235,7 +236,7 @@ export const exportReportToPDF = async (report: Report) => {
       margin: { left: 14, right: 14 },
     });
 
-    yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   // Check if new page is needed
@@ -269,7 +270,7 @@ export const exportReportToPDF = async (report: Report) => {
       margin: { left: 14, right: 14 },
     });
 
-    yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   // Check if new page is needed
@@ -315,7 +316,7 @@ export const exportReportToPDF = async (report: Report) => {
       margin: { left: 14, right: 14 },
     });
 
-    yPosition = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10;
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   // Check if new page is needed
@@ -341,6 +342,39 @@ export const exportReportToPDF = async (report: Report) => {
 
     doc.text(splitObservations, 14, yPosition);
     yPosition += splitObservations.length * 5 + 10;
+  }
+
+  // Insumos utilizados
+  if (consumptionLogs.length > 0) {
+    if (yPosition > 250) {
+      doc.addPage();
+      yPosition = 20;
+    }
+
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("Insumos utilizados", 14, yPosition);
+    yPosition += 8;
+
+    const insumosData = consumptionLogs.map((log) => [
+      log.instance?.item?.name ?? `Instancia #${log.instanceFK}`,
+      log.instance?.serialNumber ?? "—",
+      log.instance?.lotNumber ?? "—",
+      log.quantityConsumed != null
+        ? `${log.quantityConsumed} ${log.quantityUnit ?? "u"}`
+        : "1 unidad",
+    ]);
+
+    autoTable(doc, {
+      startY: yPosition,
+      head: [["Insumo", "N° Serie", "Lote", "Cantidad"]],
+      body: insumosData,
+      theme: "grid",
+      headStyles: { fillColor: [142, 68, 173] },
+      margin: { left: 14, right: 14 },
+    });
+
+    yPosition = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? yPosition + 10) + 8;
   }
 
   if (report.signatureImagePath) {

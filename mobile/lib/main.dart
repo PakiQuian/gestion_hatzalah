@@ -24,6 +24,7 @@ import 'package:mobile/data/services/websocket_service.dart';
 import 'package:mobile/pages/create_order.dart';
 import 'package:mobile/pages/emergency_detail.dart';
 import 'package:mobile/pages/emergency_info.dart';
+import 'package:mobile/pages/event_detail.dart';
 import 'package:mobile/pages/events.dart';
 import 'package:mobile/pages/home.dart';
 import 'package:mobile/pages/inventory.dart';
@@ -61,10 +62,8 @@ void main() async {
             create: (_) => ConnectivityService(),
           ),
           ChangeNotifierProxyProvider<ConnectivityService, SyncService>(
-            create: (ctx) => SyncService(
-              ReportService(),
-              ctx.read<ConnectivityService>(),
-            ),
+            create: (ctx) =>
+                SyncService(ReportService(), ctx.read<ConnectivityService>()),
             update: (_, connectivity, previous) =>
                 previous ?? SyncService(ReportService(), connectivity),
           ),
@@ -90,7 +89,8 @@ void main() async {
           ChangeNotifierProxyProvider<UserProvider, EventProvider>(
             create: (_) => EventProvider(EventService(AuthService())),
             update: (_, userProvider, previous) {
-              final provider = previous ?? EventProvider(EventService(AuthService()));
+              final provider =
+                  previous ?? EventProvider(EventService(AuthService()));
               provider.setUserId(userProvider.user?.id);
               return provider;
             },
@@ -336,8 +336,10 @@ class MyApp extends StatelessWidget {
                         const begin = Offset(1.0, 0.0);
                         const end = Offset.zero;
                         const curve = Curves.easeInOut;
-                        var tween = Tween(begin: begin, end: end)
-                            .chain(CurveTween(curve: curve));
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
@@ -355,8 +357,10 @@ class MyApp extends StatelessWidget {
                         const begin = Offset(1.0, 0.0);
                         const end = Offset.zero;
                         const curve = Curves.easeInOut;
-                        var tween = Tween(begin: begin, end: end)
-                            .chain(CurveTween(curve: curve));
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
@@ -395,8 +399,10 @@ class MyApp extends StatelessWidget {
                         const begin = Offset(1.0, 0.0);
                         const end = Offset.zero;
                         const curve = Curves.easeInOut;
-                        var tween = Tween(begin: begin, end: end)
-                            .chain(CurveTween(curve: curve));
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
@@ -414,14 +420,40 @@ class MyApp extends StatelessWidget {
                         const begin = Offset(1.0, 0.0);
                         const end = Offset.zero;
                         const curve = Curves.easeInOut;
-                        var tween = Tween(begin: begin, end: end)
-                            .chain(CurveTween(curve: curve));
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
                         return SlideTransition(
                           position: animation.drive(tween),
                           child: child,
                         );
                       },
                 ),
+              ),
+              GoRoute(
+                path: '/events/:id',
+                pageBuilder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return CustomTransitionPage(
+                    key: state.pageKey,
+                    child: EventDetailPage(eventId: id),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeInOut;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                  );
+                },
               ),
               GoRoute(
                 path: '/reports/:id',
@@ -459,8 +491,10 @@ class MyApp extends StatelessWidget {
                           const begin = Offset(1.0, 0.0);
                           const end = Offset.zero;
                           const curve = Curves.easeInOut;
-                          var tween = Tween(begin: begin, end: end)
-                              .chain(CurveTween(curve: curve));
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
                           return SlideTransition(
                             position: animation.drive(tween),
                             child: child,
@@ -548,10 +582,7 @@ class _SyncingBanner extends StatelessWidget {
   final int pendingCount;
   final bool isSyncing;
 
-  const _SyncingBanner({
-    required this.pendingCount,
-    required this.isSyncing,
-  });
+  const _SyncingBanner({required this.pendingCount, required this.isSyncing});
 
   @override
   Widget build(BuildContext context) {
@@ -579,8 +610,11 @@ class _SyncingBanner extends StatelessWidget {
                     ),
                   )
                 else
-                  const Icon(Icons.cloud_upload_outlined,
-                      color: Colors.white, size: 16),
+                  const Icon(
+                    Icons.cloud_upload_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
                 const SizedBox(width: 8),
                 Text(
                   label,

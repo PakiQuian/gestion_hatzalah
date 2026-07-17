@@ -23,6 +23,17 @@ class EventService {
     }
   }
 
+  Future<Event> getEventById(int id) async {
+    try {
+      return await _authService.makeAuthenticatedRequest<Event>(
+        (token) => _eventApi.getEventById(id, token: token),
+      );
+    } catch (e) {
+      debugPrint('Error fetching event: $e');
+      throw Exception('Error fetching event: $e');
+    }
+  }
+
   Future<void> subscribe(int userFK, int eventFK) async {
     try {
       await _authService.makeAuthenticatedRequest<void>(

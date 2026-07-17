@@ -1,10 +1,12 @@
 // Dart imports:
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 // Package imports:
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart';
 
 // Project imports:
 import 'package:mobile/data/models/emergency_model.dart';
@@ -14,6 +16,12 @@ import 'pending_operation.dart';
 class LocalDatabase {
   LocalDatabase._();
   static final LocalDatabase instance = LocalDatabase._();
+
+  /// Key name under which the SQLCipher encryption key is kept in the
+  /// OS-backed secure storage (Keystore on Android, Keychain on iOS).
+  static const String _dbKeyName = 'offline_db_key';
+
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
   Database? _db;
 
@@ -30,9 +38,25 @@ class LocalDatabase {
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'hatzalah_offline.db');
+    final key = await _getOrCreateDbKey();
 
+    try {
+      return await _openEncrypted(path, key);
+    } catch (_) {
+      // The DB could not be opened with the current key. This happens when the
+      // key was lost (app reinstall / secure storage cleared) or when an old
+      // plaintext DB from a pre-encryption build is still on disk. The offline
+      // queue and emergency cache are re-fetchable, so discard and recreate
+      // rather than leaving the app unable to start.
+      await deleteDatabase(path);
+      return await _openEncrypted(path, key);
+    }
+  }
+
+  Future<Database> _openEncrypted(String path, String key) {
     return openDatabase(
       path,
+      password: key,
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''
@@ -58,6 +82,20 @@ class LocalDatabase {
         ''');
       },
     );
+  }
+
+  /// Returns the SQLCipher key, generating and persisting a random 256-bit key
+  /// on first run. The key lives in OS-backed secure storage, never in the DB
+  /// file itself, so the encrypted DB is unreadable without the device.
+  Future<String> _getOrCreateDbKey() async {
+    final existing = await _secureStorage.read(key: _dbKeyName);
+    if (existing != null) return existing;
+
+    final rand = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rand.nextInt(256));
+    final key = base64UrlEncode(bytes);
+    await _secureStorage.write(key: _dbKeyName, value: key);
+    return key;
   }
 
   // ── Pending operations ────────────────────────────────────────────────────

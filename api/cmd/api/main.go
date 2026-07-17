@@ -190,7 +190,6 @@ func main() {
 
 	r.POST("/login", authHandler.Login)
 	r.POST("/refresh", authHandler.Refresh)
-	r.POST("/users", userHandler.Create)
 
 	r.GET("/ws/emergencies", wsHandler.HandleWebSocket)
 
@@ -207,6 +206,7 @@ func main() {
 
 	// User endpoints (admin only)
 	r.GET("/users", auth.RequireRole("admin"), userHandler.List)
+	r.POST("/users", auth.RequireRole("admin"), userHandler.Create)
 	r.POST("/users/with-role", auth.RequireRole("admin"), userHandler.CreateWithRole)
 	r.GET("/users/:id", auth.RequireRole("admin"), userHandler.GetByID)
 	r.PUT("/users/:id", auth.RequireRole("admin"), userHandler.Update)

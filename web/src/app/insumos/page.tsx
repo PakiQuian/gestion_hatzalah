@@ -39,6 +39,11 @@ import { InventoryInstance } from "@/types/inventoryInstance";
 import { Headquarters } from "@/types/headquarters";
 import { Institution } from "@/types/institution";
 import { Volunteer } from "@/types/volunteer";
+import {
+  INSTANCE_STATUS_LABELS,
+  INSTANCE_STATUS_COLORS,
+  type InstanceStatus,
+} from "@/constants/labels";
 
 function isLowStock(inst: InventoryInstance): boolean {
   if (inst.remainingQuantity == null || inst.item?.lowStockThreshold == null)
@@ -269,24 +274,12 @@ export default function InsumosPage() {
   }, [isAdmin, allMyInstances]);
 
   const getStatusChip = (status: string) => {
-    const statusMap: Record<
-      string,
-      { label: string; color: "default" | "primary" | "secondary" | "success" | "warning" | "danger" }
-    > = {
-      available: { label: "Disponible", color: "success" },
-      partially_used: { label: "Parcialmente usado", color: "warning" },
-      empty: { label: "Vacío", color: "default" },
-      consumed: { label: "Consumido", color: "default" },
-      expired: { label: "Vencido", color: "danger" },
-      discarded: { label: "Descartado", color: "danger" },
-      in_use: { label: "En uso", color: "primary" },
-      maintenance: { label: "En mantenimiento", color: "warning" },
-      damaged: { label: "Dañado", color: "danger" },
-    };
-    const statusInfo = statusMap[status] || { label: status, color: "default" };
+    const key = status as InstanceStatus;
+    const label = INSTANCE_STATUS_LABELS[key] ?? status;
+    const color = INSTANCE_STATUS_COLORS[key] ?? "default";
     return (
-      <Chip size="sm" color={statusInfo.color} variant="flat">
-        {statusInfo.label}
+      <Chip size="sm" color={color} variant="flat">
+        {label}
       </Chip>
     );
   };

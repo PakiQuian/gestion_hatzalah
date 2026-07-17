@@ -29,6 +29,11 @@ import { FaSearch, FaEye, FaEdit, FaTrash } from "react-icons/fa";
 import { getEmergencies, deleteEmergency } from "@/services/emergencies";
 import { Emergency } from "@/types/emergency";
 import {
+  EMERGENCY_STATUS_LABELS,
+  EMERGENCY_STATUS_COLORS,
+  type EmergencyStatus,
+} from "@/constants/labels";
+import {
   getTriageByLevel,
   getTriageShortLabel,
   normalizeTriageLevel,
@@ -145,38 +150,14 @@ export default function EmergenciasPage() {
   };
 
   const getStatusChip = (status: string) => {
-    switch (status) {
-      case "pending":
-        return (
-          <Chip color="warning" variant="flat" size="sm">
-            En camino
-          </Chip>
-        );
-      case "inProgress":
-        return (
-          <Chip color="primary" variant="flat" size="sm">
-            En curso
-          </Chip>
-        );
-      case "pending_report":
-        return (
-          <Chip color="secondary" variant="flat" size="sm">
-            Pendiente de reporte
-          </Chip>
-        );
-      case "finished":
-        return (
-          <Chip color="success" variant="flat" size="sm">
-            Finalizada
-          </Chip>
-        );
-      default:
-        return (
-          <Chip variant="flat" size="sm">
-            Desconocido
-          </Chip>
-        );
-    }
+    const key = status as EmergencyStatus;
+    const label = EMERGENCY_STATUS_LABELS[key] ?? status;
+    const color = EMERGENCY_STATUS_COLORS[key] ?? "default";
+    return (
+      <Chip color={color} variant="flat" size="sm">
+        {label}
+      </Chip>
+    );
   };
 
   const filtered = React.useMemo(() => {
